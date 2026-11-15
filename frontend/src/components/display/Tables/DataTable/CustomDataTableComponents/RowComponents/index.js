@@ -217,7 +217,14 @@ export function ScaleCell({
     options,
 }) {
     const scaleOptions = useMemo(
-        () => options || getOptionsForAttributeField(field, scoringSystem),
+        () => {
+            if (options) {
+                return getOptionsForAttributeField(field, {
+                    scoreOptions: { [field]: options },
+                });
+            }
+            return getOptionsForAttributeField(field, scoringSystem);
+        },
         [field, options, scoringSystem]
     );
     const selectableOptions = useMemo(

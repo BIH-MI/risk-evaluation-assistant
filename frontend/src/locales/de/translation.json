@@ -275,6 +275,7 @@
       "configuration": "Konfiguration",
       "lastChange": "Letzte Änderung",
       "createdBy": "Erstellt von",
+      "sharedWith": "Geteilt mit",
       "actions": "Aktionen",
       "lockedBy": "Gesperrt durch {{user}}",
       "viewReportTooltip": "Bericht anzeigen",

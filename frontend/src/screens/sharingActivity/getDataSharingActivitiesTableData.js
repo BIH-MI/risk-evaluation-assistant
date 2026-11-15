@@ -8,6 +8,7 @@ import {
 } from "components/input/RAButton/FixStyledButtons";
 import LabeledAvatar from "components/display/Tables/DataTable/CustomDataTableComponents/LabeledAvatar";
 import DateTimeDisplay from "components/display/Tables/DataTable/CustomDataTableComponents/DateTimeDisplay";
+import SharedUsersList from "components/display/Tables/DataTable/CustomDataTableComponents/SharedUsersList";
 import RecordLink from "components/display/Tables/DataTable/CustomDataTableComponents/RecordLink";
 import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/ViewRecordButton";
 import LockIcon from "@mui/icons-material/Lock";
@@ -114,6 +115,20 @@ export default function getDataSharingActivitiesTableData(
       Cell: ({ value }) => <LabeledAvatar value={value} variant="user" />,
     },
     {
+      Header: t("dataSharingActivities.table.sharedWith"),
+      accessor: "sharedUsernames",
+      width: "15%",
+      align: "left",
+      Cell: ({ value }) => (
+        <SharedUsersList
+          usernames={value}
+          avatarVariant="shared"
+          avatarShape="circular"
+          avatarSize="xs"
+        />
+      ),
+    },
+    {
       Header: t("dataSharingActivities.table.actions"),
       accessor: "actions",
       width: "10%",
@@ -214,6 +229,7 @@ export default function getDataSharingActivitiesTableData(
     creationDate: a.creationDate,
     lastModifiedDate: a.lastModifiedDate,
     creatorUsername: a.creatorUsername || "—",
+    sharedUsernames: Array.isArray(a.sharedUsernames) ? a.sharedUsernames : [],
   }));
 
   return { columns, rows };

@@ -270,6 +270,7 @@
       "configuration": "Configuration",
       "lastChange": "Last Change",
       "createdBy": "Created By",
+      "sharedWith": "Shared With",
       "actions": "Actions",
       "lockedBy": "Locked by {{user}}",
       "viewReportTooltip": "View Report",

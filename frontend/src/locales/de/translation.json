@@ -172,7 +172,7 @@
   },
   "recipients": {
     "table": {
-      "organization": "Organisation",
+      "recipientName": "Empfängername",
       "lastChange": "Letzte Änderung",
       "createdBy": "Erstellt von",
       "sharedWith": "Geteilt mit",
@@ -198,9 +198,9 @@
       "addTitle": "Empfänger hinzufügen",
       "editTitle": "Empfänger bearbeiten",
       "viewTitle": "Empfänger anzeigen",
-      "organizationLabel": "Organisation",
+      "organizationLabel": "Empfängername",
       "descriptionLabel": "Beschreibung",
-      "organizationLinkLabel": "Organisations-Link",
+      "organizationLinkLabel": "Empfänger-Link",
       "sharedWithLabel": "Geteilte Benutzer",
       "searchUsersPlaceholder": "Benutzer suchen",
       "saving": "Speichern...",
@@ -217,7 +217,7 @@
   },
   "recipientAssessments": {
     "list": {
-      "searchPlaceholder": "Nach Organisation suchen...",
+      "searchPlaceholder": "Nach Empfängername suchen...",
       "confirmDeletionTitle": "Löschen bestätigen",
       "keepIt": "Nein, behalten",
       "delete": "Ja, löschen",
@@ -226,7 +226,7 @@
       "error": "Fehler beim Laden der Daten. Bitte aktualisieren."
     },
     "table": {
-      "organization": "Organisation",
+      "recipientName": "Empfängername",
       "assessmentName": "Bewertungsname",
       "configuration": "Konfiguration",
       "lastChange": "Letzte Änderung",

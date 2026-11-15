@@ -167,7 +167,7 @@
   },
   "recipients": {
     "table": {
-      "organization": "Organization",
+      "recipientName": "Recipient Name",
       "lastChange": "Last Change",
       "createdBy": "Created By",
       "sharedWith": "Shared With",
@@ -193,9 +193,9 @@
       "addTitle": "Add Recipient",
       "editTitle": "Edit Recipient",
       "viewTitle": "View Recipient",
-      "organizationLabel": "Organization",
+      "organizationLabel": "Recipient Name",
       "descriptionLabel": "Description",
-      "organizationLinkLabel": "Organization Link",
+      "organizationLinkLabel": "Recipient Link",
       "sharedWithLabel": "Shared With",
       "searchUsersPlaceholder": "Search users",
       "saving": "Saving...",
@@ -212,7 +212,7 @@
   },
   "recipientAssessments": {
     "list": {
-      "searchPlaceholder": "by organization...",
+      "searchPlaceholder": "by recipient name...",
       "confirmDeletionTitle": "Confirm Deletion",
       "keepIt": "No, keep it",
       "delete": "Yes, delete",
@@ -221,7 +221,7 @@
       "error": "Error loading data. Please refresh."
     },
     "table": {
-      "organization": "Organization",
+      "recipientName": "Recipient Name",
       "assessmentName": "Assessment Name",
       "configuration": "Configuration",
       "lastChange": "Last Change",

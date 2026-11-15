@@ -27,7 +27,7 @@ export default function getRecipientsTableData(
 ) {
   const columns = [
     {
-      Header: t("recipients.table.organization"),
+      Header: t("recipients.table.recipientName"),
       accessor: "organization",
       width: "10%",
       align: "left",

@@ -16,6 +16,7 @@ import RAAlert from "components/feedback/RAAlert";
 
 import {
   addRecipientAssessment,
+  fetchRecipientAssessments,
   updateRecipientAssessment,
 } from "store/recipientAssessments/recipientAssessmentsThunks";
 import { fetchRecipients } from "store/recipients/recipientsThunks";
@@ -24,10 +25,11 @@ import {
   fetchConfiguration,
 } from "store/configurations/configurationThunks";
 import { useActiveLock } from "hooks/locks/useActiveLock";
+import { useReadOnlyFallback } from "hooks/locks/useReadOnlyFallback";
 
 const EMPTY_ARRAY = [];
 
-export default function AddEditRecipientAssessmentForm() {
+export default function AddEditRecipientAssessmentForm({ isViewMode = false }) {
   const theme = useTheme();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -110,30 +112,25 @@ export default function AddEditRecipientAssessmentForm() {
   const [showAllErrors, setShowAllErrors] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [lockError, setLockError] = useState(null);
-
-  const onLockFailed = useCallback(
-    (err) => {
-      setLockError(t("recipientAssessments.alerts.lockFailed"));
-      setTimeout(
-        () => navigate(`/recipients/${recipientId}/assessments`),
-        2000
-      );
-    },
-    [navigate, recipientId, t]
+  // While someone else holds the lock, only the read-only view is available.
+  const { onLockFailed, lockNotice } = useReadOnlyFallback(
+    `/recipients/${recipientId}/assessments/${assessmentId}/view`,
+    "recipientAssessments"
   );
+  const [lockError, setLockError] = useState(lockNotice);
 
   const hasLock = useActiveLock(
     "RECIPIENT_ASSESSMENT",
-    isEditMode ? String(assessmentId) : null,
+    isEditMode && !isViewMode ? String(assessmentId) : null,
     onLockFailed
   );
 
-  const isReadOnly = (isEditMode && !hasLock) || isSubmitting;
+  const isReadOnly = isViewMode || (isEditMode && !hasLock) || isSubmitting;
 
   useEffect(() => {
     if (token) {
       dispatch(fetchRecipients(token));
+      dispatch(fetchRecipientAssessments(token));
       dispatch(fetchConfigurations(token));
     }
   }, [dispatch, token]);
@@ -252,7 +249,7 @@ export default function AddEditRecipientAssessmentForm() {
             (q) => q.categoryCode === cat.code
           );
           catQuestions.forEach((q) => {
-            if (!nextAnswers[q.id] && q.options?.length > 0) {
+            if (!isViewMode && !nextAnswers[q.id] && q.options?.length > 0) {
               const firstOpt = q.options[0];
               const rawValue = firstOpt.code || firstOpt.id || firstOpt.text;
               if (rawValue != null) {
@@ -272,6 +269,7 @@ export default function AddEditRecipientAssessmentForm() {
       });
     }
   }, [
+    isViewMode,
     isEditMode,
     selectedConfigId,
     questions,
@@ -322,6 +320,7 @@ export default function AddEditRecipientAssessmentForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isViewMode) return;
     setShowAllErrors(true);
 
     if (!name.trim()) return;
@@ -384,7 +383,9 @@ export default function AddEditRecipientAssessmentForm() {
         mx="auto"
       >
         <RATypography variant="h4" fontWeight="bold" align="center">
-          {isEditMode
+          {isViewMode
+            ? t("recipientAssessments.form.viewTitle")
+            : isEditMode
             ? t("recipientAssessments.form.editTitle")
             : t("recipientAssessments.form.newTitle")}
         </RATypography>
@@ -615,23 +616,25 @@ export default function AddEditRecipientAssessmentForm() {
           )}
         </Card>
 
-        <RAButton
-          type="submit"
-          variant="contained"
-          color="primary"
-          sx={{ alignSelf: "center", mt: 3, minWidth: 200 }}
-          disabled={
-            isReadOnly ||
-            !name.trim() ||
-            !selectedRecipientId ||
-            !selectedConfigId ||
-            !allAnswered // <-- Added to prevent submitting empty answers
-          }
-        >
-          {isEditMode
-            ? t("recipientAssessments.form.updateButton")
-            : t("recipientAssessments.form.createButton")}
-        </RAButton>
+        {!isViewMode && (
+          <RAButton
+            type="submit"
+            variant="contained"
+            color="primary"
+            sx={{ alignSelf: "center", mt: 3, minWidth: 200 }}
+            disabled={
+              isReadOnly ||
+              !name.trim() ||
+              !selectedRecipientId ||
+              !selectedConfigId ||
+              !allAnswered // <-- Added to prevent submitting empty answers
+            }
+          >
+            {isEditMode
+              ? t("recipientAssessments.form.updateButton")
+              : t("recipientAssessments.form.createButton")}
+          </RAButton>
+        )}
       </RABox>
 
       {lockError && (

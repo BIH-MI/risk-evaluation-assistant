@@ -28,8 +28,9 @@ import {
   updateDataset,
 } from "../../../store/datasets/datasetsThunks";
 import { useActiveLock } from "../../../hooks/locks/useActiveLock";
+import { useReadOnlyFallback } from "../../../hooks/locks/useReadOnlyFallback";
 
-export default function EditDatasetForm() {
+export default function EditDatasetForm({ isViewMode = false }) {
   const theme = useTheme();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -60,20 +61,25 @@ export default function EditDatasetForm() {
   const initializedId = useRef(null);
 
   // --- Locking Logic ---
-  const [lockError, setLockError] = useState(null);
-
-  const onLockFailed = useCallback(
-    (err) => {
-      setLockError(t("datasets.alerts.lockFailed"));
-      setTimeout(() => navigate("/datasets"), 2000);
-    },
-    [navigate, t]
+  // While someone else holds the lock, only the read-only view is available.
+  const { onLockFailed, lockNotice } = useReadOnlyFallback(
+    `/datasets/${datasetId}/view`,
+    "datasets"
   );
+  const [lockError, setLockError] = useState(lockNotice);
 
-  const hasLock = useActiveLock("DATASET", datasetId, onLockFailed);
-  const isReadOnly = !hasLock || isSubmitting;
+  const hasLock = useActiveLock(
+    "DATASET",
+    isViewMode ? null : datasetId,
+    onLockFailed
+  );
+  const isReadOnly = isViewMode || !hasLock || isSubmitting;
 
   const { fetchUsersByUsernames } = useUsersApi();
+
+  useEffect(() => {
+    if (token) dispatch(fetchDatasets(token));
+  }, [dispatch, token]);
 
   // --- Data Initialization ---
   const dataset = useMemo(
@@ -142,6 +148,7 @@ export default function EditDatasetForm() {
   const handleSubmit = useCallback(
     async (e) => {
       e.preventDefault();
+      if (isViewMode) return;
 
       if (!hasLock) {
         setLockError(t("datasets.alerts.lockLost"));
@@ -183,6 +190,7 @@ export default function EditDatasetForm() {
       description,
       sharedUsernames,
       tables,
+      isViewMode,
       hasLock,
       dispatch,
       token,
@@ -213,7 +221,9 @@ export default function EditDatasetForm() {
           }}
         >
           <RATypography variant="h5" textAlign="center">
-            {t("datasets.form.editDataset")}
+            {isViewMode
+              ? t("datasets.form.viewDataset")
+              : t("datasets.form.editDataset")}
           </RATypography>
 
           <OnBlurRAInput
@@ -297,15 +307,17 @@ export default function EditDatasetForm() {
             ))}
           </RABox>
 
-          <RAButton
-            type="submit"
-            sx={{ alignSelf: "center", mt: 2 }}
-            disabled={isReadOnly}
-          >
-            {isSubmitting
-              ? t("datasets.form.saving")
-              : t("datasets.form.saveChanges")}{" "}
-          </RAButton>
+          {!isViewMode && (
+            <RAButton
+              type="submit"
+              sx={{ alignSelf: "center", mt: 2 }}
+              disabled={isReadOnly}
+            >
+              {isSubmitting
+                ? t("datasets.form.saving")
+                : t("datasets.form.saveChanges")}{" "}
+            </RAButton>
+          )}
         </RABox>
 
         {errors.tableName && (

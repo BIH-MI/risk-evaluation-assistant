@@ -24,9 +24,10 @@ import {
 } from "store/recipients/recipientsThunks";
 import { useUsersApi } from "api/users";
 import { useActiveLock } from "hooks/locks/useActiveLock";
+import { useReadOnlyFallback } from "hooks/locks/useReadOnlyFallback";
 import { fetchRecipients } from "store/recipients/recipientsThunks";
 
-export default function AddEditRecipientForm() {
+export default function AddEditRecipientForm({ isViewMode = false }) {
   const { recipientId: rawId } = useParams();
   const recipientId = rawId ? String(rawId) : null;
   const isEditMode = !!recipientId;
@@ -60,23 +61,24 @@ export default function AddEditRecipientForm() {
   const currentTargetId = isEditMode ? recipientId : "new-recipient";
 
   // --- LOCKING LOGIC ---
-  const [lockError, setLockError] = useState(null);
-
-  const onLockFailed = useCallback(
-    (err) => {
-      setLockError(t("recipients.alerts.lockFailed"));
-      setTimeout(() => navigate("/recipients"), 2000);
-    },
-    [navigate, t]
+  // While someone else holds the lock, only the read-only view is available.
+  const { onLockFailed, lockNotice } = useReadOnlyFallback(
+    `/recipients/${recipientId}/view`,
+    "recipients"
   );
+  const [lockError, setLockError] = useState(lockNotice);
 
   const hasLock = useActiveLock(
     "RECIPIENT",
-    isEditMode ? recipientId : null,
+    isEditMode && !isViewMode ? recipientId : null,
     onLockFailed
   );
 
-  const isReadOnly = (isEditMode && !hasLock) || isSubmitting;
+  const isReadOnly = isViewMode || (isEditMode && !hasLock) || isSubmitting;
+
+  useEffect(() => {
+    if (token) dispatch(fetchRecipients(token));
+  }, [dispatch, token]);
 
   // --- DATA LOADING ---
   const recipient = useMemo(
@@ -134,6 +136,7 @@ export default function AddEditRecipientForm() {
   const handleSubmit = useCallback(
     (e) => {
       e.preventDefault();
+      if (isViewMode) return;
 
       if (isEditMode && !hasLock) {
         setLockError(t("recipients.alerts.lockLost"));
@@ -176,6 +179,7 @@ export default function AddEditRecipientForm() {
       token,
       dispatch,
       navigate,
+      isViewMode,
       hasLock,
       t,
     ]
@@ -196,7 +200,9 @@ export default function AddEditRecipientForm() {
           }}
         >
           <RATypography variant="h5" textAlign="center">
-            {isEditMode
+            {isViewMode
+              ? t("recipients.form.viewTitle")
+              : isEditMode
               ? t("recipients.form.editTitle")
               : t("recipients.form.addTitle")}{" "}
           </RATypography>
@@ -237,17 +243,19 @@ export default function AddEditRecipientForm() {
             disabled={isReadOnly}
           />
 
-          <RAButton
-            type="submit"
-            sx={{ alignSelf: "center", mt: 2 }}
-            disabled={isReadOnly}
-          >
-            {isSubmitting
-              ? t("recipients.form.saving")
-              : isEditMode
-              ? t("recipients.form.saveChanges")
-              : t("recipients.form.createRecipient")}{" "}
-          </RAButton>
+          {!isViewMode && (
+            <RAButton
+              type="submit"
+              sx={{ alignSelf: "center", mt: 2 }}
+              disabled={isReadOnly}
+            >
+              {isSubmitting
+                ? t("recipients.form.saving")
+                : isEditMode
+                ? t("recipients.form.saveChanges")
+                : t("recipients.form.createRecipient")}{" "}
+            </RAButton>
+          )}
         </RABox>
 
         {errors.submit && (

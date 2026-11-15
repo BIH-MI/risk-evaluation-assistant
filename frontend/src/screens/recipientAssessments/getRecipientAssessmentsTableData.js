@@ -6,6 +6,8 @@ import {
 } from "components/input/RAButton/FixStyledButtons";
 import DateTimeDisplay from "components/display/Tables/DataTable/CustomDataTableComponents/DateTimeDisplay";
 import LabeledAvatar from "components/display/Tables/DataTable/CustomDataTableComponents/LabeledAvatar";
+import RecordLink from "components/display/Tables/DataTable/CustomDataTableComponents/RecordLink";
+import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/ViewRecordButton";
 import LockIcon from "@mui/icons-material/Lock";
 import Tooltip from "@mui/material/Tooltip";
 
@@ -28,7 +30,7 @@ export default function getRecipientAssessmentsTableData(
       accessor: "organization",
       width: "15%",
       align: "left",
-      Cell: ({ value }) => (
+      Cell: ({ value, row }) => (
         <Tooltip title={value || ""} placement="top-start" arrow>
           <RABox
             sx={{
@@ -43,11 +45,13 @@ export default function getRecipientAssessmentsTableData(
               },
             }}
           >
-            <LabeledAvatar
-              value={value}
-              variant="organization"
-              shape="square"
-            />
+            <RecordLink to={`/recipients/${row.original.recipientId}/view`}>
+              <LabeledAvatar
+                value={value}
+                variant="organization"
+                shape="square"
+              />
+            </RecordLink>
           </RABox>
         </Tooltip>
       ),
@@ -57,7 +61,7 @@ export default function getRecipientAssessmentsTableData(
       accessor: "name",
       width: "20%",
       align: "left",
-      Cell: ({ value }) => (
+      Cell: ({ value, row }) => (
         <Tooltip title={value || ""} placement="top-start" arrow>
           <RABox
             sx={{
@@ -72,11 +76,15 @@ export default function getRecipientAssessmentsTableData(
               },
             }}
           >
-            <LabeledAvatar
-              value={value}
-              variant="recipientAssessment"
-              shape="square"
-            />
+            <RecordLink
+              to={`/recipients/${row.original.recipientId}/assessments/${row.original.id}/view`}
+            >
+              <LabeledAvatar
+                value={value}
+                variant="recipientAssessment"
+                shape="square"
+              />
+            </RecordLink>
           </RABox>
         </Tooltip>
       ),
@@ -139,9 +147,25 @@ export default function getRecipientAssessmentsTableData(
 
         const isLockedByOther = !isAdmin && !!locker && locker !== me;
 
+        const viewButton = (
+          <ViewRecordButton
+            to={`/recipients/${row.original.recipientId}/assessments/${id}/view`}
+            title={t(
+              "recipientAssessments.table.viewAssessmentTooltip",
+              "View Assessment"
+            )}
+          />
+        );
+
         if (isLockedByOther) {
           return (
-            <RABox display="flex" justifyContent="center">
+            <RABox
+              display="flex"
+              justifyContent="center"
+              alignItems="center"
+              gap={1}
+            >
+              {viewButton}
               <Tooltip
                 title={t("recipientAssessments.table.lockedBy", {
                   user: locker,
@@ -162,6 +186,7 @@ export default function getRecipientAssessmentsTableData(
             alignItems="center"
             gap={1}
           >
+            {viewButton}
             <Tooltip
               title={t(
                 "recipientAssessments.table.editAssessmentTooltip",

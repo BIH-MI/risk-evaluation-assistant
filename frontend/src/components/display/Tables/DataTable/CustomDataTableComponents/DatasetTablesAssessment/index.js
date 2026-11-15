@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useDatasetAssessmentFormTableConfig } from "./useDatasetAssessmentFormTableConfig";
 
 function DatasetTablesAssessment({
+  isReadOnly = false,
   tables,
   setTables,
   originals,
@@ -21,6 +22,7 @@ function DatasetTablesAssessment({
     setTables,
     originals,
     {
+      isReadOnly,
       showOverridden: showOverriddenColumn,
       scoringSystem,
     },

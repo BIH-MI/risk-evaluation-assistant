@@ -65,6 +65,14 @@ const routes = [
   },
   {
     type: "route",
+    name: "navigation.viewDataset",
+    key: "datasets-view",
+    route: "/datasets/:datasetId/view",
+    // Own key: an edit page that can't keep its lock remounts here with saved data
+    component: <EditDatasetForm key="view" isViewMode />,
+  },
+  {
+    type: "route",
     name: "navigation.datasetAssessments",
     key: "dataset-assessments-by-dataset",
     route: "/datasets/:datasetId/assessments",
@@ -94,6 +102,14 @@ const routes = [
     component: <AddEditDatasetAssessmentForm />,
   },
   {
+    type: "route",
+    name: "navigation.viewDatasetAssessment",
+    key: "dataset-assessments-view",
+    route: "/datasets/:datasetId/assessments/:assessmentId/view",
+    // Own key: an edit page that can't keep its lock remounts here with saved data
+    component: <AddEditDatasetAssessmentForm key="view" isViewMode />,
+  },
+  {
     type: "divider",
     key: "divider-dataset",
   },
@@ -118,6 +134,14 @@ const routes = [
     key: "recipients-edit",
     route: "/recipients/:recipientId/edit",
     component: <AddEditRecipientForm />,
+  },
+  {
+    type: "route",
+    name: "navigation.viewRecipient",
+    key: "recipients-view",
+    route: "/recipients/:recipientId/view",
+    // Own key: an edit page that can't keep its lock remounts here with saved data
+    component: <AddEditRecipientForm key="view" isViewMode />,
   },
   {
     type: "collapse",
@@ -150,6 +174,14 @@ const routes = [
     component: <AddEditRecipientAssessmentForm />,
   },
   {
+    type: "route",
+    name: "navigation.viewRecipientAssessment",
+    key: "recipient-assessments-view",
+    route: "/recipients/:recipientId/assessments/:assessmentId/view",
+    // Own key: an edit page that can't keep its lock remounts here with saved data
+    component: <AddEditRecipientAssessmentForm key="view" isViewMode />,
+  },
+  {
     type: "divider",
     key: "divider-recipient",
   },
@@ -170,6 +202,12 @@ const routes = [
     key: "data-sharing-activities-edit",
     route: "/data-sharing-activities/:id/edit",
     component: <AddEditDataSharingActivity />,
+  },
+  {
+    key: "data-sharing-activities-view",
+    route: "/data-sharing-activities/:id/view",
+    // Own key: an edit page that can't keep its lock remounts here with saved data
+    component: <AddEditDataSharingActivity key="view" isViewMode />,
   },
   {
     key: "data-sharing-activities-report",

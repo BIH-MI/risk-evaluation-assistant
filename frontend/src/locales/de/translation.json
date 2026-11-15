@@ -5,18 +5,23 @@
     "sessionExpiredError": "Ihre Sitzung ist möglicherweise abgelaufen oder es ist ein Fehler aufgetreten. Bitte öffnen Sie die App in einem neuen Tab, um sich erneut anzumelden."
   },
   "navigation": {
+    "view": "Anzeigen",
     "datasets": "Datensätze",
     "addDataset": "Datensatz hinzufügen",
     "editDataset": "Datensatz bearbeiten",
+    "viewDataset": "Datensatz anzeigen",
     "datasetAssessments": "Datensatz-Bewertungen",
     "addDatasetAssessment": "Datensatz-Bewertung hinzufügen",
     "editDatasetAssessment": "Datensatz-Bewertung bearbeiten",
+    "viewDatasetAssessment": "Datensatz-Bewertung anzeigen",
     "recipients": "Empfänger",
     "addRecipient": "Empfänger hinzufügen",
     "editRecipient": "Empfänger bearbeiten",
+    "viewRecipient": "Empfänger anzeigen",
     "recipientAssessments": "Empfänger-Bewertungen",
     "addRecipientAssessment": "Empfänger-Bewertung hinzufügen",
     "editRecipientAssessment": "Empfänger-Bewertung bearbeiten",
+    "viewRecipientAssessment": "Empfänger-Bewertung anzeigen",
     "dataSharingActivities": "Datenfreigabe-Aktivitäten",
     "configurations": "Konfigurationen",
     "attributeScoringSystems": "Bewertungssysteme",
@@ -44,6 +49,7 @@
       "addAssessment": "Bewertung hinzufügen",
       "createAssessmentTooltip": "Bewertung erstellen",
       "editDatasetTooltip": "Datensatz bearbeiten",
+      "viewDatasetTooltip": "Datensatz anzeigen",
       "deleteDatasetTooltip": "Datensatz löschen"
     },
     "dialog": {
@@ -56,6 +62,7 @@
       "loading": "Datensätze werden geladen…",
       "error": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu.",
       "lockFailed": "Jemand anderes bearbeitet diesen Datensatz!",
+      "editingBy": "{{user}} bearbeitet diesen Datensatz gerade, daher wird er schreibgeschützt angezeigt.",
       "lockLost": "Verbindung zur Sperre verloren. Speichern nicht möglich.",
       "saveFailed": "Fehler beim Speichern des Datensatzes",
       "duplicateTable": "Name \"{{name}}\" wird bereits verwendet.",
@@ -68,6 +75,7 @@
     },
     "form": {
       "editDataset": "Datensatz bearbeiten",
+      "viewDataset": "Datensatz anzeigen",
       "name": "Name",
       "description": "Beschreibung",
       "sharedUsers": "Geteilte Benutzer",
@@ -125,6 +133,7 @@
       "actions": "Aktionen",
       "lockedBy": "Gesperrt durch {{user}}",
       "editAssessmentTooltip": "Bewertung bearbeiten",
+      "viewAssessmentTooltip": "Bewertung anzeigen",
       "deleteAssessmentTooltip": "Bewertung löschen"
     },
     "list": {
@@ -141,6 +150,7 @@
       "importAttributesLabel": "Attribute aus einer vorherigen Bewertung importieren",
       "selectAssessment": "Bewertung auswählen...",
       "editTitle": "Datensatz-Bewertung bearbeiten",
+      "viewTitle": "Datensatz-Bewertung anzeigen",
       "newTitle": "Neue Datensatz-Bewertung",
       "datasetLabel": "Datensatz",
       "configurationLabel": "Konfiguration",
@@ -157,6 +167,7 @@
     },
     "alerts": {
       "lockFailed": "Jemand anderes bearbeitet diese Datensatz-Bewertung.",
+      "editingBy": "{{user}} bearbeitet diese Datensatz-Bewertung gerade, daher wird sie schreibgeschützt angezeigt.",
       "saveFailed": "Fehler beim Speichern der Bewertung"
     }
   },
@@ -172,6 +183,7 @@
       "addAssessment": "Bewertung hinzufügen",
       "createAssessmentTooltip": "Bewertung erstellen",
       "editRecipientTooltip": "Empfänger bearbeiten",
+      "viewRecipientTooltip": "Empfänger anzeigen",
       "deleteRecipientTooltip": "Empfänger löschen"
     },
     "list": {
@@ -186,6 +198,7 @@
     "form": {
       "addTitle": "Empfänger hinzufügen",
       "editTitle": "Empfänger bearbeiten",
+      "viewTitle": "Empfänger anzeigen",
       "organizationLabel": "Organisation",
       "descriptionLabel": "Beschreibung",
       "organizationLinkLabel": "Organisations-Link",
@@ -198,6 +211,7 @@
     },
     "alerts": {
       "lockFailed": "Jemand anderes bearbeitet diesen Empfänger.",
+      "editingBy": "{{user}} bearbeitet diesen Empfänger gerade, daher wird er schreibgeschützt angezeigt.",
       "lockLost": "Verbindung zur Sperre verloren. Speichern nicht möglich.",
       "error": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu."
     }
@@ -221,10 +235,12 @@
       "actions": "Aktionen",
       "lockedBy": "Gesperrt durch {{user}}",
       "editAssessmentTooltip": "Bewertung bearbeiten",
+      "viewAssessmentTooltip": "Bewertung anzeigen",
       "deleteAssessmentTooltip": "Bewertung löschen"
     },
     "form": {
       "editTitle": "Empfänger-Bewertung bearbeiten",
+      "viewTitle": "Empfänger-Bewertung anzeigen",
       "newTitle": "Neue Empfänger-Bewertung",
       "recipientLabel": "Empfänger",
       "configurationLabel": "Konfiguration",
@@ -240,6 +256,7 @@
     },
     "alerts": {
       "lockFailed": "Jemand anderes bearbeitet diese Empfänger-Bewertung.",
+      "editingBy": "{{user}} bearbeitet diese Empfänger-Bewertung gerade, daher wird sie schreibgeschützt angezeigt.",
       "saveFailed": "Fehler beim Speichern der Bewertung"
     }
   },
@@ -264,10 +281,12 @@
       "lockedBy": "Gesperrt durch {{user}}",
       "viewReportTooltip": "Bericht anzeigen",
       "editActivityTooltip": "Aktivität bearbeiten",
+      "viewActivityTooltip": "Aktivität anzeigen",
       "deleteActivityTooltip": "Aktivität löschen"
     },
     "form": {
       "editTitle": "Datenfreigabe-Aktivität bearbeiten",
+      "viewTitle": "Datenfreigabe-Aktivität anzeigen",
       "createTitle": "Datenfreigabe-Aktivität erstellen",
       "configurationNameLabel": "Konfigurationsname",
       "activityNameLabel": "Aktivitätsname",
@@ -287,6 +306,7 @@
     },
     "alerts": {
       "lockFailed": "Jemand anderes bearbeitet diese Datenfreigabe-Aktivität.",
+      "editingBy": "{{user}} bearbeitet diese Datenfreigabe-Aktivität gerade, daher wird sie schreibgeschützt angezeigt.",
       "lockLost": "Verbindung zur Sperre verloren.",
       "saveFailed": "Fehler beim Speichern der Aktivität.",
       "error": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu."

@@ -34,6 +34,7 @@ import { fetchRecipientAssessments } from "store/recipientAssessments/recipientA
 
 import { useUsersApi } from "api/users";
 import { useActiveLock } from "hooks/locks/useActiveLock";
+import { useReadOnlyFallback } from "hooks/locks/useReadOnlyFallback";
 import {
   LEGACY_ATTRIBUTE_SCORING_SYSTEM,
   normalizeAttributeScaleValue,
@@ -48,7 +49,7 @@ const selectSx = {
   },
 };
 
-export default function AddEditDataSharingActivity() {
+export default function AddEditDataSharingActivity({ isViewMode = false }) {
   const { id: rawId } = useParams();
   const activityId = rawId ? Number(rawId) : null;
   const isEdit = !!activityId;
@@ -113,18 +114,19 @@ export default function AddEditDataSharingActivity() {
     LEGACY_ATTRIBUTE_SCORING_SYSTEM;
 
   // --- Locking ---
-  const [lockError, setLockError] = useState(null);
-  const onLockFailed = useCallback(() => {
-    setLockError(t("dataSharingActivities.alerts.lockFailed"));
-    setTimeout(() => navigate("/data-sharing-activities"), 2000);
-  }, [navigate, t]);
+  // While someone else holds the lock, only the read-only view is available.
+  const { onLockFailed, lockNotice } = useReadOnlyFallback(
+    `/data-sharing-activities/${activityId}/view`,
+    "dataSharingActivities"
+  );
+  const [lockError, setLockError] = useState(lockNotice);
 
   const hasLock = useActiveLock(
     "DATA_SHARING_ACTIVITY",
-    isEdit ? String(activityId) : null,
+    isEdit && !isViewMode ? String(activityId) : null,
     onLockFailed
   );
-  const isReadOnly = (isEdit && !hasLock) || isSubmitting;
+  const isReadOnly = isViewMode || (isEdit && !hasLock) || isSubmitting;
 
   const { fetchUsersByUsernames } = useUsersApi();
 
@@ -398,6 +400,7 @@ export default function AddEditDataSharingActivity() {
   const handleSubmit = useCallback(
     (e) => {
       e.preventDefault();
+      if (isViewMode) return;
       if (isEdit && !hasLock) {
         setLockError(t("dataSharingActivities.alerts.lockLost"));
         return;
@@ -469,6 +472,7 @@ export default function AddEditDataSharingActivity() {
       tables,
       existingActivity,
       activityId,
+      isViewMode,
       isEdit,
       hasLock,
       token,
@@ -527,7 +531,9 @@ export default function AddEditDataSharingActivity() {
         }}
       >
         <RATypography variant="h5" textAlign="center">
-          {existingActivity
+          {isViewMode
+            ? t("dataSharingActivities.form.viewTitle")
+            : existingActivity
             ? t("dataSharingActivities.form.editTitle")
             : t("dataSharingActivities.form.createTitle")}{" "}
         </RATypography>
@@ -639,20 +645,23 @@ export default function AddEditDataSharingActivity() {
             <DatasetTablesAssessment
               tables={tables}
               setTables={setTables}
+              isReadOnly={isReadOnly}
               scoringSystem={selectedScoringSystem}
             />
           </RABox>
         )}
 
-        <RAButton
-          type="submit"
-          sx={{ alignSelf: "center", mt: 2 }}
-          disabled={isSubmitDisabled}
-        >
-          {existingActivity
-            ? t("dataSharingActivities.form.updateButton")
-            : t("dataSharingActivities.form.createButton")}{" "}
-        </RAButton>
+        {!isViewMode && (
+          <RAButton
+            type="submit"
+            sx={{ alignSelf: "center", mt: 2 }}
+            disabled={isSubmitDisabled}
+          >
+            {existingActivity
+              ? t("dataSharingActivities.form.updateButton")
+              : t("dataSharingActivities.form.createButton")}{" "}
+          </RAButton>
+        )}
       </RABox>
 
       {/* Styled Corner Alerts */}

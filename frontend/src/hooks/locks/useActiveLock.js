@@ -6,16 +6,18 @@ import { useEntityLockApi } from "api/locks";
  * NOW INCLUDES A HEARTBEAT to prevent locks from expiring while the user is active.
  * @param {string} entityType - E.g., "DATASET"
  * @param {string} entityId - The ID of the entity
- * @param {Function} onError - Callback when lock cannot be acquired
+ * @param {Function} onError - Callback (error, lockedBy) when the lock cannot be
+ *   acquired or is lost; lockedBy is the current holder's username, if known
  * @returns {boolean} isLocked - True if we currently hold the lock
  */
 export function useActiveLock(entityType, entityId, onError) {
-  const { lock, unlock } = useEntityLockApi();
+  const { lock, unlock, who } = useEntityLockApi();
   const [isLocked, setIsLocked] = useState(false);
 
   // Use Refs to keep functions stable across renders
   const lockRef = useRef(lock);
   const unlockRef = useRef(unlock);
+  const whoRef = useRef(who);
   const onErrorRef = useRef(onError);
 
   // Track internal lock state to avoid state updates if already locked
@@ -25,8 +27,9 @@ export function useActiveLock(entityType, entityId, onError) {
   useEffect(() => {
     lockRef.current = lock;
     unlockRef.current = unlock;
+    whoRef.current = who;
     onErrorRef.current = onError;
-  }, [lock, unlock, onError]);
+  }, [lock, unlock, who, onError]);
 
   useEffect(() => {
     setIsLocked(false);
@@ -53,7 +56,11 @@ export function useActiveLock(entityType, entityId, onError) {
         if (active) {
           setIsLocked(false);
           isLockedRef.current = false;
-          if (onErrorRef.current) onErrorRef.current(err);
+          // Tell the caller who holds the lock now, if anyone.
+          const lockedBy = await whoRef
+            .current(entityType, entityId)
+            .catch(() => null);
+          if (active && onErrorRef.current) onErrorRef.current(err, lockedBy);
         }
       }
     };

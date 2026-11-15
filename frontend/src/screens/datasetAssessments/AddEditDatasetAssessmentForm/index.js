@@ -33,6 +33,7 @@ import {
   fetchConfiguration,
 } from "store/configurations/configurationThunks";
 import { useActiveLock } from "hooks/locks/useActiveLock";
+import { useReadOnlyFallback } from "hooks/locks/useReadOnlyFallback";
 
 const EMPTY_ARRAY = [];
 
@@ -56,7 +57,7 @@ const matchesSelectedVersionOrRoot = (
   return sameId(candidateRootId, selectedRootId);
 };
 
-export default function AddEditDatasetAssessmentForm() {
+export default function AddEditDatasetAssessmentForm({ isViewMode = false }) {
   const theme = useTheme();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -266,23 +267,20 @@ export default function AddEditDatasetAssessmentForm() {
   );
 
   // --- LOCKING ---
-  const [lockError, setLockError] = useState(null);
-
-  const onLockFailed = useCallback(
-    (err) => {
-      setLockError(t("datasetAssessments.alerts.lockFailed"));
-      setTimeout(() => navigate(`/datasets/${datasetId}/assessments`), 2000);
-    },
-    [navigate, datasetId, t]
+  // While someone else holds the lock, only the read-only view is available.
+  const { onLockFailed, lockNotice } = useReadOnlyFallback(
+    `/datasets/${datasetId}/assessments/${assessmentId}/view`,
+    "datasetAssessments"
   );
+  const [lockError, setLockError] = useState(lockNotice);
 
   const hasLock = useActiveLock(
     "DATASET_ASSESSMENT",
-    isEditMode ? String(assessmentId) : null,
+    isEditMode && !isViewMode ? String(assessmentId) : null,
     onLockFailed
   );
 
-  const isReadOnly = (isEditMode && !hasLock) || isSubmitting;
+  const isReadOnly = isViewMode || (isEditMode && !hasLock) || isSubmitting;
 
   // --- INITIALIZATION ---
   useEffect(() => {
@@ -493,7 +491,7 @@ export default function AddEditDatasetAssessmentForm() {
             (q) => q.categoryCode === cat.code
           );
           catQuestions.forEach((q) => {
-            if (!nextAnswers[q.id] && q.options?.length > 0) {
+            if (!isViewMode && !nextAnswers[q.id] && q.options?.length > 0) {
               const firstOpt = q.options[0];
               const rawValue = firstOpt.code || firstOpt.id || firstOpt.text;
               if (rawValue != null) {
@@ -514,7 +512,14 @@ export default function AddEditDatasetAssessmentForm() {
         return isModified ? nextAnswers : prevAnswers;
       });
     }
-  }, [isEditMode, assessment, selectedConfigId, questions, datasetCategories]);
+  }, [
+    isViewMode,
+    isEditMode,
+    assessment,
+    selectedConfigId,
+    questions,
+    datasetCategories,
+  ]);
 
   // Handle Answer Change
   const handleAnswerChange = useCallback(
@@ -603,6 +608,7 @@ export default function AddEditDatasetAssessmentForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isViewMode) return;
     setShowAllErrors(true);
 
     if (!name.trim()) return;
@@ -667,7 +673,9 @@ export default function AddEditDatasetAssessmentForm() {
         p={3}
       >
         <RATypography variant="h4" fontWeight="bold" align="center">
-          {isEditMode
+          {isViewMode
+            ? t("datasetAssessments.form.viewTitle")
+            : isEditMode
             ? t("datasetAssessments.form.editTitle")
             : t("datasetAssessments.form.newTitle")}
         </RATypography>
@@ -997,24 +1005,26 @@ export default function AddEditDatasetAssessmentForm() {
           />
         </RABox>
 
-        <RAButton
-          type="submit"
-          variant="contained"
-          color="primary"
-          sx={{ alignSelf: "center", mt: 3, minWidth: 200 }}
-          disabled={
-            isReadOnly ||
-            !name.trim() ||
-            !selectedDatasetId ||
-            !selectedConfigId ||
-            (!isEditMode && !selectedScoringSystemId) ||
-            !allAnswered
-          }
-        >
-          {isEditMode
-            ? t("datasetAssessments.form.updateButton")
-            : t("datasetAssessments.form.createButton")}
-        </RAButton>
+        {!isViewMode && (
+          <RAButton
+            type="submit"
+            variant="contained"
+            color="primary"
+            sx={{ alignSelf: "center", mt: 3, minWidth: 200 }}
+            disabled={
+              isReadOnly ||
+              !name.trim() ||
+              !selectedDatasetId ||
+              !selectedConfigId ||
+              (!isEditMode && !selectedScoringSystemId) ||
+              !allAnswered
+            }
+          >
+            {isEditMode
+              ? t("datasetAssessments.form.updateButton")
+              : t("datasetAssessments.form.createButton")}
+          </RAButton>
+        )}
       </RABox>
 
       {lockError && (

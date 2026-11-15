@@ -8,6 +8,8 @@ import {
 import DateTimeDisplay from "components/display/Tables/DataTable/CustomDataTableComponents/DateTimeDisplay";
 import SharedUsersList from "components/display/Tables/DataTable/CustomDataTableComponents/SharedUsersList";
 import LabeledAvatar from "components/display/Tables/DataTable/CustomDataTableComponents/LabeledAvatar";
+import RecordLink from "components/display/Tables/DataTable/CustomDataTableComponents/RecordLink";
+import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/ViewRecordButton";
 import LockIcon from "@mui/icons-material/Lock"; // <-- Restored missing import
 import Tooltip from "@mui/material/Tooltip";
 import RAButton from "../../components/input/RAButton";
@@ -29,8 +31,10 @@ export default function getDatasetsTableData(
       accessor: "name",
       width: "25%",
       align: "left",
-      Cell: ({ value }) => (
-        <LabeledAvatar value={value} variant="dataset" shape="square" />
+      Cell: ({ value, row }) => (
+        <RecordLink to={`/datasets/${row.original.id}/view`}>
+          <LabeledAvatar value={value} variant="dataset" shape="square" />
+        </RecordLink>
       ),
     },
     {
@@ -98,19 +102,49 @@ export default function getDatasetsTableData(
         // If they are an admin, treat it as if it's theirs (bypass lock)
         const isMine = locker === me || isAdmin;
 
+        const viewButton = (
+          <ViewRecordButton
+            to={`/datasets/${id}/view`}
+            title={t("datasets.table.viewDatasetTooltip", "View Dataset")}
+          />
+        );
+
         // FIX: Removed the {" "} and wrapped in a span to prevent the crash
         if (locker && !isMine) {
           return (
-            <Tooltip title={t("datasets.table.lockedBy", { user: locker })}>
-              <span>
-                <LockIcon color="action" />
-              </span>
-            </Tooltip>
+            <RABox
+              display="flex"
+              justifyContent="center"
+              alignItems="center"
+              gap={1}
+            >
+              {viewButton}
+              <Tooltip title={t("datasets.table.lockedBy", { user: locker })}>
+                <span>
+                  <LockIcon color="action" />
+                </span>
+              </Tooltip>
+            </RABox>
           );
         }
 
         return (
           <RABox display="flex" justifyContent="center" gap={1}>
+            {viewButton}
+
+            <Tooltip
+              title={t("datasets.table.editDatasetTooltip", "Edit Dataset")}
+              arrow
+            >
+              <span>
+                <EditIconButton
+                  size="small"
+                  onClick={() => onEdit(id)}
+                  disabled={!!locker && !isMine}
+                />
+              </span>
+            </Tooltip>
+
             <Tooltip
               title={t(
                 "datasets.table.createAssessmentTooltip",
@@ -123,19 +157,6 @@ export default function getDatasetsTableData(
                   size="small"
                   onClick={() => onAddAssessment(id)}
                   aria-label={t("datasets.table.addAssessment")}
-                />
-              </span>
-            </Tooltip>
-
-            <Tooltip
-              title={t("datasets.table.editDatasetTooltip", "Edit Dataset")}
-              arrow
-            >
-              <span>
-                <EditIconButton
-                  size="small"
-                  onClick={() => onEdit(id)}
-                  disabled={!!locker && !isMine}
                 />
               </span>
             </Tooltip>

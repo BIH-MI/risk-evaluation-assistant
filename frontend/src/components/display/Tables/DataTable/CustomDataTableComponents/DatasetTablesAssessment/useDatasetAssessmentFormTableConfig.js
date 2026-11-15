@@ -22,6 +22,7 @@ export function useDatasetAssessmentFormTableConfig(
 ) {
 
   const {
+    isReadOnly = false,
     showOverridden = false,
     scoringSystem = null,
   } = options;
@@ -132,6 +133,7 @@ export function useDatasetAssessmentFormTableConfig(
           width: "10%",
           Cell: ({ row }) => (
             <MemoScaleCell
+              disabled={isReadOnly}
               field="replicability"
               scoringSystem={scoringSystem}
               commitKey={`${tableId}:${row.original.attributeId}:replicability`}
@@ -155,6 +157,7 @@ export function useDatasetAssessmentFormTableConfig(
           width: "10%",
           Cell: ({ row }) => (
             <MemoScaleCell
+              disabled={isReadOnly}
               field="availability"
               scoringSystem={scoringSystem}
               commitKey={`${tableId}:${row.original.attributeId}:availability`}
@@ -178,6 +181,7 @@ export function useDatasetAssessmentFormTableConfig(
           width: "10%",
           Cell: ({ row }) => (
             <MemoScaleCell
+              disabled={isReadOnly}
               field="distinguishability"
               scoringSystem={scoringSystem}
               commitKey={`${tableId}:${row.original.attributeId}:distinguishability`}
@@ -201,6 +205,7 @@ export function useDatasetAssessmentFormTableConfig(
           width: "10%",
           Cell: ({ row }) => (
             <MemoScaleCell
+              disabled={isReadOnly}
               field="sensitivity"
               scoringSystem={scoringSystem}
               commitKey={`${tableId}:${row.original.attributeId}:sensitivity`}
@@ -224,6 +229,7 @@ export function useDatasetAssessmentFormTableConfig(
           width: "10%",
           Cell: ({ row }) => (
             <MemoCheckboxCell
+              disabled={isReadOnly}
               initialValue={row.original.isDirectIdentifier}
               onCommit={(checked) => {
                 changeAttr(tableId, row.original.attributeId, {
@@ -245,7 +251,7 @@ export function useDatasetAssessmentFormTableConfig(
                   return (
                     <MemoCheckboxCell
                       initialValue={overridden}
-                      disabled={!overridden}
+                      disabled={isReadOnly || !overridden}
                       onCommit={(checked) => {
                         if (!checked) {
                           toggleOverride(tableId, attr.attributeId, attr);
@@ -261,6 +267,7 @@ export function useDatasetAssessmentFormTableConfig(
     });
     return map;
   }, [
+    isReadOnly,
     tableIdsKey,
     changeAttr,
     showOverridden,

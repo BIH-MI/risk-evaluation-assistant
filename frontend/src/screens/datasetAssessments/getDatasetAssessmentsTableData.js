@@ -6,6 +6,8 @@ import {
 } from "components/input/RAButton/FixStyledButtons";
 import DateTimeDisplay from "components/display/Tables/DataTable/CustomDataTableComponents/DateTimeDisplay";
 import LabeledAvatar from "../../components/display/Tables/DataTable/CustomDataTableComponents/LabeledAvatar";
+import RecordLink from "components/display/Tables/DataTable/CustomDataTableComponents/RecordLink";
+import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/ViewRecordButton";
 import LockIcon from "@mui/icons-material/Lock";
 import Tooltip from "@mui/material/Tooltip";
 
@@ -28,7 +30,7 @@ export default function getDatasetAssessmentsTableData(
       accessor: "datasetName",
       width: "15%",
       align: "left",
-      Cell: ({ value }) => (
+      Cell: ({ value, row }) => (
         <Tooltip title={value || ""} placement="top-start" arrow>
           <RABox
             sx={{
@@ -43,7 +45,9 @@ export default function getDatasetAssessmentsTableData(
               },
             }}
           >
-            <LabeledAvatar value={value} variant="dataset" shape="square" />
+            <RecordLink to={`/datasets/${row.original.datasetId}/view`}>
+              <LabeledAvatar value={value} variant="dataset" shape="square" />
+            </RecordLink>
           </RABox>
         </Tooltip>
       ),
@@ -53,7 +57,7 @@ export default function getDatasetAssessmentsTableData(
       accessor: "name",
       width: "20%",
       align: "left",
-      Cell: ({ value }) => (
+      Cell: ({ value, row }) => (
         <Tooltip title={value || ""} placement="top-start" arrow>
           <RABox
             sx={{
@@ -68,11 +72,15 @@ export default function getDatasetAssessmentsTableData(
               },
             }}
           >
-            <LabeledAvatar
-              value={value}
-              variant="datasetAssessment"
-              shape="square"
-            />
+            <RecordLink
+              to={`/datasets/${row.original.datasetId}/assessments/${row.original.id}/view`}
+            >
+              <LabeledAvatar
+                value={value}
+                variant="datasetAssessment"
+                shape="square"
+              />
+            </RecordLink>
           </RABox>
         </Tooltip>
       ),
@@ -137,20 +145,39 @@ export default function getDatasetAssessmentsTableData(
         // 2. Allow admins to bypass lock
         const isMine = locker === me || isAdmin;
 
+        const viewButton = (
+          <ViewRecordButton
+            to={`/datasets/${dsId}/assessments/${id}/view`}
+            title={t(
+              "datasetAssessments.table.viewAssessmentTooltip",
+              "View Assessment"
+            )}
+          />
+        );
+
         if (locker && !isMine) {
           return (
-            <Tooltip
-              title={t("datasetAssessments.table.lockedBy", { user: locker })}
+            <RABox
+              display="flex"
+              justifyContent="center"
+              alignItems="center"
+              gap={1}
             >
-              <span>
-                <LockIcon color="action" />
-              </span>
-            </Tooltip>
+              {viewButton}
+              <Tooltip
+                title={t("datasetAssessments.table.lockedBy", { user: locker })}
+              >
+                <span>
+                  <LockIcon color="action" />
+                </span>
+              </Tooltip>
+            </RABox>
           );
         }
 
         return (
           <RABox display="flex" justifyContent="center" gap={1}>
+            {viewButton}
             <Tooltip
               title={t(
                 "datasetAssessments.table.editAssessmentTooltip",

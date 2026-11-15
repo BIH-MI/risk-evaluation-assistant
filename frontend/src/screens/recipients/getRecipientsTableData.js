@@ -8,6 +8,8 @@ import {
 import DateTimeDisplay from "components/display/Tables/DataTable/CustomDataTableComponents/DateTimeDisplay";
 import SharedUsersList from "components/display/Tables/DataTable/CustomDataTableComponents/SharedUsersList";
 import LabeledAvatar from "components/display/Tables/DataTable/CustomDataTableComponents/LabeledAvatar";
+import RecordLink from "components/display/Tables/DataTable/CustomDataTableComponents/RecordLink";
+import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/ViewRecordButton";
 import LockIcon from "@mui/icons-material/Lock";
 import Tooltip from "@mui/material/Tooltip";
 import RAButton from "components/input/RAButton";
@@ -29,8 +31,10 @@ export default function getRecipientsTableData(
       accessor: "organization",
       width: "10%",
       align: "left",
-      Cell: ({ value }) => (
-        <LabeledAvatar value={value} variant="organization" shape="square" />
+      Cell: ({ value, row }) => (
+        <RecordLink to={`/recipients/${row.original.id}/view`}>
+          <LabeledAvatar value={value} variant="organization" shape="square" />
+        </RecordLink>
       ),
     },
     {
@@ -97,9 +101,22 @@ export default function getRecipientsTableData(
 
         const isLockedByOther = !isAdmin && !!locker && locker !== me;
 
+        const viewButton = (
+          <ViewRecordButton
+            to={`/recipients/${id}/view`}
+            title={t("recipients.table.viewRecipientTooltip", "View Recipient")}
+          />
+        );
+
         if (isLockedByOther) {
           return (
-            <RABox display="flex" justifyContent="center">
+            <RABox
+              display="flex"
+              justifyContent="center"
+              alignItems="center"
+              gap={1}
+            >
+              {viewButton}
               <Tooltip title={t("recipients.table.lockedBy", { user: locker })}>
                 <span>
                   <LockIcon color="action" />
@@ -116,6 +133,18 @@ export default function getRecipientsTableData(
             alignItems="center"
             gap={1}
           >
+            {viewButton}
+            <Tooltip
+              title={t(
+                "recipients.table.editRecipientTooltip",
+                "Edit Recipient"
+              )}
+              arrow
+            >
+              <span>
+                <EditIconButton size="small" onClick={() => onEdit(id)} />
+              </span>
+            </Tooltip>
             <Tooltip
               title={t(
                 "recipients.table.createAssessmentTooltip",
@@ -129,17 +158,6 @@ export default function getRecipientsTableData(
                   onClick={() => onAddAssessment(id)}
                   aria-label={t("recipients.table.addAssessment")}
                 />
-              </span>
-            </Tooltip>
-            <Tooltip
-              title={t(
-                "recipients.table.editRecipientTooltip",
-                "Edit Recipient"
-              )}
-              arrow
-            >
-              <span>
-                <EditIconButton size="small" onClick={() => onEdit(id)} />
               </span>
             </Tooltip>
             <Tooltip

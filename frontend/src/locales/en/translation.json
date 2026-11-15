@@ -1,17 +1,22 @@
 {
   "navigation": {
+    "view": "View",
     "datasets": "Datasets",
     "addDataset": "Add Dataset",
     "editDataset": "Edit Dataset",
+    "viewDataset": "View Dataset",
     "datasetAssessments": "Dataset Assessments",
     "addDatasetAssessment": "Add Dataset Assessment",
     "editDatasetAssessment": "Edit Dataset Assessment",
+    "viewDatasetAssessment": "View Dataset Assessment",
     "recipients": "Recipients",
     "addRecipient": "Add Recipient",
     "editRecipient": "Edit Recipient",
+    "viewRecipient": "View Recipient",
     "recipientAssessments": "Recipient Assessments",
     "addRecipientAssessment": "Add Recipient Assessment",
     "editRecipientAssessment": "Edit Recipient Assessment",
+    "viewRecipientAssessment": "View Recipient Assessment",
     "dataSharingActivities": "Data Sharing Activities",
     "configurations": "Configurations",
     "attributeScoringSystems": "Scoring Systems",
@@ -39,6 +44,7 @@
       "addAssessment": "add assessment",
       "createAssessmentTooltip": "Create Assessment",
       "editDatasetTooltip": "Edit Dataset",
+      "viewDatasetTooltip": "View Dataset",
       "deleteDatasetTooltip": "Delete Dataset"
     },
     "dialog": {
@@ -51,6 +57,7 @@
       "loading": "Loading datasets…",
       "error": "Something went wrong. Please refresh page.",
       "lockFailed": "Someone else is editing this dataset!",
+      "editingBy": "{{user}} is editing this dataset, so it is shown read-only.",
       "lockLost": "Lost lock connectivity. Cannot save.",
       "saveFailed": "Failed to save dataset",
       "duplicateTable": "Name \"{{name}}\" already in use.",
@@ -63,6 +70,7 @@
     },
     "form": {
       "editDataset": "Edit Dataset",
+      "viewDataset": "View Dataset",
       "name": "Name",
       "description": "Description",
       "sharedUsers": "Shared Users",
@@ -120,6 +128,7 @@
       "actions": "Actions",
       "lockedBy": "Locked by {{user}}",
       "editAssessmentTooltip": "Edit Assessment",
+      "viewAssessmentTooltip": "View Assessment",
       "deleteAssessmentTooltip": "Delete Assessment"
     },
     "list": {
@@ -136,6 +145,7 @@
       "importAttributesLabel": "Import attributes from previous assessment",
       "selectAssessment": "Select assessment...",
       "editTitle": "Edit Dataset Assessment",
+      "viewTitle": "View Dataset Assessment",
       "newTitle": "New Dataset Assessment",
       "datasetLabel": "Dataset",
       "configurationLabel": "Configuration",
@@ -152,6 +162,7 @@
     },
     "alerts": {
       "lockFailed": "Someone else is editing this dataset assessment.",
+      "editingBy": "{{user}} is editing this dataset assessment, so it is shown read-only.",
       "saveFailed": "Failed to save assessment"
     }
   },
@@ -167,6 +178,7 @@
       "addAssessment": "add assessment",
       "createAssessmentTooltip": "Create Assessment",
       "editRecipientTooltip": "Edit Recipient",
+      "viewRecipientTooltip": "View Recipient",
       "deleteRecipientTooltip": "Delete Recipient"
     },
     "list": {
@@ -181,6 +193,7 @@
     "form": {
       "addTitle": "Add Recipient",
       "editTitle": "Edit Recipient",
+      "viewTitle": "View Recipient",
       "organizationLabel": "Organization",
       "descriptionLabel": "Description",
       "organizationLinkLabel": "Organization Link",
@@ -193,6 +206,7 @@
     },
     "alerts": {
       "lockFailed": "Someone else is editing this recipient.",
+      "editingBy": "{{user}} is editing this recipient, so it is shown read-only.",
       "lockLost": "Lost lock connectivity. Cannot save.",
       "error": "Something went wrong. Please refresh page."
     }
@@ -216,10 +230,12 @@
       "actions": "Actions",
       "lockedBy": "Locked by {{user}}",
       "editAssessmentTooltip": "Edit Assessment",
+      "viewAssessmentTooltip": "View Assessment",
       "deleteAssessmentTooltip": "Delete Assessment"
     },
     "form": {
       "editTitle": "Edit Recipient Assessment",
+      "viewTitle": "View Recipient Assessment",
       "newTitle": "New Recipient Assessment",
       "recipientLabel": "Recipient",
       "configurationLabel": "Configuration",
@@ -235,6 +251,7 @@
     },
     "alerts": {
       "lockFailed": "Someone else is editing this recipient assessment.",
+      "editingBy": "{{user}} is editing this recipient assessment, so it is shown read-only.",
       "saveFailed": "Failed to save assessment"
     }
   },
@@ -259,10 +276,12 @@
       "lockedBy": "Locked by {{user}}",
       "viewReportTooltip": "View Report",
       "editActivityTooltip": "Edit Activity",
+      "viewActivityTooltip": "View Activity",
       "deleteActivityTooltip": "Delete Activity"
     },
     "form": {
       "editTitle": "Edit Data Sharing Activity",
+      "viewTitle": "View Data Sharing Activity",
       "createTitle": "Create Data Sharing Activity",
       "configurationNameLabel": "Configuration Name",
       "activityNameLabel": "Activity Name",
@@ -282,6 +301,7 @@
     },
     "alerts": {
       "lockFailed": "Someone else is editing this data sharing activity.",
+      "editingBy": "{{user}} is editing this data sharing activity, so it is shown read-only.",
       "lockLost": "Lost lock connectivity.",
       "saveFailed": "Failed to save activity.",
       "error": "Something went wrong. Please refresh page."

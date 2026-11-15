@@ -1,6 +1,26 @@
 import { useState, useEffect, useRef } from "react";
 import { useEntityLockApi } from "api/locks";
 
+// Set when a closing page releases its lock. A reloaded page or another tab
+// editing the same record then re-takes the lock shortly after, in case that
+// release reaches the backend after their own acquire.
+const RELEASE_MARKER_KEY = "rea-lock-released";
+const RELEASE_MARKER_TTL_MS = 10 * 1000;
+const RECHECK_AFTER_RELEASE_MS = 2 * 1000;
+
+function wasReleasedRecently(lockKey) {
+  try {
+    const marker = localStorage.getItem(RELEASE_MARKER_KEY) || "";
+    const releasedAt = Number(marker.slice(lockKey.length + 1));
+    return (
+      marker.startsWith(`${lockKey}:`) &&
+      Date.now() - releasedAt < RELEASE_MARKER_TTL_MS
+    );
+  } catch {
+    return false; // storage unavailable
+  }
+}
+
 /**
  * Manages acquiring and releasing a lock for a specific entity.
  * NOW INCLUDES A HEARTBEAT to prevent locks from expiring while the user is active.
@@ -78,7 +98,54 @@ export function useActiveLock(entityType, entityId, onError) {
       }
     }, HEARTBEAT_MS);
 
-    // 3. Cleanup: Release lock and stop heartbeat on unmount
+    // 3. Page teardown (tab close, reload, leaving the site) skips the React
+    // cleanup below, so release the lock with a request that outlives the page.
+    const lockKey = `${entityType}:${entityId}`;
+    let recheckTimeout = null;
+    const recheckSoon = () => {
+      clearTimeout(recheckTimeout);
+      recheckTimeout = setTimeout(() => {
+        if (isLockedRef.current) acquire();
+      }, RECHECK_AFTER_RELEASE_MS);
+    };
+
+    const handlePageHide = () => {
+      if (!isLockedRef.current) return;
+      isLockedRef.current = false;
+      setIsLocked(false);
+      try {
+        localStorage.setItem(RELEASE_MARKER_KEY, `${lockKey}:${Date.now()}`);
+      } catch {
+        // storage unavailable: the release below still goes out
+      }
+      unlockRef
+        .current(entityType, entityId, { keepalive: true })
+        .catch(() => {});
+    };
+    // Restored from the back/forward cache: the lock was released on pagehide.
+    const handlePageShow = (event) => {
+      if (!event.persisted) return;
+      acquire();
+      recheckSoon();
+    };
+    // Another tab released this lock while closing.
+    const handleStorage = (event) => {
+      if (
+        event.key === RELEASE_MARKER_KEY &&
+        event.newValue?.startsWith(`${lockKey}:`)
+      ) {
+        recheckSoon();
+      }
+    };
+
+    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("pageshow", handlePageShow);
+    window.addEventListener("storage", handleStorage);
+
+    // This tab may have just released the lock while reloading.
+    if (wasReleasedRecently(lockKey)) recheckSoon();
+
+    // 4. Cleanup: Release lock and stop heartbeat on unmount
     return () => {
       active = false;
 
@@ -86,6 +153,10 @@ export function useActiveLock(entityType, entityId, onError) {
       if (heartbeatInterval) {
         clearInterval(heartbeatInterval);
       }
+      clearTimeout(recheckTimeout);
+      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("pageshow", handlePageShow);
+      window.removeEventListener("storage", handleStorage);
 
       if (isLockedRef.current) {
         unlockRef.current(entityType, entityId).catch(() => {});

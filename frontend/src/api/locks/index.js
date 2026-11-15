@@ -20,9 +20,11 @@ export function useEntityLockApi() {
         throw new Error('Could not acquire lock (unexpected error).');
     }, [apiUrl, token]); // 3. Add dependencies used inside the function
 
-    const unlock = useCallback(async (entityType, id) => {
+    // keepalive lets the release finish after the page is gone (tab close, reload).
+    const unlock = useCallback(async (entityType, id, { keepalive = false } = {}) => {
         await fetch(`${apiUrl}/api/locks/${entityType}/${id}`, {
             method: 'DELETE',
+            keepalive,
             headers: { Authorization: `Bearer ${token}` },
         });
     }, [apiUrl, token]);

@@ -566,10 +566,7 @@ export default function AddEditRecipientAssessmentForm({ isViewMode = false }) {
                     return (
                       <RABox key={cat.code}>
                         <PaginatedQuestionnaire
-                          title={t(
-                            "recipientAssessments.form.questionnaireOf",
-                            { name: cat.name }
-                          )}
+                          title={cat.name}
                           questions={localizedCatQuestions}
                           values={Object.fromEntries(
                             Object.entries(answers).map(([qid, { answer }]) => [

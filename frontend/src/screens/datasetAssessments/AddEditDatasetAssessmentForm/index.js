@@ -876,9 +876,7 @@ export default function AddEditDatasetAssessmentForm({ isViewMode = false }) {
                     return (
                       <RABox key={cat.code}>
                         <PaginatedQuestionnaire
-                          title={t("datasetAssessments.form.questionnaireOf", {
-                            name: cat.name,
-                          })}
+                          title={cat.name}
                           questions={localizedCatQuestions}
                           values={Object.fromEntries(
                             Object.entries(answers).map(([qid, { answer }]) => [

@@ -8,21 +8,17 @@ import DateTimeDisplay from "components/display/Tables/DataTable/CustomDataTable
 import LabeledAvatar from "../../components/display/Tables/DataTable/CustomDataTableComponents/LabeledAvatar";
 import RecordLink from "components/display/Tables/DataTable/CustomDataTableComponents/RecordLink";
 import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/ViewRecordButton";
-import LockIcon from "@mui/icons-material/Lock";
 import Tooltip from "@mui/material/Tooltip";
 
 /**
- * Build react-table columns & rows for dataset assessments,
- * including lock-aware action buttons.
+ * Build react-table columns & rows for dataset assessments. The action buttons
+ * depend on what the user may do with an assessment.
  */
 export default function getDatasetAssessmentsTableData(
   assessments,
   onEdit,
   onDelete,
-  locks = {},
-  me = null,
-  t,
-  isAdmin // <-- 1. Added isAdmin parameter
+  t
 ) {
   const columns = [
     {
@@ -138,76 +134,51 @@ export default function getDatasetAssessmentsTableData(
       width: "15%",
       align: "center",
       Cell: ({ row }) => {
-        const dsId = row.original.datasetId;
-        const id = row.original.id;
-        const locker = locks[id];
-
-        // 2. Allow admins to bypass lock
-        const isMine = locker === me || isAdmin;
-
-        const viewButton = (
-          <ViewRecordButton
-            to={`/datasets/${dsId}/assessments/${id}/view`}
-            title={t(
-              "datasetAssessments.table.viewAssessmentTooltip",
-              "View Assessment"
-            )}
-          />
-        );
-
-        if (locker && !isMine) {
-          return (
-            <RABox
-              display="flex"
-              justifyContent="center"
-              alignItems="center"
-              gap={1}
-            >
-              {viewButton}
-              <Tooltip
-                title={t("datasetAssessments.table.lockedBy", { user: locker })}
-              >
-                <span>
-                  <LockIcon color="action" />
-                </span>
-              </Tooltip>
-            </RABox>
-          );
-        }
+        const { id, datasetId, permissions } = row.original;
 
         return (
           <RABox display="flex" justifyContent="center" gap={1}>
-            {viewButton}
-            <Tooltip
+            <ViewRecordButton
+              to={`/datasets/${datasetId}/assessments/${id}/view`}
               title={t(
-                "datasetAssessments.table.editAssessmentTooltip",
-                "Edit Assessment"
+                "datasetAssessments.table.viewAssessmentTooltip",
+                "View Assessment"
               )}
-              arrow
-            >
-              <span>
-                <EditIconButton
-                  size="small"
-                  onClick={() => onEdit(dsId, id)}
-                  disabled={!!locker && !isMine}
-                />
-              </span>
-            </Tooltip>
-            <Tooltip
-              title={t(
-                "datasetAssessments.table.deleteAssessmentTooltip",
-                "Delete Assessment"
-              )}
-              arrow
-            >
-              <span>
-                <CancelIconButton
-                  size="small"
-                  onClick={() => onDelete(dsId, id)}
-                  disabled={!!locker && !isMine}
-                />
-              </span>
-            </Tooltip>
+            />
+
+            {permissions.canEdit && (
+              <Tooltip
+                title={t(
+                  "datasetAssessments.table.editAssessmentTooltip",
+                  "Edit Assessment"
+                )}
+                arrow
+              >
+                <span>
+                  <EditIconButton
+                    size="small"
+                    onClick={() => onEdit(datasetId, id)}
+                  />
+                </span>
+              </Tooltip>
+            )}
+
+            {permissions.canDelete && (
+              <Tooltip
+                title={t(
+                  "datasetAssessments.table.deleteAssessmentTooltip",
+                  "Delete Assessment"
+                )}
+                arrow
+              >
+                <span>
+                  <CancelIconButton
+                    size="small"
+                    onClick={() => onDelete(row.original)}
+                  />
+                </span>
+              </Tooltip>
+            )}
           </RABox>
         );
       },
@@ -216,6 +187,8 @@ export default function getDatasetAssessmentsTableData(
 
   const rows = assessments.map((a) => ({
     id: a.id,
+    version: a.version,
+    permissions: a.permissions,
     datasetId: a.datasetId,
     datasetName: a.datasetName,
     name: a.name,

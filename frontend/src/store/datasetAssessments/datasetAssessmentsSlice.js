@@ -1,8 +1,8 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { getRejectedMessage } from "utils/errors";
 import {
   fetchDatasetAssessments,
   fetchDatasetAssessmentsByDatasetId,
-  copyDatasetAssessment,
   addDatasetAssessment,
   updateDatasetAssessment,
   deleteDatasetAssessment,
@@ -29,9 +29,9 @@ const datasetAssessmentsSlice = createSlice({
           state.status = "succeeded";
           state.items = payload;
         })
-        .addCase(fetchDatasetAssessments.rejected, (state, { payload }) => {
+        .addCase(fetchDatasetAssessments.rejected, (state, action) => {
           state.status = "failed";
-          state.error = payload;
+          state.error = getRejectedMessage(action);
         })
 
         // ── Fetch By Dataset Id ──────────────────────────────────────
@@ -43,9 +43,9 @@ const datasetAssessmentsSlice = createSlice({
             state.status = "succeeded";
             state.items = payload;
         })
-        .addCase(fetchDatasetAssessmentsByDatasetId.rejected, (state, { payload }) => {
+        .addCase(fetchDatasetAssessmentsByDatasetId.rejected, (state, action) => {
             state.status = "failed";
-            state.error = payload;
+            state.error = getRejectedMessage(action);
         })
 
         // ── Add One ────────────────────────────────────────
@@ -56,24 +56,9 @@ const datasetAssessmentsSlice = createSlice({
         .addCase(addDatasetAssessment.fulfilled, (state, { payload }) => {
           state.status = "succeeded";
         })
-        .addCase(addDatasetAssessment.rejected, (state, { payload }) => {
+        .addCase(addDatasetAssessment.rejected, (state, action) => {
           state.status = "failed";
-          state.error = payload;
-        })
-
-        // ── Copy One ─────────────────────────────────────────────
-        .addCase(copyDatasetAssessment.pending, (state) => {
-            state.status = "loading";
-            state.error = null;
-        })
-        .addCase(copyDatasetAssessment.fulfilled, (state, { payload }) => {
-            // payload is the newly created copy
-            state.items.push(payload);
-            state.status = "succeeded";
-        })
-        .addCase(copyDatasetAssessment.rejected, (state, { payload }) => {
-            state.status = "failed";
-            state.error = payload;
+          state.error = getRejectedMessage(action);
         })
 
         // ── Update One ─────────────────────────────────────
@@ -86,9 +71,9 @@ const datasetAssessmentsSlice = createSlice({
           if (idx !== -1) state.items[idx] = payload;
           state.status = "succeeded";
         })
-        .addCase(updateDatasetAssessment.rejected, (state, { payload }) => {
+        .addCase(updateDatasetAssessment.rejected, (state, action) => {
           state.status = "failed";
-          state.error = payload;
+          state.error = getRejectedMessage(action);
         })
 
         // ── Delete One ─────────────────────────────────────
@@ -100,9 +85,9 @@ const datasetAssessmentsSlice = createSlice({
           state.items = state.items.filter((a) => a.id !== payload);
           state.status = "succeeded";
         })
-        .addCase(deleteDatasetAssessment.rejected, (state, { payload }) => {
+        .addCase(deleteDatasetAssessment.rejected, (state, action) => {
           state.status = "failed";
-          state.error = payload;
+          state.error = getRejectedMessage(action);
         });
   },
 });

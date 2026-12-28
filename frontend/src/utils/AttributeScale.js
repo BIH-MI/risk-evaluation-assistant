@@ -218,10 +218,3 @@ export function formatScoreValue(value) {
 export function formatScoreRange(range) {
   return `${formatScoreValue(range.min)}-${formatScoreValue(range.max)}`;
 }
-
-export function getDefaultAttributeScaleMetrics(scoringSystem) {
-  return ATTRIBUTE_SCALE_FIELDS.reduce((metrics, field) => {
-    metrics[field] = getAttributeScaleDefault(field, scoringSystem);
-    return metrics;
-  }, {});
-}

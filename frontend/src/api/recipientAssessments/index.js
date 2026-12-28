@@ -1,4 +1,4 @@
-const apiUrl = process.env.REACT_APP_API_URL || "http://localhost:8080";
+import { apiUrl, findRecord, handleApiError } from "api/httpClient";
 
 /**
  * Fetches all recipient assessments (global endpoint).
@@ -10,8 +10,7 @@ export async function fetchRecipientAssessmentsApi(token) {
         headers: { Authorization: `Bearer ${token}` },
     });
     if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Failed to fetch recipient assessments: ${errText}`);
+        await handleApiError(response, "Failed to fetch recipient assessments");
     }
     return response.json();
 }
@@ -29,10 +28,30 @@ export async function fetchRecipientAssessmentsByRecipientIdApi(recipientId, tok
         }
     );
     if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(
-            `Failed to fetch recipient assessments for recipient ${recipientId}: ${errText}`
+        await handleApiError(
+            response,
+            `Failed to fetch recipient assessments for recipient ${recipientId}`
         );
+    }
+    return response.json();
+}
+
+/** Loads the saved version of one assessment. */
+export async function fetchRecipientAssessmentApi(recipientId, assessmentId, token) {
+    return findRecord(
+        await fetchRecipientAssessmentsByRecipientIdApi(recipientId, token),
+        assessmentId
+    );
+}
+
+/** Counts the activities that are deleted with an assessment. */
+export async function fetchRecipientAssessmentDeletionImpactApi(recipientId, assessmentId, token) {
+    const response = await fetch(
+        `${apiUrl}/api/recipients/${recipientId}/assessments/${assessmentId}/deletion-impact`,
+        { headers: { Authorization: `Bearer ${token}` } }
+    );
+    if (!response.ok) {
+        await handleApiError(response, "Failed to fetch the dependent records");
     }
     return response.json();
 }
@@ -46,16 +65,15 @@ export async function addRecipientAssessmentApi(recipientId, newAssessment, toke
         `${apiUrl}/api/recipients/${recipientId}/assessments`,
         {
             method: "POST",
-            headers: { 
+            headers: {
                 "Content-Type": "application/json",
-                Authorization: `Bearer ${token}` 
+                Authorization: `Bearer ${token}`
             },
             body: JSON.stringify(newAssessment),
         }
     );
     if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Failed to add recipient assessment: ${errText}`);
+        await handleApiError(response, "Failed to add recipient assessment");
     }
     return response.json();
 }
@@ -74,36 +92,33 @@ export async function updateRecipientAssessmentApi(
         `${apiUrl}/api/recipients/${recipientId}/assessments/${assessmentId}`,
         {
             method: "PUT",
-            headers: { 
+            headers: {
                 "Content-Type": "application/json",
-                Authorization: `Bearer ${token}` 
+                Authorization: `Bearer ${token}`
             },
             body: JSON.stringify(updatedAssessment),
         }
     );
     if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Failed to update recipient assessment: ${errText}`);
+        await handleApiError(response, "Failed to update recipient assessment");
     }
     return response.json();
 }
 
 /**
- * Deletes a recipient assessment by ID.
+ * Deletes the version of a recipient assessment that the user has seen.
  * DELETE /api/recipients/{recipientId}/assessments/{assessmentId}
  */
-export async function deleteRecipientAssessmentApi(recipientId, assessmentId, token) {
-    // Construct the URL here using the consistent BASE_URL
+export async function deleteRecipientAssessmentApi(recipientId, assessmentId, version, token) {
     const response = await fetch(
-        `${apiUrl}/api/recipients/${recipientId}/assessments/${assessmentId}`, 
+        `${apiUrl}/api/recipients/${recipientId}/assessments/${assessmentId}?version=${version}`,
         {
             method: "DELETE",
             headers: { Authorization: `Bearer ${token}` },
         }
     );
     if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Failed to delete recipient assessment: ${errText}`);
+        await handleApiError(response, "Failed to delete recipient assessment");
     }
     return;
 }

@@ -1,5 +1,6 @@
 // ── src/store/recipientAssessments/recipientAssessmentsSlice.js ──
 import { createSlice } from "@reduxjs/toolkit";
+import { getRejectedMessage } from "utils/errors";
 import {
     fetchRecipientAssessments,
     addRecipientAssessment,
@@ -37,7 +38,7 @@ const recipientAssessmentsSlice = createSlice({
             })
             .addCase(fetchRecipientAssessments.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload || action.error.message;
+                state.error = getRejectedMessage(action);
             })
             .addCase(fetchRecipientAssessmentsByRecipientId.pending, (state) => {
                 state.status = "loading";
@@ -45,7 +46,7 @@ const recipientAssessmentsSlice = createSlice({
             })
             .addCase(fetchRecipientAssessmentsByRecipientId.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload || action.error.message;
+                state.error = getRejectedMessage(action);
             })
             // — add
             .addCase(addRecipientAssessment.pending, (state) => {
@@ -58,7 +59,7 @@ const recipientAssessmentsSlice = createSlice({
             })
             .addCase(addRecipientAssessment.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload || action.error.message;
+                state.error = getRejectedMessage(action);
             })
 
             // — update
@@ -74,7 +75,7 @@ const recipientAssessmentsSlice = createSlice({
             })
             .addCase(updateRecipientAssessment.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload || action.error.message;
+                state.error = getRejectedMessage(action);
             })
 
             // — delete
@@ -89,7 +90,7 @@ const recipientAssessmentsSlice = createSlice({
             })
             .addCase(deleteRecipientAssessment.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload || action.error.message;
+                state.error = getRejectedMessage(action);
             });
     },
 });

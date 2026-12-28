@@ -6,8 +6,8 @@ import {
     addDatasetAssessmentApi,
     updateDatasetAssessmentApi,
     deleteDatasetAssessmentApi,
-    copyDatasetAssessmentApi,
 } from "../../api/datasetAssessments";
+import { toErrorDetails } from "../../utils/errors";
 
 // Fetch all assessments (no datasetId)
 export const fetchDatasetAssessments = createAsyncThunk(
@@ -16,7 +16,7 @@ export const fetchDatasetAssessments = createAsyncThunk(
         try {
             return await fetchDatasetAssessmentsApi(token);
         } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );
@@ -29,7 +29,7 @@ export const fetchDatasetAssessmentsByDatasetId = createAsyncThunk(
         try {
             return await fetchDatasetAssessmentsByDatasetIdApi(datasetId, token);
         } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );
@@ -42,19 +42,7 @@ export const addDatasetAssessment = createAsyncThunk(
         try {
             return await addDatasetAssessmentApi(datasetId, newAssessment, token);
         } catch (err) {
-            return rejectWithValue(err.message);
-        }
-    }
-);
-
-
-export const copyDatasetAssessment = createAsyncThunk(
-    "datasetAssessments/copyOne",
-    async ({ datasetId, assessmentId, token }, { rejectWithValue }) => {
-        try {
-            return await copyDatasetAssessmentApi(datasetId, assessmentId, token);
-        } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );
@@ -66,7 +54,7 @@ export const updateDatasetAssessment = createAsyncThunk(
         try {
             return await updateDatasetAssessmentApi(datasetId, assessmentId, updatedAssessment, token);
         } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );
@@ -74,12 +62,12 @@ export const updateDatasetAssessment = createAsyncThunk(
 // Delete an assessment
 export const deleteDatasetAssessment = createAsyncThunk(
     "datasetAssessments/deleteOne",
-    async ({ datasetId, assessmentId, token }, { rejectWithValue }) => {
+    async ({ datasetId, assessmentId, version, token }, { rejectWithValue }) => {
         try {
-            await deleteDatasetAssessmentApi(datasetId, assessmentId, token);
+            await deleteDatasetAssessmentApi(datasetId, assessmentId, version, token);
             return assessmentId;
         } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );

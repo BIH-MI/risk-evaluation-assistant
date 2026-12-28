@@ -3,6 +3,9 @@
     "all": "All",
     "cancel": "Cancel",
     "loading": "Loading...",
+    "moreInformation": "More information",
+    "requiredAnswerMissing": "Required answer missing",
+    "requiredAnswersMissing": "Answer all required questions in: {{categories}}.",
     "close": "Close",
     "yes": "Yes",
     "no": "No",
@@ -89,7 +92,8 @@
     "userSearch": {
       "tooShort": "Type at least {{minimum}} characters to search",
       "noResults": "No users found"
-    }
+    },
+    "noQuestionsForCategory": "No questions available for {{name}}."
   },
   "navigation": {
     "view": "View",
@@ -259,7 +263,7 @@
     "attributesTable": {
       "tableName": "Table Name",
       "showExcludedFields": "Show excluded fields",
-      "searchAttributes": "attributes",
+      "searchAttributes": "Search attributes",
       "name": "Name",
       "replicability": "Replicability",
       "availability": "Availability",
@@ -268,6 +272,10 @@
       "directIdentifier": "Direct Identifier",
       "overridden": "Overridden"
     },
+    "previousAssessments": {
+      "label": "Previous assessment",
+      "applyValues": "Apply"
+    },
     "table": {
       "datasetName": "Dataset Name",
       "assessmentName": "Assessment Name",
@@ -275,33 +283,28 @@
       "lastChange": "Last Change",
       "createdBy": "Created By",
       "actions": "Actions",
-      "lockedBy": "Locked by {{user}}",
       "editAssessmentTooltip": "Edit Assessment",
       "viewAssessmentTooltip": "View Assessment",
       "deleteAssessmentTooltip": "Delete Assessment"
     },
     "list": {
-      "searchPlaceholder": "by assessment name",
+      "searchPlaceholder": "Search by assessment name",
       "confirmDeletionTitle": "Confirm Deletion",
       "keepIt": "No, keep it",
       "delete": "Yes, delete",
-      "deleteWarning": "Are you sure you want to permanently delete this dataset assessment? This will also delete any data sharing activities that rely on it. This action cannot be undone.",
+      "deleteWarning": "Deleting this dataset assessment will permanently remove your data sharing activities that use it, with their review history. This action cannot be undone.",
       "loading": "Loading assessments...",
       "error": "Error loading assessments. Please refresh page."
     },
     "form": {
-      "importAttributesDesc": "You can prefill the attribute risk values by importing them from a previously completed assessment for this dataset.",
-      "importAttributesLabel": "Import attributes from previous assessment",
-      "selectAssessment": "Select assessment...",
       "editTitle": "Edit Dataset Assessment",
       "viewTitle": "View Dataset Assessment",
       "newTitle": "New Dataset Assessment",
       "datasetLabel": "Dataset",
       "configurationLabel": "Configuration",
+      "attributeScoringSystemLabel": "Attribute scoring system",
       "assessmentNameLabel": "Assessment Name",
       "descriptionLabel": "Description",
-      "dataRiskCategories": "Data Risk Categories",
-      "noQuestionsForCategory": "No questions available for {{name}}.",
       "noQuestionsForPhase": "This configuration has no questions assigned to the \"Dataset Assessment\" phase.",
       "selectConfigPrompt": "Select a configuration to load questions.",
       "attributeRiskAssessment": "Attribute Risk Assessment",
@@ -309,8 +312,6 @@
       "createButton": "Create Assessment"
     },
     "alerts": {
-      "lockFailed": "Someone else is editing this dataset assessment.",
-      "editingBy": "{{user}} is editing this dataset assessment, so it is shown read-only.",
       "saveFailed": "Failed to save assessment"
     }
   },
@@ -358,11 +359,11 @@
   },
   "recipientAssessments": {
     "list": {
-      "searchPlaceholder": "by recipient name...",
+      "searchPlaceholder": "Search by recipient name",
       "confirmDeletionTitle": "Confirm Deletion",
       "keepIt": "No, keep it",
       "delete": "Yes, delete",
-      "deleteWarning": "Are you sure you want to permanently delete this recipient assessment? This will also delete any data sharing activities that rely on it. This action cannot be undone.",
+      "deleteWarning": "Deleting this recipient assessment will permanently remove your data sharing activities that use it, with their review history. This action cannot be undone.",
       "loading": "Loading assessments…",
       "error": "Error loading data. Please refresh."
     },
@@ -373,7 +374,6 @@
       "lastChange": "Last Change",
       "createdBy": "Created By",
       "actions": "Actions",
-      "lockedBy": "Locked by {{user}}",
       "editAssessmentTooltip": "Edit Assessment",
       "viewAssessmentTooltip": "View Assessment",
       "deleteAssessmentTooltip": "Delete Assessment"
@@ -386,16 +386,12 @@
       "configurationLabel": "Configuration",
       "assessmentNameLabel": "Assessment Name",
       "descriptionLabel": "Description",
-      "contextRiskCategories": "Context Risk Categories",
-      "noQuestionsForCategory": "No questions available for {{name}}.",
       "noQuestionsForPhase": "This configuration has no questions assigned to the \"Recipient Assessment\" phase.",
       "selectConfigPrompt": "Select a configuration to load questions.",
       "updateButton": "Update Assessment",
       "createButton": "Create Assessment"
     },
     "alerts": {
-      "lockFailed": "Someone else is editing this recipient assessment.",
-      "editingBy": "{{user}} is editing this recipient assessment, so it is shown read-only.",
       "saveFailed": "Failed to save assessment"
     }
   },
@@ -450,6 +446,7 @@
       "datasetAssessmentLabel": "Dataset Assessment",
       "overrideTablesLabel": "Override dataset table assessments",
       "datasetTablesAssessment": "Dataset Tables Assessment",
+      "originalValue": "Original: {{value}}",
       "updateButton": "Update Activity",
       "createButton": "Create Activity",
       "nameRequired": "Name required.",

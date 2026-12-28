@@ -1,16 +1,14 @@
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import React, { useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "react-oidc-context";
 import { useDispatch, useSelector } from "react-redux";
-import { useTheme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
-import RADialog from "components/feedback/RADialog";
+import DeletionDialog from "components/feedback/DeletionDialog";
 import RABox from "components/layout/RABox";
-import RAAlert from "components/feedback/RAAlert";
-import RATypography from "components/display/RATypography";
-import { isAdminUser } from "utils/auth";
+import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
+import { fetchRecipientAssessmentDeletionImpactApi } from "api/recipientAssessments";
 
 import getRecipientAssessmentsTableData from "./getRecipientAssessmentsTableData";
 import {
@@ -18,38 +16,28 @@ import {
   fetchRecipientAssessmentsByRecipientId,
   deleteRecipientAssessment,
 } from "store/recipientAssessments/recipientAssessmentsThunks";
-import { useLockTracker } from "hooks/locks/useLockTracker";
+import { useRecordDeletion } from "hooks/editing/useRecordDeletion";
+import { useSessionExpired } from "hooks/session/useSessionExpired";
 
 export default function RecipientAssessments() {
   const { recipientId: rawId } = useParams();
   const recipientId = rawId ? Number(rawId) : null;
   const { user } = useAuth();
   const token = user?.access_token;
-  const me = user?.profile?.preferred_username;
-
-  const isAdmin = isAdminUser(user);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const theme = useTheme();
   const { t } = useTranslation();
+  const sessionExpired = useSessionExpired();
 
-  // Redux data (Extract error to display backend DB conflicts safely)
+  // Redux data
   const {
     items,
     status,
     error: errorMsg,
   } = useSelector((state) => state.recipientAssessments);
 
-  // Local UI state
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [pending, setPending] = useState({
-    recipientId: null,
-    assessmentId: null,
-  });
-  const [lockError, setLockError] = useState(null);
-
-  useEffect(() => {
+  const loadAssessments = useCallback(() => {
     if (!token) return;
     if (recipientId != null) {
       // Context-specific fetch
@@ -59,6 +47,8 @@ export default function RecipientAssessments() {
       dispatch(fetchRecipientAssessments(token));
     }
   }, [dispatch, token, recipientId]);
+
+  useEffect(loadAssessments, [loadAssessments]);
 
   const sortedAssessments = useMemo(() => {
     if (!Array.isArray(items)) return [];
@@ -71,50 +61,29 @@ export default function RecipientAssessments() {
     });
   }, [items]);
 
-  // --- LOCK TRACKING ---
-  const assessmentIds = useMemo(
-    () => sortedAssessments.map((a) => String(a.id)),
-    [sortedAssessments]
-  );
+  const { requestDeletion, deletionDialog, deletionAlert } = useRecordDeletion({
+    loadImpact: (assessment) =>
+      fetchRecipientAssessmentDeletionImpactApi(
+        assessment.recipientId,
+        assessment.id,
+        token
+      ),
+    deleteRecord: (assessment) =>
+      dispatch(
+        deleteRecipientAssessment({
+          recipientId: assessment.recipientId,
+          assessmentId: assessment.id,
+          version: assessment.version,
+          token,
+        })
+      ).unwrap(),
+    reload: loadAssessments,
+  });
 
-  const { locks, getLockError } = useLockTracker(
-    "RECIPIENT_ASSESSMENT",
-    assessmentIds
-  );
-
-  // Handlers
   const handleEdit = useCallback(
-    (rId, aId) => {
-      // 2. Bypass lock check if Admin
-      if (!isAdmin) {
-        const err = getLockError(aId, me);
-        if (err) {
-          setLockError(err);
-          return;
-        }
-      }
-
-      setLockError(null);
-      navigate(`/recipients/${rId}/assessments/${aId}/edit`);
-    },
-    [getLockError, me, navigate, isAdmin]
+    (rId, aId) => navigate(`/recipients/${rId}/assessments/${aId}/edit`),
+    [navigate]
   );
-
-  const handleDeleteRequest = useCallback((rId, aId) => {
-    setPending({ recipientId: rId, assessmentId: aId });
-    setDialogOpen(true);
-  }, []);
-
-  const handleDeleteConfirm = useCallback(() => {
-    const { recipientId, assessmentId } = pending;
-    if (token && recipientId != null && assessmentId != null) {
-      dispatch(deleteRecipientAssessment({ recipientId, assessmentId, token }));
-    }
-    setDialogOpen(false);
-    setPending({ recipientId: null, assessmentId: null });
-  }, [token, pending, dispatch]);
-
-  const handleDialogClose = useCallback(() => setDialogOpen(false), []);
 
   // Build table columns & rows
   const { columns, rows } = useMemo(
@@ -122,13 +91,10 @@ export default function RecipientAssessments() {
       getRecipientAssessmentsTableData(
         sortedAssessments,
         handleEdit,
-        handleDeleteRequest,
-        locks,
-        me,
-        t,
-        isAdmin
+        requestDeletion,
+        t
       ),
-    [sortedAssessments, handleEdit, handleDeleteRequest, locks, me, t, isAdmin]
+    [sortedAssessments, handleEdit, requestDeletion, t]
   );
 
   return (
@@ -144,52 +110,34 @@ export default function RecipientAssessments() {
         />
       </RABox>
 
-      <RADialog
-        open={dialogOpen}
+      <DeletionDialog
+        {...deletionDialog}
         title={t("recipientAssessments.list.confirmDeletionTitle")}
-        onClose={handleDialogClose}
-        onConfirm={handleDeleteConfirm}
+        warning={t("recipientAssessments.list.deleteWarning")}
         cancelText={t("recipientAssessments.list.keepIt")}
         confirmText={t("recipientAssessments.list.delete")}
-      >
-        {t("recipientAssessments.list.deleteWarning")}
-      </RADialog>
+      />
 
-      {/* Floating Alerts and Status messages */}
-      <RABox
-        sx={{
-          position: "fixed",
-          bottom: theme.spacing(2),
-          right: theme.spacing(2),
-          zIndex: theme.zIndex.snackbar,
-          width: 300,
-        }}
-      >
-        {lockError && (
-          <RAAlert color="error" dismissible onClose={() => setLockError(null)}>
-            <RATypography variant="body2" color="white">
-              {lockError}
-            </RATypography>
-          </RAAlert>
-        )}
-        {status === "loading" && (
-          <RAAlert color="info">
-            <RATypography variant="body2" color="white">
-              {t("recipientAssessments.list.loading")}
-            </RATypography>{" "}
-          </RAAlert>
-        )}
-        {status === "failed" && (
-          <RAAlert color="error" dismissible>
-            <RATypography variant="body2" color="white">
-              {/* 4. Use dynamic DB conflict error string if present */}
-              {typeof errorMsg === "string"
-                ? errorMsg
-                : t("recipientAssessments.list.error")}
-            </RATypography>
-          </RAAlert>
-        )}
-      </RABox>
+      <RAFloatingAlertStack
+        alerts={[
+          deletionAlert,
+          {
+            id: "loading",
+            color: "info",
+            dismissible: false,
+            message:
+              status === "loading" ? t("recipientAssessments.list.loading") : "",
+          },
+          {
+            id: "failed",
+            color: "error",
+            message:
+              status === "failed" && !sessionExpired
+                ? errorMsg || t("recipientAssessments.list.error")
+                : "",
+          },
+        ]}
+      />
     </RABox>
   );
 }

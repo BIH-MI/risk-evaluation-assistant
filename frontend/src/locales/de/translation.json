@@ -5,6 +5,9 @@
     "all": "Alle",
     "cancel": "Abbrechen",
     "loading": "Wird geladen...",
+    "moreInformation": "Weitere Informationen",
+    "requiredAnswerMissing": "Pflichtantwort fehlt",
+    "requiredAnswersMissing": "Beantworten Sie alle Pflichtfragen in: {{categories}}.",
     "close": "Schließen",
     "yes": "Ja",
     "no": "Nein",
@@ -91,7 +94,8 @@
     "userSearch": {
       "tooShort": "Geben Sie mindestens {{minimum}} Zeichen ein, um zu suchen",
       "noResults": "Keine Benutzer gefunden"
-    }
+    },
+    "noQuestionsForCategory": "Keine Fragen für {{name}} verfügbar."
   },
   "navigation": {
     "view": "Anzeigen",
@@ -261,7 +265,7 @@
     "attributesTable": {
       "tableName": "Tabellenname",
       "showExcludedFields": "Ausgeschlossene Felder anzeigen",
-      "searchAttributes": "Attribute",
+      "searchAttributes": "Attribute suchen",
       "name": "Name",
       "replicability": "Replizierbarkeit",
       "availability": "Verfügbarkeit",
@@ -270,6 +274,10 @@
       "directIdentifier": "Direkter Identifikator",
       "overridden": "Überschrieben"
     },
+    "previousAssessments": {
+      "label": "Vorherige Bewertung",
+      "applyValues": "Anwenden"
+    },
     "table": {
       "datasetName": "Datensatzname",
       "assessmentName": "Bewertungsname",
@@ -277,7 +285,6 @@
       "lastChange": "Letzte Änderung",
       "createdBy": "Erstellt von",
       "actions": "Aktionen",
-      "lockedBy": "Gesperrt durch {{user}}",
       "editAssessmentTooltip": "Bewertung bearbeiten",
       "viewAssessmentTooltip": "Bewertung anzeigen",
       "deleteAssessmentTooltip": "Bewertung löschen"
@@ -287,23 +294,19 @@
       "confirmDeletionTitle": "Löschen bestätigen",
       "keepIt": "Nein, behalten",
       "delete": "Ja, löschen",
-      "deleteWarning": "Sind Sie sicher, dass Sie dieses Datensatz-Assessment unwiderruflich löschen möchten? Dadurch werden auch alle darauf basierenden Datenaustausch-Aktivitäten gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
+      "deleteWarning": "Wenn Sie diese Datensatz-Bewertung löschen, werden auch Ihre Datenfreigabe-Aktivitäten, die sie verwenden, mit ihrem Prüfverlauf endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "loading": "Bewertungen werden geladen...",
       "error": "Fehler beim Laden der Bewertungen. Bitte laden Sie die Seite neu."
     },
     "form": {
-      "importAttributesDesc": "Sie können die Attributrisikowerte vorausfüllen, indem Sie diese aus einer zuvor abgeschlossenen Bewertung für diesen Datensatz importieren.",
-      "importAttributesLabel": "Attribute aus einer vorherigen Bewertung importieren",
-      "selectAssessment": "Bewertung auswählen...",
       "editTitle": "Datensatz-Bewertung bearbeiten",
       "viewTitle": "Datensatz-Bewertung anzeigen",
       "newTitle": "Neue Datensatz-Bewertung",
       "datasetLabel": "Datensatz",
       "configurationLabel": "Konfiguration",
+      "attributeScoringSystemLabel": "Attribut-Bewertungssystem",
       "assessmentNameLabel": "Bewertungsname",
       "descriptionLabel": "Beschreibung",
-      "dataRiskCategories": "Datenrisikokategorien",
-      "noQuestionsForCategory": "Keine Fragen für {{name}} verfügbar.",
       "noQuestionsForPhase": "Dieser Konfiguration sind keine Fragen in der Phase \"Dataset Assessment\" zugewiesen.",
       "selectConfigPrompt": "Wählen Sie eine Konfiguration, um Fragen zu laden.",
       "attributeRiskAssessment": "Attribut-Risikobewertung",
@@ -311,8 +314,6 @@
       "createButton": "Bewertung erstellen"
     },
     "alerts": {
-      "lockFailed": "Jemand anderes bearbeitet diese Datensatz-Bewertung.",
-      "editingBy": "{{user}} bearbeitet diese Datensatz-Bewertung gerade, daher wird sie schreibgeschützt angezeigt.",
       "saveFailed": "Fehler beim Speichern der Bewertung"
     }
   },
@@ -360,11 +361,11 @@
   },
   "recipientAssessments": {
     "list": {
-      "searchPlaceholder": "Nach Empfängername suchen...",
+      "searchPlaceholder": "Nach Empfängername suchen",
       "confirmDeletionTitle": "Löschen bestätigen",
       "keepIt": "Nein, behalten",
       "delete": "Ja, löschen",
-      "deleteWarning": "Sind Sie sicher, dass Sie dieses Empfänger-Assessment unwiderruflich löschen möchten? Dadurch werden auch alle darauf basierenden Datenaustausch-Aktivitäten gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
+      "deleteWarning": "Wenn Sie diese Empfänger-Bewertung löschen, werden auch Ihre Datenfreigabe-Aktivitäten, die sie verwenden, mit ihrem Prüfverlauf endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "loading": "Bewertungen werden geladen…",
       "error": "Fehler beim Laden der Daten. Bitte aktualisieren."
     },
@@ -375,7 +376,6 @@
       "lastChange": "Letzte Änderung",
       "createdBy": "Erstellt von",
       "actions": "Aktionen",
-      "lockedBy": "Gesperrt durch {{user}}",
       "editAssessmentTooltip": "Bewertung bearbeiten",
       "viewAssessmentTooltip": "Bewertung anzeigen",
       "deleteAssessmentTooltip": "Bewertung löschen"
@@ -388,16 +388,12 @@
       "configurationLabel": "Konfiguration",
       "assessmentNameLabel": "Bewertungsname",
       "descriptionLabel": "Beschreibung",
-      "contextRiskCategories": "Kontextrisikokategorien",
-      "noQuestionsForCategory": "Keine Fragen für {{name}} verfügbar.",
       "noQuestionsForPhase": "Dieser Konfiguration sind keine Fragen in der Phase \"Recipient Assessment\" zugewiesen.",
       "selectConfigPrompt": "Wählen Sie eine Konfiguration, um Fragen zu laden.",
       "updateButton": "Bewertung aktualisieren",
       "createButton": "Bewertung erstellen"
     },
     "alerts": {
-      "lockFailed": "Jemand anderes bearbeitet diese Empfänger-Bewertung.",
-      "editingBy": "{{user}} bearbeitet diese Empfänger-Bewertung gerade, daher wird sie schreibgeschützt angezeigt.",
       "saveFailed": "Fehler beim Speichern der Bewertung"
     }
   },
@@ -452,6 +448,7 @@
       "datasetAssessmentLabel": "Datensatz-Bewertung",
       "overrideTablesLabel": "Tabellenbewertungen des Datensatzes überschreiben",
       "datasetTablesAssessment": "Datensatz-Tabellenbewertung",
+      "originalValue": "Original: {{value}}",
       "updateButton": "Aktivität aktualisieren",
       "createButton": "Aktivität erstellen",
       "nameRequired": "Name erforderlich.",

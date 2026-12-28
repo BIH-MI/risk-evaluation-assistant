@@ -6,6 +6,7 @@ import {
     updateRecipientAssessmentApi,
     deleteRecipientAssessmentApi,
 } from "api/recipientAssessments";
+import { toErrorDetails } from "utils/errors";
 
 /** Fetch all recipient assessments (global). */
 export const fetchRecipientAssessments = createAsyncThunk(
@@ -14,7 +15,7 @@ export const fetchRecipientAssessments = createAsyncThunk(
         try {
             return await fetchRecipientAssessmentsApi(token);
         } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );
@@ -26,7 +27,7 @@ export const fetchRecipientAssessmentsByRecipientId = createAsyncThunk(
     try {
       return await fetchRecipientAssessmentsByRecipientIdApi(recipientId, token);
     } catch (err) {
-      return rejectWithValue(err.message);
+      return rejectWithValue(toErrorDetails(err));
     }
   }
 );
@@ -38,7 +39,7 @@ export const addRecipientAssessment = createAsyncThunk(
         try {
             return await addRecipientAssessmentApi(recipientId, newAssessment, token);
         } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );
@@ -51,7 +52,7 @@ export const updateRecipientAssessment = createAsyncThunk(
         try {
             return await updateRecipientAssessmentApi(recipientId, assessmentId, updatedAssessment, token);
         } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );
@@ -59,16 +60,14 @@ export const updateRecipientAssessment = createAsyncThunk(
 /** Delete a recipient assessment (requires both IDs). */
 export const deleteRecipientAssessment = createAsyncThunk(
     "recipientAssessments/delete",
-    async ({ recipientId, assessmentId, token }, { rejectWithValue }) => {
+    async ({ recipientId, assessmentId, version, token }, { rejectWithValue }) => {
         try {
-            // No need to manually construct fullUrl anymore.
-            // Just pass the IDs to the API function.
-            await deleteRecipientAssessmentApi(recipientId, assessmentId, token);
-            
+            await deleteRecipientAssessmentApi(recipientId, assessmentId, version, token);
+
             // Return the ID so the slice can remove it from the state
             return assessmentId;
         } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );

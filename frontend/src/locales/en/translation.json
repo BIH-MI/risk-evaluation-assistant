@@ -473,6 +473,10 @@
       "showHistory_one": "Show {{count}} earlier entry",
       "showHistory_other": "Show {{count}} earlier entries",
       "hideHistory": "Hide earlier entries",
+      "showAcceptedState": "Show accepted state",
+      "acceptedState": "Accepted state",
+      "acceptedStateInfo": "This state was recorded with the acceptance. Later changes are not included.",
+      "assessment": "Assessment",
       "changedMeanwhile": "The activity or one of its assessments was changed in the meantime. This page now shows the current version. Check it before you decide. Your entries are kept.",
       "acceptanceUnavailable": "“Accepted” is not available because the risk assessment is incomplete.",
       "statusInfo": "“Accepted” is an administrative decision about this assessment. It does not mean that the dataset is anonymous, that all downstream requirements were verified, or that its release is legally authorized. REA does not calculate the actual residual data risk.",
@@ -624,6 +628,13 @@
       "label": "Minimum equivalence class size",
       "invalid": "Enter a whole number of at least {{minimum}}."
     },
+    "provenance": {
+      "origins": {
+        "PUBLISHED": "Published",
+        "ADAPTED": "Adapted",
+        "CUSTOM": "Custom"
+      }
+    },
     "outcomes": {
       "title": "Possible assessment outcomes",
       "impact": "Impact classification",
@@ -666,23 +677,41 @@
     "attributeLevelAssessment": "Attribute-Level Risk Assessment",
     "identifiabilityThreshold": "Identifiability Threshold ({{scaleRange}})",
     "sensitivityThreshold": "Sensitivity Threshold ({{scaleRange}})",
+    "loading": "Loading report...",
+    "calculating": "Calculating risk...",
     "generatingPdf": "Generating PDF...",
     "downloadPdf": "Download PDF",
+    "downloadExcel": "Export to Excel",
+    "calculateError": "Failed to calculate risk",
+    "pdfError": "Failed to generate PDF",
+    "excelError": "Failed to export to Excel",
     "general": {
       "datasetInfo": "Dataset Information",
       "recipientInfo": "Recipient Information",
       "name": "Name",
       "description": "Description",
       "configUsed": "Both Recipient and Dataset assessments used the following configuration:",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "recipientNotRequired": "Not required for this release model",
+      "activityInfo": "Data Sharing Activity",
+      "assessmentDate": "Assessment date",
+      "configuration": "Configuration",
+      "configurationVersion": "{{name}} (version {{version}})",
+      "attributeScoringSystem": "Scoring System",
+      "recipientNotUsed": "For documentation only. Recipient information does not influence the risk calculation of this release."
     },
     "factors": {
       "totalContextualRisk": "Total Contextual Risk:",
       "baseDataRisk": "Base Data Risk:",
       "moreInfo": "Click for more info",
-      "noData": "No data available",
       "noCalc": "No calculation performed for this category.",
-      "unknown": "UNKNOWN"
+      "unknown": "UNKNOWN",
+      "positive": "Positive Impact",
+      "neutral": "Neutral Impact",
+      "negative": "Negative Impact",
+      "highRiskTrigger": "High Risk Trigger",
+      "noData": "No data available",
+      "effectiveClass": "Effective class"
     },
     "summary": {
       "baseDataRiskClass": "Base Data Risk (Classification):",
@@ -713,10 +742,34 @@
       "where": "Where:",
       "derivedContextRisk": "Derived Context Risk Matrix",
       "targetRiskLimit": "Target Risk Limit",
-      "unknown": "UNKNOWN"
+      "unknown": "UNKNOWN",
+      "selectedThreshold": "Selected overall risk threshold",
+      "thresholdConfigured": "configured value",
+      "thresholdSaved": "manual value saved with this activity",
+      "thresholdTemporary": "temporary value that is not saved with this activity; the review status refers to the saved assessment",
+      "saveThreshold": "Save threshold",
+      "removeThreshold": "Remove saved threshold",
+      "insiderAttackNote": "This assessment estimates deliberate insider attack risk. Inadvertent recognition and data breach risks require additional assessment and are not independently quantified by this configuration.",
+      "outdatedConfiguration": "At least one linked assessment uses an earlier version of its risk configuration, and this result refers to that version. Create a new assessment to apply the current version.",
+      "previousResult": "Original result before the methodology update (recorded on {{date}}): overall risk threshold {{threshold}}, context risk {{contextRisk}}, anonymization threshold {{anonymizationThreshold}} (impact {{impact}}, controls {{controls}}, likelihood {{likelihood}}).",
+      "saveThresholdError": "The threshold could not be saved.",
+      "thresholdNotSaved": "The activity was changed in the meantime. The report now shows the current version. Check it and save the threshold again.",
+      "attackProbability": "Attack probability",
+      "insiderAttackProbability": "Estimated deliberate insider attack probability",
+      "overallRiskTitle": "Overall risk",
+      "contextRiskTitle": "Context risk",
+      "overallThreshold": "overall risk threshold",
+      "attackProbabilityBasis": {
+        "PUBLIC": "The probability of attack is assumed to be <probability/> because the data are publicly accessible.",
+        "SEMI_PUBLIC": "The probability of attack is set to <probability/> under the semi-public release policy.",
+        "NON_PUBLIC": "The estimated probability of a deliberate insider attack is <probability/>, based on the configured risk matrix."
+      },
+      "impactName": "Impact",
+      "controlsName": "Controls",
+      "likelihoodName": "Likelihood"
     },
     "attributes": {
-      "explanation": "Each table’s attributes are scored on replicability, availability, distinguishability, and sensitivity (1–3). An attribute is automatically marked as a “Quasi-Identifier” if the sum of its Replicability, Availability, and Distinguishability scores is greater than <strong>{{identThreshold}}</strong>. It is marked as a “Sensitive Attribute” if its Sensitivity score is greater than <strong>{{sensThreshold}}</strong>.",
+      "explanation": "Each table’s attributes are scored with the configured Attribute Scoring System ({{scaleRange}}). An attribute is automatically marked as a “Quasi-Identifier” if the sum of its Replicability, Availability, and Distinguishability scores is greater than <strong>{{identThreshold}}</strong>. It is marked as a “Sensitive Attribute” if its Sensitivity score is greater than <strong>{{sensThreshold}}</strong>.",
       "noTables": "No table assessments available.",
       "tableName": "Table Name",
       "name": "Name",
@@ -724,10 +777,38 @@
       "availability": "Availability",
       "distinguishability": "Distinguishability",
       "sensitivity": "Sensitivity",
+      "directIdentifier": "Direct Identifier",
       "quasiIdentifier": "Quasi Identifier",
-      "sensitiveAttribute": "Sensitive Attribute"
+      "sensitiveAttribute": "Sensitive Attribute",
+      "excluded": "Excluded from the assessment"
+    },
+    "releaseModel": "Release model",
+    "reviewStatus": "Review status",
+    "requirements": {
+      "title": "Recommended anonymization requirements",
+      "riskMetric": "Data-risk metric",
+      "maximumRisk": "Maximum individual re-identification risk",
+      "anonymizationThreshold": "Recommended anonymization threshold",
+      "minimumK": "Recommended minimum k",
+      "minimumEquivalenceClassSize": "Minimum equivalence class size (additional REA safeguard)",
+      "safeguardSwitchedOff": "Switched off in the risk configuration",
+      "privacyModel": "Recommended privacy model",
+      "maximumRiskModel": "k-anonymity with the recommended minimum k",
+      "averageRiskModel": "Average risk limit combined with the additional requirements below",
+      "uniqueness": "Uniqueness",
+      "maximumRiskVerification": "Verify the maximum individual risk in the anonymized data with an external tool",
+      "averageRiskVerification": "Verify the average risk and the remaining disclosure risks in the anonymized data with external tools",
+      "uniquenessAssessment": "Assess unique records in the anonymized data, because an average risk limit does not rule them out",
+      "verification": "Verification",
+      "ceilingReached": "The calculated data-risk ceiling reaches 100%. Independent privacy requirements, including the minimum equivalence class size and downstream risk verification, remain applicable.",
+      "classSize": "Minimum equivalence class size",
+      "classSizeK": "Minimum equivalence class size (k)",
+      "maximumRiskMetric": "Maximum re-identification risk",
+      "strictAverageRisk": "Strict average risk (uniqueness and average re-identification risk)"
     },
     "incomplete": {
+      "title": "Incomplete assessment",
+      "description": "No anonymization requirements can be recommended because information is missing or invalid:",
       "reasons": {
         "RELEASE_MODEL_MISSING": "The release model has not been recorded. Edit the activity and select a release model.",
         "CONFIGURATION_MISMATCH": "The dataset and recipient assessments use different versions of the risk configuration.",
@@ -745,6 +826,42 @@
         "ATTACK_PROBABILITY_MISSING": "The context risk matrix has no attack probability for this combination of classifications.",
         "ATTACK_PROBABILITY_INVALID": "The configured attack probability must be greater than 0% and at most 100%."
       }
+    },
+    "excel": {
+      "metric": "Metric",
+      "value": "Value",
+      "activityTitle": "Activity Title",
+      "scoringSystem": "Scoring System",
+      "configuredThreshold": "Recommended overall risk threshold",
+      "summarySheet": "Summary",
+      "attributesSheet": "Attributes",
+      "dataset": "Dataset",
+      "datasetConfiguration": "Dataset assessment configuration",
+      "datasetAssessmentDate": "Dataset assessment date",
+      "recipient": "Recipient",
+      "recipientConfiguration": "Recipient assessment configuration",
+      "recipientAssessmentDate": "Recipient assessment date",
+      "impactClassification": "Impact classification",
+      "thresholdSource": "Source of the selected threshold",
+      "note": "Note",
+      "notRecorded": "This information was not recorded with the acceptance.",
+      "questionnaire": {
+        "number": "No.",
+        "question": "Question",
+        "answer": "Selected answer",
+        "impact": "Answer impact",
+        "impacts": {
+          "POSITIVE": "Positive",
+          "NEUTRAL": "Neutral",
+          "NEGATIVE": "Negative"
+        },
+        "unanswered": "Not answered",
+        "notApplicable": "Not applicable"
+      }
+    },
+    "interpretation": {
+      "title": "Interpretation",
+      "statement": "REA supports the specification of anonymization requirements. Actual disclosure risk and data utility must be assessed using appropriate downstream methods. Final release decisions remain the responsibility of qualified professionals."
     }
   },
   "attributeScoringSystems": {

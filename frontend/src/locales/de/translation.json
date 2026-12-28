@@ -475,6 +475,10 @@
       "showHistory_one": "{{count}} früheren Eintrag anzeigen",
       "showHistory_other": "{{count}} frühere Einträge anzeigen",
       "hideHistory": "Frühere Einträge ausblenden",
+      "showAcceptedState": "Akzeptierten Stand anzeigen",
+      "acceptedState": "Akzeptierter Stand",
+      "acceptedStateInfo": "Dieser Stand wurde bei der Akzeptanz gespeichert. Spätere Änderungen sind nicht enthalten.",
+      "assessment": "Bewertung",
       "changedMeanwhile": "Die Aktivität oder eine ihrer Bewertungen wurde in der Zwischenzeit geändert. Diese Seite zeigt jetzt den aktuellen Stand. Prüfen Sie ihn, bevor Sie entscheiden. Ihre Eingaben bleiben erhalten.",
       "acceptanceUnavailable": "„Akzeptiert“ ist nicht verfügbar, weil die Risikobewertung unvollständig ist.",
       "statusInfo": "„Akzeptiert“ ist eine administrative Entscheidung über diese Bewertung. Der Status bedeutet nicht, dass der Datensatz anonym ist, alle nachgelagerten Anforderungen geprüft wurden oder die Freigabe rechtlich zulässig ist. REA berechnet nicht das tatsächliche Restrisiko der Daten.",
@@ -629,6 +633,13 @@
       "label": "Minimale Äquivalenzklassengröße",
       "invalid": "Geben Sie eine ganze Zahl von mindestens {{minimum}} ein."
     },
+    "provenance": {
+      "origins": {
+        "PUBLISHED": "Veröffentlicht",
+        "ADAPTED": "Angepasst",
+        "CUSTOM": "Eigene Definition"
+      }
+    },
     "outcomes": {
       "title": "Mögliche Bewertungsergebnisse",
       "impact": "Klassifizierung der Auswirkung",
@@ -671,23 +682,41 @@
     "attributeLevelAssessment": "Risikobewertung auf Attributebene",
     "identifiabilityThreshold": "Identifizierbarkeits-Schwellenwert ({{scaleRange}})",
     "sensitivityThreshold": "Sensibilitäts-Schwellenwert ({{scaleRange}})",
+    "loading": "Bericht wird geladen...",
+    "calculating": "Risiko wird berechnet...",
     "generatingPdf": "PDF wird erstellt...",
     "downloadPdf": "PDF herunterladen",
+    "downloadExcel": "Nach Excel exportieren",
+    "calculateError": "Risiko konnte nicht berechnet werden",
+    "pdfError": "PDF konnte nicht erstellt werden",
+    "excelError": "Excel-Export fehlgeschlagen",
     "general": {
       "datasetInfo": "Datensatz-Informationen",
       "recipientInfo": "Empfänger-Informationen",
       "name": "Name",
       "description": "Beschreibung",
       "configUsed": "Sowohl für Empfänger- als auch für Datensatzbewertungen wurde die folgende Konfiguration verwendet:",
-      "unknown": "Unbekannt"
+      "unknown": "Unbekannt",
+      "recipientNotRequired": "Für dieses Freigabemodell nicht erforderlich",
+      "configuration": "Konfiguration",
+      "configurationVersion": "{{name}} (Version {{version}})",
+      "attributeScoringSystem": "Bewertungssystem",
+      "activityInfo": "Datenfreigabe-Aktivität",
+      "assessmentDate": "Bewertungsdatum",
+      "recipientNotUsed": "Nur zur Dokumentation. Angaben zum Empfänger beeinflussen die Risikoberechnung dieser Freigabe nicht."
     },
     "factors": {
       "totalContextualRisk": "Gesamtes Kontextrisiko:",
       "baseDataRisk": "Basis-Datenrisiko:",
       "moreInfo": "Klicken für mehr Infos",
-      "noData": "Keine Daten verfügbar",
       "noCalc": "Für diese Kategorie wurde keine Berechnung durchgeführt.",
-      "unknown": "UNBEKANNT"
+      "unknown": "UNBEKANNT",
+      "positive": "Positiver Einfluss",
+      "neutral": "Neutraler Einfluss",
+      "negative": "Negativer Einfluss",
+      "highRiskTrigger": "Hochrisiko-Auslöser",
+      "noData": "Keine Daten verfügbar",
+      "effectiveClass": "Wirksame Klasse"
     },
     "summary": {
       "baseDataRiskClass": "Basis-Datenrisiko (Klassifizierung):",
@@ -725,23 +754,37 @@
       "overallRiskTitle": "Gesamtrisiko",
       "impactName": "Auswirkung",
       "andRecommendedThreshold": "und der empfohlene",
-      "reidThresholdTarget": "Re-Identifizierungs-Risikoschwellenwert",
       "youCanDefine": "Sie können einen",
-      "targetRiskLabel": "Ziel-Re-Identifizierungs-Risikoschwellenwert festlegen",
+      "targetRiskLabel": "anderen Schwellenwert für das Gesamtrisiko festlegen",
       "thresholdInputLabel": "Schwellenwert (%)",
       "contextRiskTitle": "Kontextrisiko",
       "controlsName": "Kontrollen",
       "andThe": "und die",
       "likelihoodName": "Wahrscheinlichkeit",
-      "derivedProbability": "Die abgeleitete",
-      "probabilityOfAttack": "Angriffswahrscheinlichkeit",
-      "forGivenContext": "für den gegebenen Kontext ist",
-      "dataRiskTitle": "Datenrisiko",
       "theRecommended": "Der empfohlene",
-      "riskThresholdAnon": "Risikoschwellenwert für die Anonymisierung"
+      "riskThresholdAnon": "Anonymisierungsschwellenwert",
+      "overallThreshold": "Schwellenwert für das Gesamtrisiko",
+      "selectedThreshold": "Gewählter Schwellenwert für das Gesamtrisiko",
+      "thresholdConfigured": "Wert aus der Konfiguration",
+      "thresholdSaved": "manueller Wert, mit dieser Aktivität gespeichert",
+      "thresholdTemporary": "vorübergehender Wert, nicht mit dieser Aktivität gespeichert; der Prüfstatus bezieht sich auf die gespeicherte Bewertung",
+      "saveThreshold": "Schwellenwert speichern",
+      "removeThreshold": "Gespeicherten Schwellenwert entfernen",
+      "insiderAttackNote": "Diese Bewertung schätzt das Risiko vorsätzlicher Insider-Angriffe. Die Risiken durch unbeabsichtigte Wiedererkennung und Datenschutzverletzungen erfordern eine zusätzliche Bewertung und werden von dieser Konfiguration nicht eigenständig quantifiziert.",
+      "outdatedConfiguration": "Mindestens eine verknüpfte Bewertung verwendet eine frühere Version ihrer Risikokonfiguration, auf die sich dieses Ergebnis bezieht. Erstellen Sie eine neue Bewertung, um die aktuelle Version anzuwenden.",
+      "previousResult": "Ursprüngliches Ergebnis vor der Aktualisierung der Methodik (erfasst am {{date}}): Schwellenwert für das Gesamtrisiko {{threshold}}, Kontextrisiko {{contextRisk}}, Anonymisierungsschwellenwert {{anonymizationThreshold}} (Auswirkung {{impact}}, Kontrollen {{controls}}, Wahrscheinlichkeit {{likelihood}}).",
+      "saveThresholdError": "Der Schwellenwert konnte nicht gespeichert werden.",
+      "thresholdNotSaved": "Die Aktivität wurde in der Zwischenzeit geändert. Der Bericht zeigt jetzt den aktuellen Stand. Prüfen Sie ihn und speichern Sie den Schwellenwert erneut.",
+      "attackProbability": "Angriffswahrscheinlichkeit",
+      "insiderAttackProbability": "Geschätzte Wahrscheinlichkeit eines vorsätzlichen Insider-Angriffs",
+      "attackProbabilityBasis": {
+        "PUBLIC": "Die Angriffswahrscheinlichkeit wird mit <probability/> angenommen, weil die Daten öffentlich zugänglich sind.",
+        "SEMI_PUBLIC": "Die Angriffswahrscheinlichkeit ist nach der Vorgabe für teilöffentliche Freigaben auf <probability/> gesetzt.",
+        "NON_PUBLIC": "Die geschätzte Wahrscheinlichkeit eines vorsätzlichen Insider-Angriffs beträgt <probability/>, basierend auf der konfigurierten Risikomatrix."
+      }
     },
     "attributes": {
-      "explanation": "Die Attribute jeder Tabelle werden hinsichtlich Replizierbarkeit, Verfügbarkeit, Unterscheidbarkeit und Sensibilität bewertet (1–3). Ein Attribut wird automatisch als „Quasi-Identifikator“ markiert, wenn die Summe seiner Werte für Replizierbarkeit, Verfügbarkeit und Unterscheidbarkeit größer als <strong>{{identThreshold}}</strong> ist. Es wird als „Sensibles Attribut“ markiert, wenn sein Sensibilitätswert größer als <strong>{{sensThreshold}}</strong> ist.",
+      "explanation": "Die Attribute jeder Tabelle werden mit dem konfigurierten Attribut-Bewertungssystem bewertet ({{scaleRange}}). Ein Attribut wird automatisch als „Quasi-Identifikator“ markiert, wenn die Summe seiner Werte für Replizierbarkeit, Verfügbarkeit und Unterscheidbarkeit größer als <strong>{{identThreshold}}</strong> ist. Es wird als „Sensibles Attribut“ markiert, wenn sein Sensibilitätswert größer als <strong>{{sensThreshold}}</strong> ist.",
       "noTables": "Keine Tabellenbewertungen verfügbar.",
       "tableName": "Tabellenname",
       "name": "Name",
@@ -749,10 +792,38 @@
       "availability": "Verfügbarkeit",
       "distinguishability": "Unterscheidbarkeit",
       "sensitivity": "Sensibilität",
+      "directIdentifier": "Direkter Identifikator",
       "quasiIdentifier": "Quasi-Identifikator",
-      "sensitiveAttribute": "Sensibles Attribut"
+      "sensitiveAttribute": "Sensibles Attribut",
+      "excluded": "Von der Bewertung ausgeschlossen"
+    },
+    "releaseModel": "Freigabemodell",
+    "reviewStatus": "Prüfstatus",
+    "requirements": {
+      "title": "Empfohlene Anforderungen an die Anonymisierung",
+      "riskMetric": "Metrik für das Datenrisiko",
+      "maximumRisk": "Maximales individuelles Re-Identifizierungsrisiko",
+      "anonymizationThreshold": "Empfohlener Anonymisierungsschwellenwert",
+      "minimumK": "Empfohlenes Mindest-k",
+      "minimumEquivalenceClassSize": "Minimale Äquivalenzklassengröße (zusätzliche Schutzvorgabe von REA)",
+      "safeguardSwitchedOff": "In der Risikokonfiguration ausgeschaltet",
+      "privacyModel": "Empfohlenes Datenschutzmodell",
+      "maximumRiskModel": "k-Anonymität mit dem empfohlenen Mindest-k",
+      "averageRiskModel": "Obergrenze für das durchschnittliche Risiko mit den folgenden zusätzlichen Anforderungen",
+      "uniqueness": "Einzigartigkeit",
+      "maximumRiskVerification": "Maximales individuelles Risiko in den anonymisierten Daten mit einem externen Werkzeug prüfen",
+      "averageRiskVerification": "Durchschnittliches Risiko und verbleibende Offenlegungsrisiken in den anonymisierten Daten mit externen Werkzeugen prüfen",
+      "uniquenessAssessment": "Einzigartige Einträge in den anonymisierten Daten prüfen, weil eine Obergrenze für das durchschnittliche Risiko sie nicht ausschließt",
+      "verification": "Prüfung",
+      "ceilingReached": "Die berechnete Obergrenze für das Datenrisiko erreicht 100 %. Unabhängige Datenschutzanforderungen, einschließlich der minimalen Äquivalenzklassengröße und der nachgelagerten Risikoprüfung, gelten weiterhin.",
+      "classSize": "Minimale Äquivalenzklassengröße",
+      "classSizeK": "Minimale Äquivalenzklassengröße (k)",
+      "maximumRiskMetric": "Maximales Re-Identifizierungsrisiko",
+      "strictAverageRisk": "Striktes durchschnittliches Risiko (Einzigartigkeit und durchschnittliches Re-Identifizierungsrisiko)"
     },
     "incomplete": {
+      "title": "Unvollständige Bewertung",
+      "description": "Es können keine Anforderungen an die Anonymisierung empfohlen werden, weil Angaben fehlen oder ungültig sind:",
       "reasons": {
         "RELEASE_MODEL_MISSING": "Das Freigabemodell wurde noch nicht erfasst. Bearbeiten Sie die Aktivität und wählen Sie ein Freigabemodell aus.",
         "CONFIGURATION_MISMATCH": "Die Datensatz- und die Empfänger-Bewertung verwenden unterschiedliche Versionen der Risikokonfiguration.",
@@ -770,6 +841,42 @@
         "ATTACK_PROBABILITY_MISSING": "Die Kontextrisiko-Matrix enthält keine Angriffswahrscheinlichkeit für diese Kombination von Klassifizierungen.",
         "ATTACK_PROBABILITY_INVALID": "Die konfigurierte Angriffswahrscheinlichkeit muss größer als 0 % und höchstens 100 % sein."
       }
+    },
+    "excel": {
+      "metric": "Kennzahl",
+      "value": "Wert",
+      "activityTitle": "Aktivitätsname",
+      "scoringSystem": "Bewertungssystem",
+      "configuredThreshold": "Empfohlener Schwellenwert für das Gesamtrisiko",
+      "summarySheet": "Zusammenfassung",
+      "attributesSheet": "Attribute",
+      "dataset": "Datensatz",
+      "datasetConfiguration": "Konfiguration der Datensatz-Bewertung",
+      "datasetAssessmentDate": "Datum der Datensatz-Bewertung",
+      "recipient": "Empfänger",
+      "recipientConfiguration": "Konfiguration der Empfänger-Bewertung",
+      "recipientAssessmentDate": "Datum der Empfänger-Bewertung",
+      "impactClassification": "Klassifizierung der Auswirkung",
+      "thresholdSource": "Herkunft des gewählten Schwellenwerts",
+      "note": "Hinweis",
+      "notRecorded": "Diese Angaben wurden bei der Akzeptanz nicht gespeichert.",
+      "questionnaire": {
+        "number": "Nr.",
+        "question": "Frage",
+        "answer": "Ausgewählte Antwort",
+        "impact": "Einfluss der Antwort",
+        "impacts": {
+          "POSITIVE": "Positiv",
+          "NEUTRAL": "Neutral",
+          "NEGATIVE": "Negativ"
+        },
+        "unanswered": "Nicht beantwortet",
+        "notApplicable": "Nicht zutreffend"
+      }
+    },
+    "interpretation": {
+      "title": "Interpretation",
+      "statement": "REA unterstützt die Festlegung von Anforderungen an die Anonymisierung. Das tatsächliche Offenlegungsrisiko und der Datennutzen müssen mit geeigneten nachgelagerten Methoden bewertet werden. Die endgültige Entscheidung über eine Freigabe liegt in der Verantwortung qualifizierter Fachpersonen."
     }
   },
   "attributeScoringSystems": {

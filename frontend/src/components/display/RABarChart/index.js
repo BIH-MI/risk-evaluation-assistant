@@ -10,7 +10,6 @@ const RABarChart = ({
   value = "",
   riskBands = [],
   invert = false,
-  category = "",
   width = "100%",
   highRiskTriggered = false,
 }) => {
@@ -34,14 +33,17 @@ const RABarChart = ({
 
   if (targetLabel === "MAXIMAL") targetLabel = "MAX";
 
-  const activeIndex = categoryBands.findIndex((b) => {
-    const lbl = cleanStr(b.label);
-    return (
-      lbl === targetLabel ||
-      lbl.includes(targetLabel) ||
-      targetLabel.includes(lbl)
-    );
-  });
+  // Without a value, no band is marked. Every label would contain an empty text.
+  const activeIndex = targetLabel
+    ? categoryBands.findIndex((b) => {
+        const lbl = cleanStr(b.label);
+        return (
+          lbl === targetLabel ||
+          lbl.includes(targetLabel) ||
+          targetLabel.includes(lbl)
+        );
+      })
+    : -1;
 
   let primaryPos = 0;
   if (activeIndex !== -1) {
@@ -56,7 +58,12 @@ const RABarChart = ({
     "#d32f2f",
     "#b71c1c",
   ];
-  let activeColors = standardColors.slice(0, N);
+  // The highest band is always red, also for scales with two or three bands
+  const shortScaleColors = {
+    2: [standardColors[0], standardColors[3]],
+    3: [standardColors[0], standardColors[2], standardColors[3]],
+  };
+  let activeColors = shortScaleColors[N] || standardColors.slice(0, N);
 
   while (activeColors.length < N) {
     activeColors.push(standardColors[standardColors.length - 1]);
@@ -77,13 +84,16 @@ const RABarChart = ({
     <RABox sx={{ width, mt: 3, mb: 0 }}>
       <RABox sx={{ position: "relative", width: "100%", height: barHeight }}>
         <RABox
-          sx={{
+          sx={({ palette }) => ({
             width: "100%",
             height: "100%",
             borderRadius: `${borderRadius}px`,
-            background: categoryBands.length > 0 ? background : "#e0e0e0",
+            background:
+              categoryBands.length > 0
+                ? background
+                : palette.light?.main || palette.divider,
             boxShadow: "inset 0 1px 3px rgba(0,0,0,0.2)",
-          }}
+          })}
         />
 
         {activeIndex !== -1 && categoryBands.length > 0 && (

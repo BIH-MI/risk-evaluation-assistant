@@ -1,6 +1,9 @@
 import { createContext, useContext, useMemo, useReducer } from "react";
 
 import PropTypes from "prop-types";
+import { ThemeProvider } from "@mui/material/styles";
+
+import lightTheme from "assets/theme";
 
 const MaterialUI = createContext();
 
@@ -78,6 +81,29 @@ MaterialUIControllerProvider.propTypes = {
   children: PropTypes.node.isRequired,
 };
 
+/**
+ * Shows its children in light mode, whatever the user has selected for the
+ * application. Components take the mode from the theme or from the controller, so
+ * both are replaced.
+ */
+function LightModeProvider({ children }) {
+  const [controller, dispatch] = useMaterialUIController();
+  const value = useMemo(
+    () => [{ ...controller, darkMode: false }, dispatch],
+    [controller, dispatch]
+  );
+
+  return (
+    <MaterialUI.Provider value={value}>
+      <ThemeProvider theme={lightTheme}>{children}</ThemeProvider>
+    </MaterialUI.Provider>
+  );
+}
+
+LightModeProvider.propTypes = {
+  children: PropTypes.node.isRequired,
+};
+
 // Context module functions
 const setMiniSidenav = (dispatch, value) =>
   dispatch({ type: "MINI_SIDENAV", value });
@@ -97,6 +123,7 @@ const setLayout = (dispatch, value) => dispatch({ type: "LAYOUT", value });
 const setDarkMode = (dispatch, value) => dispatch({ type: "DARKMODE", value });
 
 export {
+  LightModeProvider,
   MaterialUIControllerProvider,
   setDarkMode,
   setFixedNavbar,

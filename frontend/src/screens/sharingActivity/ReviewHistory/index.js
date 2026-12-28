@@ -7,12 +7,39 @@ import RATypography from "components/display/RATypography";
 import RAButton from "components/input/RAButton";
 import ReviewStatusBadge from "components/display/ReviewStatusBadge";
 import { formatDate, formatDateTime } from "utils/formatDate";
+import AcceptedStateDialog from "./AcceptedStateDialog";
 
 // REA explains a status that it has set by itself.
 const AUTOMATIC_REASONS = ["MATERIAL_CHANGE", "METHODOLOGY_UPDATE"];
 
+/** Opens the state of the activity that was recorded with an acceptance. */
+function AcceptedStateButton({ activityId, reviewEntryId }) {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <>
+      <RAButton variant="text" size="small" onClick={() => setIsOpen(true)}>
+        {t("dataSharingActivities.review.showAcceptedState")}
+      </RAButton>
+      {isOpen && (
+        <AcceptedStateDialog
+          activityId={activityId}
+          reviewEntryId={reviewEntryId}
+          onClose={() => setIsOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+AcceptedStateButton.propTypes = {
+  activityId: PropTypes.number.isRequired,
+  reviewEntryId: PropTypes.number.isRequired,
+};
+
 /** One recorded status change with its author, comment, and reassessment date. */
-function ReviewEntry({ entry }) {
+function ReviewEntry({ activityId, entry }) {
   const { t, i18n } = useTranslation();
   const isAutomatic = AUTOMATIC_REASONS.includes(entry.reason);
 
@@ -26,6 +53,12 @@ function ReviewEntry({ entry }) {
             user: entry.username,
           })}
         </RATypography>
+        {entry.hasSnapshot && (
+          <AcceptedStateButton
+            activityId={activityId}
+            reviewEntryId={entry.id}
+          />
+        )}
       </RABox>
       {isAutomatic && (
         <RATypography variant="body2" color="text">
@@ -60,19 +93,21 @@ const entryPropType = PropTypes.shape({
   nextReassessmentDate: PropTypes.string,
   username: PropTypes.string.isRequired,
   createdAt: PropTypes.string.isRequired,
+  hasSnapshot: PropTypes.bool.isRequired,
 });
 
 ReviewEntry.propTypes = {
+  activityId: PropTypes.number.isRequired,
   entry: entryPropType.isRequired,
 };
 
 /**
- * Gives access to the earlier review entries of an activity.
+ * Gives access to the accepted state and to the earlier review entries of an activity.
  *
  * The form already shows the current status with its date and user (see
  * ReviewStatusField). The current entry is only listed if more was recorded with it.
  */
-export default function ReviewHistory({ entries }) {
+export default function ReviewHistory({ activityId, entries }) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -86,8 +121,16 @@ export default function ReviewHistory({ entries }) {
 
   return (
     <RABox display="flex" flexDirection="column" gap={2}>
-      {isCurrentEntryListed && <ReviewEntry entry={currentEntry} />}
+      {isCurrentEntryListed && (
+        <ReviewEntry activityId={activityId} entry={currentEntry} />
+      )}
       <RABox display="flex" flexWrap="wrap" justifyContent="center" gap={1}>
+        {currentEntry?.hasSnapshot && !isCurrentEntryListed && (
+          <AcceptedStateButton
+            activityId={activityId}
+            reviewEntryId={currentEntry.id}
+          />
+        )}
         {earlierEntries.length > 0 && (
           <RAButton
             variant="text"
@@ -106,12 +149,13 @@ export default function ReviewHistory({ entries }) {
 
       {isOpen &&
         earlierEntries.map((entry) => (
-          <ReviewEntry key={entry.id} entry={entry} />
+          <ReviewEntry key={entry.id} activityId={activityId} entry={entry} />
         ))}
     </RABox>
   );
 }
 
 ReviewHistory.propTypes = {
+  activityId: PropTypes.number.isRequired,
   entries: PropTypes.arrayOf(entryPropType).isRequired,
 };

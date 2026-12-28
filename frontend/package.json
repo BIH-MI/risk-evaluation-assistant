@@ -1,6 +1,6 @@
 {
   "name": "risk-assessment-app",
-  "version": "1.0.0",
+  "version": "0.3.0",
   "private": true,
   "author": "Grigoris Papapostolou",
   "description": "Risk Evaluation Assistant is a web application that allows users to assess and manage risks associated to a data sharing scenario.",
@@ -40,8 +40,8 @@
     "yup": "1.1.1"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
+    "start": "node scripts/withBuildInfo.js start",
+    "build": "node scripts/withBuildInfo.js build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "install:clean": "rm -rf node_modules/ && rm -rf package-lock.json && npm install && npm start",

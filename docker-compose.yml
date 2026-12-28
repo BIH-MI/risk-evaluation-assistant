@@ -139,6 +139,8 @@ services:
         REACT_APP_OIDC_CLIENT_ID: rea-frontend
         REACT_APP_OIDC_REDIRECT_URI: ${APP_URL}/
         REACT_APP_OIDC_POST_LOGOUT_REDIRECT_URI: ${APP_URL}/
+        # Optional commit of the build. The build context does not include Git metadata.
+        REACT_APP_REA_COMMIT: ${REACT_APP_REA_COMMIT:-}
     container_name: react-rea
     networks:
       - rea-network

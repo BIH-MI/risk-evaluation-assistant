@@ -6,31 +6,58 @@ import RABox from "components/layout/RABox";
 
 import { useMaterialUIController } from "context";
 
-function DataTableHeadCell({ width, children, sorted, align, ...rest }) {
+const ARIA_SORT = { none: "none", asc: "ascending", desc: "descending" };
+
+function DataTableHeadCell({
+  width,
+  children,
+  sorted,
+  align,
+  onClick,
+  ...rest
+}) {
   const [controller] = useMaterialUIController();
   const { darkMode } = controller;
+
+  // Makes a sortable header usable with the keyboard.
+  const sortButtonProps = onClick && {
+    onClick,
+    role: "button",
+    tabIndex: 0,
+    onKeyDown: (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault(); // The space bar would scroll the page.
+      onClick(event);
+    },
+  };
 
   return (
     <RABox
       component="th"
       width={width}
       px={3}
+      aria-sort={onClick && ARIA_SORT[sorted]}
       sx={({ palette: { light }, borders: { borderWidth } }) => ({
         borderBottom: `${borderWidth[1]} solid ${light.main}`,
       })}
     >
       <RABox
         {...rest}
+        {...sortButtonProps}
         position="relative"
         textAlign={align}
         color={darkMode ? "white" : "secondary"}
         opacity={0.7}
-        sx={({ typography: { size, fontWeightBold } }) => ({
+        sx={({ palette: { info }, typography: { size, fontWeightBold } }) => ({
           fontSize: size.xxs,
           fontWeight: fontWeightBold,
           textTransform: "uppercase",
           cursor: sorted && "pointer",
           userSelect: sorted && "none",
+          "&:focus-visible": {
+            outline: `2px solid ${info.main}`,
+            outlineOffset: 4,
+          },
         })}
       >
         {children}
@@ -47,7 +74,7 @@ function DataTableHeadCell({ width, children, sorted, align, ...rest }) {
             <RABox
               position="absolute"
               top={-6}
-              color={sorted === "asc" ? "text" : "secondary"}
+              color="text"
               opacity={sorted === "asc" ? 1 : 0.5}
             >
               <Icon>arrow_drop_up</Icon>
@@ -55,7 +82,7 @@ function DataTableHeadCell({ width, children, sorted, align, ...rest }) {
             <RABox
               position="absolute"
               top={0}
-              color={sorted === "desc" ? "text" : "secondary"}
+              color="text"
               opacity={sorted === "desc" ? 1 : 0.5}
             >
               <Icon>arrow_drop_down</Icon>
@@ -71,6 +98,7 @@ DataTableHeadCell.defaultProps = {
   width: "auto",
   sorted: "none",
   align: "left",
+  onClick: undefined,
 };
 
 DataTableHeadCell.propTypes = {
@@ -78,6 +106,8 @@ DataTableHeadCell.propTypes = {
   children: PropTypes.node.isRequired,
   sorted: PropTypes.oneOf([false, "none", "asc", "desc"]),
   align: PropTypes.oneOf(["left", "right", "center"]),
+  /** Changes the sorting; undefined for columns that cannot be sorted. */
+  onClick: PropTypes.func,
 };
 
 export default DataTableHeadCell;

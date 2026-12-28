@@ -5,7 +5,7 @@ import typography from "assets/theme-dark/base/typography";
 import pxToRem from "assets/theme-dark/functions/pxToRem";
 import rgba from "assets/theme-dark/functions/rgba";
 
-const { dark, white } = colors;
+const { dark, info, white } = colors;
 const { borderRadius } = borders;
 const { size } = typography;
 
@@ -25,6 +25,12 @@ const menuItem = {
           backgroundColor: dark.main,
           color: white.main,
         },
+
+      // Tells the entry with the keyboard focus from the selected one.
+      "&.Mui-focusVisible": {
+        outline: `${pxToRem(2)} solid ${info.main}`,
+        outlineOffset: pxToRem(-2),
+      },
     },
   },
 };

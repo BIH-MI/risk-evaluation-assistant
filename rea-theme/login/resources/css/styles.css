@@ -59,6 +59,10 @@ body {
     color: #344767; /* dark.main */
 }
 
+/* Only the headings of the sign-in and registration cards are centred. */
+.rea-title:has(+ #kc-form-login),
+.rea-title:has(~ #kc-register-form) { text-align: center; }
+
 .rea-label {
     display: block;
     font-size: 14px; /* fontSizeSM */

@@ -7,9 +7,9 @@ export default styled(RAButton)(({ theme, ownerState }) => {
   const { variant, paginationSize, active } = ownerState;
 
   const { borderColor } = borders;
-  const { pxToRem } = functions;
+  const { pxToRem, rgba } = functions;
   const { fontWeightRegular, size: fontSize } = typography;
-  const { light } = palette;
+  const { info, text } = palette;
 
   // width, height, minWidth and minHeight values
   let sizeValue = pxToRem(36);
@@ -21,6 +21,7 @@ export default styled(RAButton)(({ theme, ownerState }) => {
   }
 
   return {
+    ...(!active && { color: text.main }),
     borderColor,
     margin: `0 ${pxToRem(2)}`,
     pointerEvents: active ? "none" : "auto",
@@ -40,8 +41,13 @@ export default styled(RAButton)(({ theme, ownerState }) => {
     },
 
     "&:hover": {
-      backgroundColor: light.main,
+      backgroundColor: rgba(text.main, 0.12),
       borderColor,
+    },
+
+    "&.Mui-focusVisible": {
+      outline: `${pxToRem(2)} solid ${info.main}`,
+      outlineOffset: pxToRem(2),
     },
   };
 });

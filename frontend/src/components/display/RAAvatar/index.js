@@ -11,15 +11,8 @@ import organizationIcon from "assets/images/icons/organizations/organization.png
 import configurationIcon from "assets/images/icons/configurations/configuration.png";
 import { useMaterialUIController } from "context";
 
-// Preset theme gradient keys for initials backgrounds
-const BG_COLORS = [
-    "primary",
-    "info",
-    "success",
-    "warning",
-    "error",
-    "dark"
-];
+// Keys of the soft badge colors, used as background of initials
+const BG_COLORS = ["info", "success", "warning", "error", "secondary"];
 
 function getColorForLetter(letter) {
     const code = letter.charCodeAt(0);
@@ -41,13 +34,15 @@ const RAAvatar = forwardRef(({
     const { darkMode } = controller;
 
     // Initials mode: render initials with themed background
-    if (variant === "initials" && firstName && lastName) {
-        const initials = `${firstName[0].toUpperCase()}${lastName[0].toUpperCase()}`;
+    const names = [firstName, lastName].filter(Boolean);
+    if (variant === "initials" && names.length > 0) {
+        const initials = names.map((name) => name[0].toUpperCase()).join("");
         const bgColor = getColorForLetter(initials[0]);
         return (
           <RAAvatarRoot
             ref={ref}
-            ownerState={{ size, shadow, bgColor, shape }}
+            ownerState={{ size, shadow, bgColor: "transparent", shape }}
+            sx={{ bgcolor: `badgeColors.${bgColor}.background`, color: "dark.main" }}
             {...rest}
           >
               {initials}

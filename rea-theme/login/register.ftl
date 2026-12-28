@@ -47,6 +47,27 @@
                 <input type="text" id="lastName" class="rea-input" name="lastName" value="${(register.formData.lastName!'')}" />
             </div>
 
+            <#-- Keycloak only saves attributes of the realm's user profile, so the next two
+                 fields are left out as long as the profile does not contain them. -->
+            <#if (profile.attributesByName.department)??>
+                <div class="rea-form-group">
+                    <label for="department" class="rea-label">Department / Working Group</label>
+                    <input type="text" id="department" class="rea-input" name="department" value="${(register.formData.department!'')}" maxlength="255" />
+                </div>
+            </#if>
+
+            <#if (profile.attributesByName.locale)??>
+                <#-- Preselects the language of the browser. -->
+                <#assign language = (register.formData.locale)!((locale.currentLanguageTag)!"en")>
+                <div class="rea-form-group">
+                    <label for="locale" class="rea-label">Preferred language</label>
+                    <select id="locale" class="rea-input" name="locale">
+                        <option value="en">English</option>
+                        <option value="de"<#if language == "de"> selected</#if>>Deutsch</option>
+                    </select>
+                </div>
+            </#if>
+
             <div class="rea-form-group">
                 <button type="submit" class="rea-button rea-button-primary">Register</button>
             </div>

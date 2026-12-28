@@ -36,8 +36,14 @@ const inputOutlined = {
       padding: pxToRem(12),
       backgroundColor: transparent.main,
 
-      "&::-webkit-input-placeholder": {
+      "&::placeholder": {
         color: grey[100],
+        opacity: 0.7,
+      },
+
+      // Browsers draw the calendar button of date fields, black by default.
+      '&[type="date"]': {
+        colorScheme: "dark",
       },
     },
 

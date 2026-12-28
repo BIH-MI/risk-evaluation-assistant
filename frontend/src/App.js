@@ -1,5 +1,5 @@
 // src/App.jsx
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import CssBaseline from "@mui/material/CssBaseline";
@@ -15,20 +15,20 @@ import theme from "assets/theme";
 import themeDark from "assets/theme-dark";
 import AuthenticationGuard from "components/authentication";
 import LoginRedirect from "components/authentication/LoginRedirect";
+import LogoutRedirect from "components/authentication/LogoutRedirect";
 
-import { setMiniSidenav, useMaterialUIController } from "context";
+import { useMaterialUIController } from "context";
 import routes from "routes.js";
+import { useAuth } from "react-oidc-context";
+import { isAdminUser } from "utils/auth";
 
 export default function App() {
-    const [controller, materialDispatch] = useMaterialUIController();
-    const {
-        miniSidenav,
-        sidenavColor,
-        darkMode,
-    } = controller;
+    const [controller] = useMaterialUIController();
+    const { sidenavColor, darkMode } = controller;
 
-    const [onMouseEnter, setOnMouseEnter] = useState(false);
     const { pathname } = useLocation();
+    const { user } = useAuth();
+    const isAdmin = isAdminUser(user);
 
     // Reset scroll on route change
     useEffect(() => {
@@ -36,26 +36,13 @@ export default function App() {
         document.scrollingElement.scrollTop = 0;
     }, [pathname]);
 
-    // Auto-expand / collapse mini sidenav on hover
-    const handleOnMouseEnter = () => {
-        if (miniSidenav && !onMouseEnter) {
-            setMiniSidenav(materialDispatch, false);
-            setOnMouseEnter(true);
-        }
-    };
-    const handleOnMouseLeave = () => {
-        if (onMouseEnter) {
-            setMiniSidenav(materialDispatch, true);
-            setOnMouseEnter(false);
-        }
-    };
-
     return (
         <ThemeProvider theme={darkMode ? themeDark : theme}>
             <CssBaseline />
 
             <Routes>
                 <Route path="/init" element={<LoginRedirect />} />
+                <Route path="/logout" element={<LogoutRedirect />} />
                 <Route
                     path="/*"
                     element={
@@ -64,25 +51,29 @@ export default function App() {
                                 color={sidenavColor}
                                 brand={logo}
                                 brandName="Risk Evaluation Assistant"
-                                onMouseEnter={handleOnMouseEnter}
-                                onMouseLeave={handleOnMouseLeave}
                                 routes={routes}
                             />
                             <Configurator />
 
                             <Routes>                                
-                                {routes.map(({ key, route, component }) => (
-                                    <Route
-                                        key={key}
-                                        path={route}
-                                        element={
-                                            <DashboardLayout>
-                                                <DashboardNavbar />
-                                                {component}
-                                            </DashboardLayout>
-                                        }
-                                    />
-                                ))}
+                                {routes
+                                    .filter(({ route, component }) => route && component)
+                                    .map(({ key, route, component, adminOnly }) => (
+                                        <Route
+                                            key={key}
+                                            path={route}
+                                            element={
+                                                <DashboardLayout>
+                                                    <DashboardNavbar />
+                                                    {adminOnly && !isAdmin ? (
+                                                        <Navigate to="/datasets" replace />
+                                                    ) : (
+                                                        component
+                                                    )}
+                                                </DashboardLayout>
+                                            }
+                                        />
+                                    ))}
 
                                 {/* Fallback to /datasets */}
                                 <Route

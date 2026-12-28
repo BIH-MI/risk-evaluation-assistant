@@ -18,6 +18,7 @@
  9. The `href` key is used to store the external links location.
  10. The `title` key is only for the item with the type of `title` and its used for the title text on the Sidenav.
  10. The `component` key is used to store the component of its route.
+ 11. The `adminOnly` key is used for pages that only administrators can open.
  */
 
 import Icon from "@mui/material/Icon";
@@ -250,11 +251,13 @@ const routes = [
     key: "configuration-new",
     route: "/configuration/new",
     component: <AddEditConfigurationForm />,
+    adminOnly: true,
   },
   {
     key: "configuration-edit-id",
     route: "/configuration/:id/edit",
     component: <AddEditConfigurationForm />,
+    adminOnly: true,
   },
   {
     key: "configuration-view-id",
@@ -265,6 +268,7 @@ const routes = [
     key: "configuration-edit",
     route: "/configuration/edit",
     component: <AddEditConfigurationForm />,
+    adminOnly: true,
   },
   {
     type: "divider",

@@ -1,27 +1,24 @@
 // src/components/navigation/Navbars/DashboardNavbar.jsx
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 import PropTypes from "prop-types";
 import AppBar from "@mui/material/AppBar";
 import Icon from "@mui/material/Icon";
 import IconButton from "@mui/material/IconButton";
 import Toolbar from "@mui/material/Toolbar";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
 import RABox from "components/layout/RABox";
 import Breadcrumbs from "components/navigation/Breadcrumbs";
 
-import { useTranslation } from "react-i18next";
-import { GB, DE } from "country-flag-icons/react/3x2";
-
 import {
+  keyboardFocus,
   navbar,
   navbarContainer,
-  navbarIconButton,
-  navbarMobileMenu,
+  navbarMenuButton,
   navbarRow,
 } from "components/navigation/Navbars/DashboardNavbar/styles";
+import AccountMenu from "./AccountMenu";
 
 import {
   setMiniSidenav,
@@ -30,24 +27,17 @@ import {
   useMaterialUIController,
 } from "context";
 
-import { useAuth } from "react-oidc-context";
-
 function DashboardNavbar({ absolute, light, isMini }) {
-  const auth = useAuth();
-  const { i18n } = useTranslation();
-
+  const { t } = useTranslation();
   const [navbarType, setNavbarType] = useState();
   const [controller, dispatch] = useMaterialUIController();
   const {
     miniSidenav,
     transparentNavbar,
     fixedNavbar,
-    openConfigurator,
     darkMode,
+    openConfigurator,
   } = controller;
-
-  // State for the language dropdown menu
-  const [languageMenu, setLanguageMenu] = useState(null);
 
   const route = useLocation().pathname.split("/").slice(1);
 
@@ -61,22 +51,8 @@ function DashboardNavbar({ absolute, light, isMini }) {
   }, [dispatch, fixedNavbar]);
 
   const handleMiniSidenav = () => setMiniSidenav(dispatch, !miniSidenav);
-  const handleConfiguratorOpen = () =>
+  const handleThemeClick = () =>
     setOpenConfigurator(dispatch, !openConfigurator);
-
-  const handleLogout = () => {
-    auth.clearStaleState();
-    auth.signoutRedirect();
-  };
-
-  const handleOpenLanguageMenu = (event) =>
-    setLanguageMenu(event.currentTarget);
-  const handleCloseLanguageMenu = () => setLanguageMenu(null);
-
-  const handleLanguageChange = (lang) => {
-    i18n.changeLanguage(lang);
-    handleCloseLanguageMenu();
-  };
 
   const iconsStyle = ({
     palette: { dark, white, text },
@@ -92,37 +68,6 @@ function DashboardNavbar({ absolute, light, isMini }) {
       return colorValue;
     },
   });
-
-  const renderLanguageMenu = () => (
-    <Menu
-      anchorEl={languageMenu}
-      anchorOrigin={{
-        vertical: "bottom",
-        horizontal: "center",
-      }}
-      transformOrigin={{
-        vertical: "top",
-        horizontal: "center",
-      }}
-      open={Boolean(languageMenu)}
-      onClose={handleCloseLanguageMenu}
-    >
-      <MenuItem onClick={() => handleLanguageChange("en")}>
-        <GB
-          title="English"
-          style={{ width: "20px", marginRight: "8px", borderRadius: "2px" }}
-        />{" "}
-        English
-      </MenuItem>
-      <MenuItem onClick={() => handleLanguageChange("de")}>
-        <DE
-          title="German"
-          style={{ width: "20px", marginRight: "8px", borderRadius: "2px" }}
-        />{" "}
-        Deutsch
-      </MenuItem>
-    </Menu>
-  );
 
   return (
     <AppBar
@@ -142,16 +87,20 @@ function DashboardNavbar({ absolute, light, isMini }) {
         </RABox>
         {isMini ? null : (
           <RABox sx={(theme) => navbarRow(theme, { isMini })}>
-            <RABox color={light ? "white" : "inherit"}>
+            <RABox
+              display="flex"
+              alignItems="center"
+              color={light ? "white" : "inherit"}
+            >
               <IconButton
                 size="small"
                 disableRipple
                 color="inherit"
-                sx={navbarMobileMenu}
+                sx={navbarMenuButton}
                 onClick={handleMiniSidenav}
               >
                 <Icon sx={iconsStyle} fontSize="medium">
-                  {miniSidenav ? "menu_open" : "menu"}
+                  {miniSidenav ? "menu" : "menu_open"}
                 </Icon>
               </IconButton>
 
@@ -159,43 +108,17 @@ function DashboardNavbar({ absolute, light, isMini }) {
                 size="small"
                 disableRipple
                 color="inherit"
-                sx={navbarIconButton}
-                onClick={handleOpenLanguageMenu}
+                aria-label={t("account.theme")}
+                aria-expanded={openConfigurator}
+                sx={keyboardFocus}
+                onClick={handleThemeClick}
               >
-                {/* Render the current active language flag instead of an Icon */}
-                {i18n.language && i18n.language.startsWith("de") ? (
-                  <DE
-                    title="German"
-                    style={{ width: "20px", borderRadius: "2px" }}
-                  />
-                ) : (
-                  <GB
-                    title="English"
-                    style={{ width: "20px", borderRadius: "2px" }}
-                  />
-                )}
-              </IconButton>
-              {renderLanguageMenu()}
-
-              <IconButton
-                size="small"
-                disableRipple
-                color="inherit"
-                sx={navbarIconButton}
-                onClick={handleConfiguratorOpen}
-              >
-                <Icon sx={iconsStyle}>palette</Icon>
+                <Icon sx={iconsStyle} fontSize="medium">
+                  palette
+                </Icon>
               </IconButton>
 
-              <IconButton
-                size="small"
-                disableRipple
-                color="inherit"
-                sx={navbarIconButton}
-                onClick={handleLogout}
-              >
-                <Icon sx={iconsStyle}>logout</Icon>
-              </IconButton>
+              <AccountMenu />
             </RABox>
           </RABox>
         )}

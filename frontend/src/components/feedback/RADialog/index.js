@@ -20,6 +20,9 @@ const RADialog = forwardRef(function RADialog(
     onConfirm,
     cancelText = "Cancel",
     confirmText = "OK",
+    confirmDisabled = false,
+    maxWidth = "xs",
+    hidesPage = false,
   },
   ref
 ) {
@@ -32,8 +35,11 @@ const RADialog = forwardRef(function RADialog(
       open={open}
       onClose={onClose}
       fullWidth
-      maxWidth="xs"
+      maxWidth={maxWidth}
       ownerState={{ darkMode }}
+      BackdropProps={
+        hidesPage ? { sx: { bgcolor: "background.default" } } : undefined
+      }
       aria-labelledby="radialog-title"
     >
       <RADialogTitleRoot id="radialog-title" align="center">
@@ -47,10 +53,16 @@ const RADialog = forwardRef(function RADialog(
       </RADialogContentRoot>
 
       <RADialogActionsRoot>
-        <RAButton variant="text" color="secondary" onClick={onClose}>
-          {cancelText}
-        </RAButton>
-        <RAButton variant="contained" onClick={onConfirm}>
+        {cancelText && (
+          <RAButton variant="text" color="secondary" onClick={onClose}>
+            {cancelText}
+          </RAButton>
+        )}
+        <RAButton
+          variant="contained"
+          onClick={onConfirm}
+          disabled={confirmDisabled}
+        >
           {confirmText}
         </RAButton>
       </RADialogActionsRoot>
@@ -64,14 +76,22 @@ RADialog.propTypes = {
   children: PropTypes.node.isRequired,
   onClose: PropTypes.func.isRequired,
   onConfirm: PropTypes.func.isRequired,
+  /** null leaves out the button. */
   cancelText: PropTypes.string,
   confirmText: PropTypes.string,
+  confirmDisabled: PropTypes.bool,
+  maxWidth: PropTypes.string,
+  /** Covers the page behind the dialog completely. */
+  hidesPage: PropTypes.bool,
 };
 
 RADialog.defaultProps = {
   title: null,
   cancelText: "Cancel",
   confirmText: "OK",
+  confirmDisabled: false,
+  maxWidth: "xs",
+  hidesPage: false,
 };
 
 export default RADialog;

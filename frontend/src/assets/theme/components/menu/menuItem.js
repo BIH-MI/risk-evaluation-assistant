@@ -4,7 +4,7 @@ import typography from "assets/theme/base/typography";
 
 import pxToRem from "assets/theme/functions/pxToRem";
 
-const { light, text, dark } = colors;
+const { light, text, dark, info } = colors;
 const { borderRadius } = borders;
 const { size } = typography;
 
@@ -22,6 +22,12 @@ const menuItem = {
       "&:hover, &:focus, &.Mui-selected, &.Mui-selected:hover, &.Mui-selected:focus": {
         backgroundColor: light.main,
         color: dark.main,
+      },
+
+      // Tells the entry with the keyboard focus from the selected one.
+      "&.Mui-focusVisible": {
+        outline: `${pxToRem(2)} solid ${info.main}`,
+        outlineOffset: pxToRem(-2),
       },
     },
   },

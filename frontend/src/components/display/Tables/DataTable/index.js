@@ -9,6 +9,7 @@ import {
 import { useMaterialUIController } from "context";
 import PropTypes from "prop-types";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   useAsyncDebounce,
   useFilters,
@@ -23,31 +24,55 @@ import RAPagination from "../../../navigation/RAPagination";
 import DataTableBodyCell from "./DataTableBodyCell";
 import DataTableHeadCell from "./DataTableHeadCell";
 
+const ALL_ENTRIES_VALUE = "all";
+const DEFAULT_ENTRIES = [10, 15, 20, 25];
+
+/** Number of rows per page; "all" shows every filtered row on one page. */
+const getPageSize = (entriesSelection, rowCount) =>
+  entriesSelection === ALL_ENTRIES_VALUE
+    ? Math.max(rowCount, 1)
+    : Number(entriesSelection);
+
+// Rows keep their inputs, focus, and open menus while other rows are removed, sorted,
+// or filtered. Assessed attributes have an attributeId.
+const getRowId = ({ id, attributeId }, index) =>
+  String(id ?? attributeId ?? index);
 
 function DataTable({
-                     entriesPerPage,
-                     canSearch,
-                     canAdd,
-                     showTotalEntries,
-                     table,
-                     pagination,
-                     isSorted=false,
-                     noEndBorder,
-                     searchColumnKey = "",
-                     searchPlaceholder = "",
-                     onAddClick,
-                     rowProps,
-                     showAllEntries = false,
-                   }) {
+  entriesPerPage,
+  canSearch,
+  canAdd,
+  showTotalEntries,
+  table,
+  pagination,
+  isSorted = false,
+  noEndBorder,
+  searchColumnKey = "",
+  searchPlaceholder = "",
+  onAddClick,
+  rowProps,
+  showAllEntries = false,
+  tableContainerSx,
+  footerSx,
+  rowHeight,
+}) {
 
+  const { t } = useTranslation();
   const [controller] = useMaterialUIController();
   const { sidenavColor } = controller;
 
-  const entriesPerPageConfig = entriesPerPage || {};
-  const defaultValue = entriesPerPageConfig.defaultValue || 10;
-  const entries = entriesPerPageConfig.entries
-    ? entriesPerPageConfig.entries.map((el) => el.toString())
-    : ["10", "15", "20", "25"];
+  const {
+    defaultValue = 10,
+    entries = DEFAULT_ENTRIES,
+    allowAll = false,
+  } = entriesPerPage || {};
+  const entriesOptions = [
+    ...(allowAll ? [ALL_ENTRIES_VALUE] : []),
+    ...entries.map(String),
+  ];
+  const [entriesSelection, setEntriesSelection] = useState(
+    String(defaultValue)
+  );
 
   const columns = useMemo(() => table.columns, [table.columns]);
   const data = useMemo(() => table.rows, [table.rows]);
@@ -56,7 +81,11 @@ function DataTable({
     {
       columns,
       data,
-      initialState: { pageIndex: 0 },
+      getRowId,
+      initialState: {
+        pageIndex: 0,
+        pageSize: getPageSize(entriesSelection, data.length),
+      },
       autoResetPage: false,
       autoResetSortBy: false,
       autoResetFilters: false,
@@ -74,6 +103,7 @@ function DataTable({
     rows,
     page,
     pageOptions,
+    visibleColumns,
     canPreviousPage,
     canNextPage,
     gotoPage,
@@ -84,9 +114,18 @@ function DataTable({
     state: { pageIndex, pageSize },
   } = tableInstance;
 
-  useEffect(() => setPageSize(defaultValue), [defaultValue, setPageSize]);
+  // With "all", the page size follows the number of filtered rows.
+  useEffect(() => {
+    setPageSize(getPageSize(entriesSelection, rows.length));
+  }, [entriesSelection, rows.length, setPageSize]);
 
-  const setEntriesPerPage = (value) => setPageSize(value);
+  const setEntriesPerPage = (value) => {
+    setEntriesSelection(value);
+    gotoPage(0);
+  };
+
+  const getEntriesOptionLabel = (option) =>
+    option === ALL_ENTRIES_VALUE ? t("common.all") : option;
 
   const [search, setSearch] = useState("");
   const onSearchChange = useAsyncDebounce((value) => {
@@ -119,8 +158,15 @@ function DataTable({
 
   const rowsToRender = showAllEntries ? rows : page;
 
+  // With a fixed row height, a short last page is padded with empty rows so
+  // the table keeps the same height on every page.
+  const fillerRowCount =
+    rowHeight && !showAllEntries && pageOptions.length > 1
+      ? Math.max(pageSize - rowsToRender.length, 0)
+      : 0;
+
   return (
-    <TableContainer>
+    <TableContainer sx={tableContainerSx}>
       {/* Header: Search and Add Button */}
       <RABox
         display="flex"
@@ -129,9 +175,9 @@ function DataTable({
       >
         {/* Left: Search input */}
         {isSearchVisible && (
-          <RABox width="12rem" px={2} py={2}>
+          <RABox width="15rem" px={2} py={2}>
             <RAInput
-              placeholder={`Search ${searchPlaceholder}`}
+              placeholder={searchPlaceholder}
               value={search}
               size="small"
               fullWidth
@@ -182,7 +228,11 @@ function DataTable({
             const combinedRowProps = row.getRowProps(extraRowProps);
 
             return (
-              <TableRow key={i} {...combinedRowProps}>
+              <TableRow
+                key={i}
+                {...combinedRowProps}
+                {...(rowHeight && { sx: { height: rowHeight } })}
+              >
                 {row.cells.map((cell, k) => (
                   <DataTableBodyCell
                     key={k}
@@ -196,6 +246,15 @@ function DataTable({
               </TableRow>
             );
           })}
+          {Array.from({ length: fillerRowCount }, (_, i) => (
+            <TableRow
+              key={`filler-${i}`}
+              aria-hidden="true"
+              sx={{ height: rowHeight }}
+            >
+              <RABox component="td" colSpan={visibleColumns.length} />
+            </TableRow>
+          ))}
         </TableBody>
       </Table>
 
@@ -207,14 +266,16 @@ function DataTable({
           justifyContent={{ xs: "flex-start", sm: "space-between" }}
           alignItems={{ xs: "flex-start", sm: "center" }}
           p={!showTotalEntries && pageOptions.length === 1 ? 0 : 3}
+          sx={footerSx}
         >
           {entriesPerPage && (
             <RABox display="flex" alignItems="center" mb={{ xs: 2, sm: 0 }}>
               <Autocomplete
                 disableClearable
-                value={pageSize.toString()}
-                options={entries}
-                onChange={(e, val) => setEntriesPerPage(parseInt(val, 10))}
+                value={entriesSelection}
+                options={entriesOptions}
+                getOptionLabel={getEntriesOptionLabel}
+                onChange={(e, val) => setEntriesPerPage(val)}
                 size="small"
                 sx={{ width: "5rem" }}
                 renderInput={(params) => <RAInput {...params} />}
@@ -274,14 +335,21 @@ DataTable.defaultProps = {
   onAddClick: () => {},
   rowProps: undefined,
   showAllEntries: false,
+  tableContainerSx: undefined,
+  footerSx: undefined,
+  rowHeight: undefined,
 };
 
 // Typechecking props for the DataTable
 DataTable.propTypes = {
   entriesPerPage: PropTypes.oneOfType([
     PropTypes.shape({
-      defaultValue: PropTypes.number,
+      defaultValue: PropTypes.oneOfType([
+        PropTypes.number,
+        PropTypes.oneOf([ALL_ENTRIES_VALUE]),
+      ]),
       entries: PropTypes.arrayOf(PropTypes.number),
+      allowAll: PropTypes.bool,
     }),
     PropTypes.bool,
   ]),
@@ -307,6 +375,17 @@ DataTable.propTypes = {
   onAddClick: PropTypes.func,
   rowProps: PropTypes.func,
   showAllEntries: PropTypes.bool,
+  tableContainerSx: PropTypes.oneOfType([
+    PropTypes.object,
+    PropTypes.func,
+    PropTypes.array,
+  ]),
+  footerSx: PropTypes.oneOfType([
+    PropTypes.object,
+    PropTypes.func,
+    PropTypes.array,
+  ]),
+  rowHeight: PropTypes.number,
 };
 
 export default DataTable;

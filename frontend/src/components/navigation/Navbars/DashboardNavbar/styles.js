@@ -90,32 +90,56 @@ function navbar(theme, ownerState) {
     },
   });
   
-  const navbarIconButton = ({ typography: { size }, breakpoints }) => ({
-    px: 1,
-  
-    "& .material-icons, .material-icons-round": {
-      fontSize: `${size.xl} !important`,
-    },
-  
-    "& .MuiTypography-root": {
-      display: "none",
-  
-      [breakpoints.up("sm")]: {
-        display: "inline-block",
-        lineHeight: 1.2,
-        ml: 0.5,
-      },
+  // Marks the button that is reached with the keyboard.
+  const keyboardFocus = ({ functions: { pxToRem }, palette }) => ({
+    "&.Mui-focusVisible": {
+      outline: `${pxToRem(2)} solid ${palette.info.main}`,
     },
   });
+
+  const navbarAccountButton = (theme) => ({
+    gap: 1,
+    px: 1,
+    borderRadius: theme.borders.borderRadius.md,
   
-  const navbarMobileMenu = ({ breakpoints }) => ({
+    // Without its padding, three lines of text do not make the navigation bar higher.
+    [theme.breakpoints.up("lg")]: {
+      py: 0,
+    },
+
+    ...keyboardFocus(theme),
+  });
+
+  const accountAction = (theme) => ({
+    justifyContent: "flex-start",
+    gap: 1.5,
+    width: "100%",
+    p: 1,
+    borderRadius: theme.borders.borderRadius.md,
+    fontFamily: theme.typography.fontFamily,
+    fontSize: theme.typography.size.sm,
+    color: theme.palette.text.main,
+
+    "&:hover": {
+      backgroundColor: theme.palette.action.hover,
+    },
+
+    ...keyboardFocus(theme),
+  });
+
+  // Opens and closes the sidebar at every width (see useSidenavDockable).
+  const navbarMenuButton = () => ({
     display: "inline-block",
     lineHeight: 0,
-  
-    [breakpoints.up("xl")]: {
-      display: "none",
-    },
   });
   
-  export { navbar, navbarContainer, navbarIconButton, navbarMobileMenu, navbarRow };
+  export {
+    accountAction,
+    keyboardFocus,
+    navbar,
+    navbarAccountButton,
+    navbarContainer,
+    navbarMenuButton,
+    navbarRow,
+  };
   

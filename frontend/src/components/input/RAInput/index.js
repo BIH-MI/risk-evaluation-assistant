@@ -6,9 +6,18 @@ import PropTypes from "prop-types";
 // Custom styles for RAInput
 import RAInputRoot from "components/input/RAInput/RAInputRoot";
 
-const RAInput = forwardRef(({ error, success, disabled, ...rest }, ref) => (
-  <RAInputRoot {...rest} ref={ref} ownerState={{ error, success, disabled }} />
-));
+const RAInput = forwardRef(
+  ({ error, success, disabled, InputProps, ...rest }, ref) => (
+    <RAInputRoot
+      {...rest}
+      ref={ref}
+      // A disabled field ignores the mouse and keeps its colors, so its value stays
+      // readable (see RAInputRoot). Read-only also blocks changes with the keyboard.
+      InputProps={{ ...InputProps, readOnly: disabled || InputProps?.readOnly }}
+      ownerState={{ error, success, disabled }}
+    />
+  )
+);
 
 // Setting default values for the props of RAInput
 RAInput.defaultProps = {

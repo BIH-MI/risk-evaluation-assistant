@@ -7,11 +7,32 @@ const colors = {
     default: "#1a2035",
     sidenav: "#1f283e",
     card: "#202940",
+    paper: "#202940",
   },
 
   text: {
     main: "#ffffffcc",
     focus: "#ffffffcc",
+    primary: "#ffffff",
+    secondary: "#ffffffb3",
+    disabled: "#ffffff80",
+  },
+
+  // MUI's own text, divider, action, and paper colors are made for light surfaces.
+  divider: "#ffffff33",
+
+  action: {
+    active: "#ffffff",
+    hover: "#ffffff14",
+    hoverOpacity: 0.08,
+    selected: "#ffffff29",
+    selectedOpacity: 0.16,
+    disabled: "#ffffff66",
+    disabledBackground: "#ffffff1f",
+    disabledOpacity: 0.38,
+    focus: "#ffffff1f",
+    focusOpacity: 0.12,
+    activatedOpacity: 0.24,
   },
 
   transparent: {

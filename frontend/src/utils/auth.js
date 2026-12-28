@@ -50,3 +50,14 @@ export function hasUserRole(user, role, clientId) {
 export function isAdminUser(user) {
   return hasUserRole(user, "ADMIN");
 }
+
+/** Details for display only. Missing details are empty, so that they can be left out. */
+export function getAccountDetails(user) {
+  const { name, preferred_username, department } = user?.profile ?? {};
+  const toText = (claim) => (typeof claim === "string" ? claim.trim() : "");
+
+  return {
+    name: toText(name) || toText(preferred_username),
+    department: toText(department),
+  };
+}

@@ -6,7 +6,7 @@ import typography from "assets/theme-dark/base/typography";
 
 import pxToRem from "assets/theme-dark/functions/pxToRem";
 
-const { black, white } = colors;
+const { dark, white } = colors;
 const { size, fontWeightRegular } = typography;
 const { borderRadius } = borders;
 
@@ -19,7 +19,8 @@ const tooltip = {
   styleOverrides: {
     tooltip: {
       maxWidth: pxToRem(200),
-      backgroundColor: black.main,
+      // Lighter than the page and the cards, so it stands out from both.
+      backgroundColor: dark.main,
       color: white.main,
       fontSize: size.sm,
       fontWeight: fontWeightRegular,
@@ -30,7 +31,7 @@ const tooltip = {
     },
 
     arrow: {
-      color: black.main,
+      color: dark.main,
     },
   },
 };

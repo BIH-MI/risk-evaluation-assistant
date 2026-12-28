@@ -1,4 +1,14 @@
 {
+  "common": {
+    "all": "All",
+    "sessionEnded": {
+      "title": "Please sign in again",
+      "message": "Your session has ended. Sign in again to continue on this page. Your entries are kept.",
+      "signIn": "Sign in",
+      "failed": "The sign-in did not work. Check your connection, allow pop-up windows for this page and try again. You can also reload the page, but unsaved entries will then be lost.",
+      "reload": "Reload page"
+    }
+  },
   "navigation": {
     "view": "View",
     "datasets": "Datasets",
@@ -509,5 +519,17 @@
       "quasiIdentifier": "Quasi Identifier",
       "sensitiveAttribute": "Sensitive Attribute"
     }
+  },
+  "account": {
+    "title": "Account",
+    "role": "Role",
+    "department": "Department / Working Group",
+    "roles": {
+      "admin": "Administrator",
+      "user": "User"
+    },
+    "language": "Language",
+    "logout": "Logout",
+    "theme": "Theme"
   }
 }

@@ -5,7 +5,14 @@ import RABox from "components/layout/RABox";
 import RAAlertCloseIcon from "components/feedback/RAAlert/RAAlertCloseIcon";
 import RAAlertRoot from "components/feedback/RAAlert/RAAlertRoot";
 
-function RAAlert({ color, dismissible, children, onClose, ...rest }) {
+function RAAlert({
+  color,
+  dismissible,
+  persistent,
+  children,
+  onClose,
+  ...rest
+}) {
   const [alertStatus, setAlertStatus] = useState("mount");
   const handleAlertStatus = useCallback(() => {
     setAlertStatus("fadeOut");
@@ -14,7 +21,7 @@ function RAAlert({ color, dismissible, children, onClose, ...rest }) {
 
   // Automatically trigger fade-out after 5 seconds, then unmount after the transition.
   useEffect(() => {
-    if (alertStatus === "mount") {
+    if (alertStatus === "mount" && !persistent) {
       const timer = setTimeout(handleAlertStatus, 5000);
       return () => clearTimeout(timer);
     }
@@ -22,7 +29,7 @@ function RAAlert({ color, dismissible, children, onClose, ...rest }) {
       const timer = setTimeout(() => setAlertStatus("unmount"), 400);
       return () => clearTimeout(timer);
     }
-  }, [alertStatus, handleAlertStatus]);
+  }, [alertStatus, handleAlertStatus, persistent]);
 
   // The base template for the alert
   const alertTemplate = (mount = true) => (
@@ -53,6 +60,7 @@ function RAAlert({ color, dismissible, children, onClose, ...rest }) {
 RAAlert.defaultProps = {
   color: "info",
   dismissible: false,
+  persistent: false,
 };
 
 RAAlert.propTypes = {
@@ -67,6 +75,8 @@ RAAlert.propTypes = {
     "dark",
   ]),
   dismissible: PropTypes.bool,
+  /** Keeps the alert visible until it is closed or removed. */
+  persistent: PropTypes.bool,
   onClose: PropTypes.func,
   children: PropTypes.node.isRequired,
 };

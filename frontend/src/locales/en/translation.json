@@ -1,12 +1,72 @@
 {
   "common": {
     "all": "All",
+    "close": "Close",
     "sessionEnded": {
       "title": "Please sign in again",
       "message": "Your session has ended. Sign in again to continue on this page. Your entries are kept.",
       "signIn": "Sign in",
       "failed": "The sign-in did not work. Check your connection, allow pop-up windows for this page and try again. You can also reload the page, but unsaved entries will then be lost.",
       "reload": "Reload page"
+    },
+    "unsavedChanges": {
+      "title": "Unsaved changes",
+      "message": "Your changes have not been saved. If you leave this page, they will be lost.",
+      "stay": "Stay on page",
+      "leave": "Leave without saving"
+    },
+    "versionConflict": {
+      "modifiedByOther": "{{record}} was modified by another user.",
+      "modifiedMeanwhile": "{{record}} was modified in the meantime.",
+      "deletedMeanwhile": "{{record}} was deleted in the meantime.",
+      "records": {
+        "dataset": "This dataset",
+        "recipient": "This recipient",
+        "datasetAssessment": "This dataset assessment",
+        "recipientAssessment": "This recipient assessment",
+        "activity": "This data sharing activity",
+        "configuration": "This configuration",
+        "scoringSystem": "This scoring system"
+      },
+      "savedBy": "{{user}} saved a newer version on {{date}}.",
+      "savedByYou": "You saved a newer version on {{date}}, for example in another tab or window.",
+      "savedOn": "A newer version was saved on {{date}}.",
+      "savedMeanwhile": "A newer version was saved.",
+      "changesPreserved": "Your unsaved changes have been preserved.",
+      "conflicts": "Changed on both sides: please choose",
+      "lost": "No longer available: your change cannot be kept",
+      "adopted": "Changed in the saved version: will be adopted",
+      "kept": "Changed by you: will be kept",
+      "columns": {
+        "attribute": "Attribute",
+        "property": "Property",
+        "question": "Question",
+        "field": "Field",
+        "previous": "Previous",
+        "updated": "Updated",
+        "original": "Original value",
+        "saved": "Latest saved value",
+        "own": "Your value"
+      },
+      "available": "Available",
+      "removed": "Removed",
+      "empty": "empty",
+      "sources": {
+        "saved": "Saved version",
+        "own": "Your change"
+      },
+      "keepEditing": "Keep editing",
+      "apply": "Apply to form",
+      "notSavedTitle": "Your changes could not be saved",
+      "copyEntries": "Your entries are still in the form. You can copy them here:",
+      "yourEntries": "Your entries"
+    },
+    "saveAsNew": {
+      "instruction": "You can save them under a new name.",
+      "reload": "To continue with the current version instead, reload the page.",
+      "nameLabel": "New name",
+      "defaultName": "{{name}} (copy)",
+      "confirm": "Save as new"
     }
   },
   "navigation": {

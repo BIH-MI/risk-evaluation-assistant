@@ -36,8 +36,11 @@ function DashboardLayout({ children }) {
         }),
       })}
     >
-      {/* This wrapper grows to fill available space */}
-      <RABox sx={{ flexGrow: 1 }}>{children}</RABox>
+      {/* This wrapper grows to fill available space. As a flex container, it passes the
+          free height on to the page, which FormLoading needs. */}
+      <RABox sx={{ flexGrow: 1, display: "flex", flexDirection: "column" }}>
+        {children}
+      </RABox>
 
       {/* Footer will sit at bottom */}
       <Footer sx={{ marginTop: "auto" }} />

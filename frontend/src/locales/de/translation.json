@@ -3,12 +3,72 @@
     "previous": "Zurück",
     "next": "Weiter",
     "all": "Alle",
+    "close": "Schließen",
     "sessionEnded": {
       "title": "Bitte melden Sie sich erneut an",
       "message": "Ihre Sitzung ist beendet. Melden Sie sich erneut an, um auf dieser Seite weiterzuarbeiten. Ihre Eingaben bleiben erhalten.",
       "signIn": "Anmelden",
       "failed": "Die Anmeldung hat nicht funktioniert. Prüfen Sie Ihre Verbindung, erlauben Sie Pop-up-Fenster für diese Seite und versuchen Sie es erneut. Sie können die Seite auch neu laden, dann gehen aber nicht gespeicherte Eingaben verloren.",
       "reload": "Seite neu laden"
+    },
+    "unsavedChanges": {
+      "title": "Nicht gespeicherte Änderungen",
+      "message": "Ihre Änderungen wurden nicht gespeichert. Wenn Sie diese Seite verlassen, gehen sie verloren.",
+      "stay": "Auf der Seite bleiben",
+      "leave": "Ohne Speichern verlassen"
+    },
+    "versionConflict": {
+      "modifiedByOther": "{{record}} wurde von einem anderen Benutzer geändert.",
+      "modifiedMeanwhile": "{{record}} wurde in der Zwischenzeit geändert.",
+      "deletedMeanwhile": "{{record}} wurde in der Zwischenzeit gelöscht.",
+      "records": {
+        "dataset": "Dieser Datensatz",
+        "recipient": "Dieser Empfänger",
+        "datasetAssessment": "Diese Datensatz-Bewertung",
+        "recipientAssessment": "Diese Empfänger-Bewertung",
+        "activity": "Diese Datenfreigabe-Aktivität",
+        "configuration": "Diese Konfiguration",
+        "scoringSystem": "Dieses Bewertungssystem"
+      },
+      "savedBy": "{{user}} hat am {{date}} eine neuere Version gespeichert.",
+      "savedByYou": "Sie haben am {{date}} eine neuere Version gespeichert, zum Beispiel in einem anderen Tab oder Fenster.",
+      "savedOn": "Am {{date}} wurde eine neuere Version gespeichert.",
+      "savedMeanwhile": "Eine neuere Version wurde gespeichert.",
+      "changesPreserved": "Ihre nicht gespeicherten Änderungen sind erhalten geblieben.",
+      "conflicts": "Auf beiden Seiten geändert: bitte auswählen",
+      "lost": "Nicht mehr verfügbar: Ihre Änderung kann nicht übernommen werden",
+      "adopted": "In der gespeicherten Version geändert: wird übernommen",
+      "kept": "Von Ihnen geändert: bleibt erhalten",
+      "columns": {
+        "attribute": "Attribut",
+        "property": "Eigenschaft",
+        "question": "Frage",
+        "field": "Feld",
+        "previous": "Vorher",
+        "updated": "Nachher",
+        "original": "Ursprünglicher Wert",
+        "saved": "Zuletzt gespeicherter Wert",
+        "own": "Ihr Wert"
+      },
+      "available": "Verfügbar",
+      "removed": "Entfernt",
+      "empty": "leer",
+      "sources": {
+        "saved": "Gespeicherte Version",
+        "own": "Ihre Änderung"
+      },
+      "keepEditing": "Weiter bearbeiten",
+      "apply": "In das Formular übernehmen",
+      "notSavedTitle": "Ihre Änderungen konnten nicht gespeichert werden",
+      "copyEntries": "Ihre Eingaben sind noch im Formular. Sie können sie hier kopieren:",
+      "yourEntries": "Ihre Eingaben"
+    },
+    "saveAsNew": {
+      "instruction": "Sie können sie unter einem neuen Namen speichern.",
+      "reload": "Um stattdessen mit der aktuellen Version weiterzuarbeiten, laden Sie die Seite neu.",
+      "nameLabel": "Neuer Name",
+      "defaultName": "{{name}} (Kopie)",
+      "confirm": "Als neu speichern"
     }
   },
   "navigation": {

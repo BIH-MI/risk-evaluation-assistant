@@ -19,6 +19,8 @@
  10. The `title` key is only for the item with the type of `title` and its used for the title text on the Sidenav.
  10. The `component` key is used to store the component of its route.
  11. The `adminOnly` key is used for pages that only administrators can open.
+ 12. The `isRecordForm` key is used for forms that load their record only once. They start again for every
+ address, for example that of another record. The configuration editor switches to another record by itself.
  */
 
 import Icon from "@mui/material/Icon";
@@ -63,14 +65,15 @@ const routes = [
     key: "datasets-edit",
     route: "/datasets/:datasetId/edit",
     component: <EditDatasetForm />,
+    isRecordForm: true,
   },
   {
     type: "route",
     name: "navigation.viewDataset",
     key: "datasets-view",
     route: "/datasets/:datasetId/view",
-    // Own key: an edit page that can't keep its lock remounts here with saved data
-    component: <EditDatasetForm key="view" isViewMode />,
+    component: <EditDatasetForm isViewMode />,
+    isRecordForm: true,
   },
   {
     type: "route",
@@ -94,6 +97,7 @@ const routes = [
     key: "dataset-assessments-new",
     route: "/datasets/:datasetId/assessments/new",
     component: <AddEditDatasetAssessmentForm />,
+    isRecordForm: true,
   },
   {
     type: "route",
@@ -101,14 +105,15 @@ const routes = [
     key: "dataset-assessments-edit",
     route: "/datasets/:datasetId/assessments/:assessmentId/edit",
     component: <AddEditDatasetAssessmentForm />,
+    isRecordForm: true,
   },
   {
     type: "route",
     name: "navigation.viewDatasetAssessment",
     key: "dataset-assessments-view",
     route: "/datasets/:datasetId/assessments/:assessmentId/view",
-    // Own key: an edit page that can't keep its lock remounts here with saved data
-    component: <AddEditDatasetAssessmentForm key="view" isViewMode />,
+    component: <AddEditDatasetAssessmentForm isViewMode />,
+    isRecordForm: true,
   },
   {
     type: "divider",
@@ -128,6 +133,7 @@ const routes = [
     key: "recipients-new",
     route: "/recipients/new",
     component: <AddEditRecipientForm />,
+    isRecordForm: true,
   },
   {
     type: "route",
@@ -135,14 +141,15 @@ const routes = [
     key: "recipients-edit",
     route: "/recipients/:recipientId/edit",
     component: <AddEditRecipientForm />,
+    isRecordForm: true,
   },
   {
     type: "route",
     name: "navigation.viewRecipient",
     key: "recipients-view",
     route: "/recipients/:recipientId/view",
-    // Own key: an edit page that can't keep its lock remounts here with saved data
-    component: <AddEditRecipientForm key="view" isViewMode />,
+    component: <AddEditRecipientForm isViewMode />,
+    isRecordForm: true,
   },
   {
     type: "collapse",
@@ -166,6 +173,7 @@ const routes = [
     key: "recipient-assessments-new",
     route: "/recipients/:recipientId/assessments/new",
     component: <AddEditRecipientAssessmentForm />,
+    isRecordForm: true,
   },
   {
     type: "route",
@@ -173,14 +181,15 @@ const routes = [
     key: "recipient-assessments-edit",
     route: "/recipients/:recipientId/assessments/:assessmentId/edit",
     component: <AddEditRecipientAssessmentForm />,
+    isRecordForm: true,
   },
   {
     type: "route",
     name: "navigation.viewRecipientAssessment",
     key: "recipient-assessments-view",
     route: "/recipients/:recipientId/assessments/:assessmentId/view",
-    // Own key: an edit page that can't keep its lock remounts here with saved data
-    component: <AddEditRecipientAssessmentForm key="view" isViewMode />,
+    component: <AddEditRecipientAssessmentForm isViewMode />,
+    isRecordForm: true,
   },
   {
     type: "divider",
@@ -198,17 +207,19 @@ const routes = [
     key: "data-sharing-activities-new",
     route: "/data-sharing-activities/new",
     component: <AddEditDataSharingActivity />,
+    isRecordForm: true,
   },
   {
     key: "data-sharing-activities-edit",
     route: "/data-sharing-activities/:id/edit",
     component: <AddEditDataSharingActivity />,
+    isRecordForm: true,
   },
   {
     key: "data-sharing-activities-view",
     route: "/data-sharing-activities/:id/view",
-    // Own key: an edit page that can't keep its lock remounts here with saved data
-    component: <AddEditDataSharingActivity key="view" isViewMode />,
+    component: <AddEditDataSharingActivity isViewMode />,
+    isRecordForm: true,
   },
   {
     key: "data-sharing-activities-report",
@@ -239,12 +250,14 @@ const routes = [
     key: "configuration-attribute-scoring-systems-new",
     route: "/configuration/attribute-scoring-systems/new",
     component: <AddEditAttributeScoringSystem />,
+    isRecordForm: true,
     adminOnly: true,
   },
   {
     key: "configuration-attribute-scoring-systems-edit",
     route: "/configuration/attribute-scoring-systems/:id/edit",
     component: <AddEditAttributeScoringSystem />,
+    isRecordForm: true,
     adminOnly: true,
   },
   {

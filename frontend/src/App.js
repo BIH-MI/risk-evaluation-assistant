@@ -1,5 +1,5 @@
 // src/App.jsx
-import { useEffect } from "react";
+import { Fragment, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import CssBaseline from "@mui/material/CssBaseline";
@@ -58,7 +58,7 @@ export default function App() {
                             <Routes>                                
                                 {routes
                                     .filter(({ route, component }) => route && component)
-                                    .map(({ key, route, component, adminOnly }) => (
+                                    .map(({ key, route, component, adminOnly, isRecordForm }) => (
                                         <Route
                                             key={key}
                                             path={route}
@@ -68,7 +68,11 @@ export default function App() {
                                                     {adminOnly && !isAdmin ? (
                                                         <Navigate to="/datasets" replace />
                                                     ) : (
-                                                        component
+                                                        // The routes of a form use the same component. The
+                                                        // address as key starts it again for another record.
+                                                        <Fragment key={isRecordForm ? pathname : undefined}>
+                                                            {component}
+                                                        </Fragment>
                                                     )}
                                                 </DashboardLayout>
                                             }

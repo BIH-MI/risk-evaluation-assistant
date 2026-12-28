@@ -41,4 +41,9 @@ public class RecipientAssessment extends BaseAssessment {
     @JoinColumn(name = "recipient_id", nullable = false)
     @JsonBackReference
     private Recipient recipient;
+
+    @Override
+    public Recipient assessedRecord() {
+        return recipient;
+    }
 }

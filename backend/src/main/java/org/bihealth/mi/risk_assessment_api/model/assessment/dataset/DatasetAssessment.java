@@ -61,4 +61,9 @@ public class DatasetAssessment extends BaseAssessment {
     @JsonManagedReference
     @OnDelete(action = OnDeleteAction.CASCADE)
     private List<DatasetTableAssessment> tableAssessments = new ArrayList<>();
+
+    @Override
+    public Dataset assessedRecord() {
+        return dataset;
+    }
 }

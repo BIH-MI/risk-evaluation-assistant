@@ -1,0 +1,30 @@
+/**
+ * Redux thunks reject with these details of an API error, because an Error
+ * object must not be stored in an action. Screens receive them from
+ * `dispatch(thunk()).unwrap()`.
+ */
+export function toErrorDetails({ code, message, status }) {
+  return { code, message, status };
+}
+
+export function getErrorMessage(error, fallback = "") {
+  if (!error) return fallback;
+  if (typeof error === "string") return error;
+  if (error.message) return error.message;
+  return fallback;
+}
+
+/** Message of a rejected thunk that a slice stores for the list screens. */
+export function getRejectedMessage(action) {
+  return getErrorMessage(action.payload, action.error.message);
+}
+
+/** Someone else saved a newer version of the record in the meantime. */
+export function isStaleVersionError(error) {
+  return error?.code === "STALE_VERSION";
+}
+
+/** The record or one that it refers to was deleted, or the user may no longer use it. */
+export function isAccessLostError(error) {
+  return error?.status === 403 || error?.status === 404;
+}

@@ -523,6 +523,7 @@ export default function AddEditDataSharingActivity({ isViewMode = false }) {
         component="form"
         onSubmit={handleSubmit}
         sx={{
+          width: "100%",
           maxWidth: "80%",
           mx: "auto",
           gap: 3,

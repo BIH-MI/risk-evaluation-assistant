@@ -2,16 +2,16 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useAuth } from "react-oidc-context";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { useTheme } from "@mui/material/styles";
 import { Trans, useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
 import RADialog from "components/feedback/RADialog";
-import RAAlert from "components/feedback/RAAlert";
+import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
 import RABox from "components/layout/RABox";
 import RATypography from "components/display/RATypography";
 import RAInput from "components/input/RAInput";
 import { isAdminUser } from "utils/auth";
+import { getErrorMessage } from "utils/errors";
 
 import getConfigurationsTableData from "./getConfigurationsTableData";
 
@@ -29,7 +29,6 @@ export default function Configurations() {
   const { user } = useAuth();
   const isAdmin = isAdminUser(user);
   const token = user?.access_token;
-  const theme = useTheme();
 
   const status = useSelector((state) => state.configurations.status);
   const rawItems = useSelector((state) => state.configurations.items);
@@ -44,9 +43,10 @@ export default function Configurations() {
 
   // Fetch configs on mount
   useEffect(() => {
-    if (token) {
-      dispatch(fetchConfigurations(token));
-    }
+    if (!token) return;
+    dispatch(fetchConfigurations(token))
+      .unwrap()
+      .catch((err) => setErrorMsg(getErrorMessage(err)));
   }, [dispatch, token]);
 
   // Sort by newest
@@ -91,11 +91,9 @@ export default function Configurations() {
           dispatch(fetchConfigurations(token));
         })
         .catch((err) => {
-          const errorMessage =
-            typeof err === "string"
-              ? err
-              : err?.message || t("configurations.alerts.forkError");
-          setErrorMsg(errorMessage);
+          setErrorMsg(
+            getErrorMessage(err, t("configurations.alerts.forkError"))
+          );
           handleForkClose();
         });
     }
@@ -107,11 +105,9 @@ export default function Configurations() {
       .unwrap()
       .then(() => dispatch(fetchConfigurations(token)))
       .catch((err) => {
-        const errorMessage =
-          typeof err === "string"
-            ? err
-            : err?.message || "Failed to set default configuration.";
-        setErrorMsg(errorMessage);
+        setErrorMsg(
+          getErrorMessage(err, "Failed to set default configuration.")
+        );
       });
   };
 
@@ -124,11 +120,9 @@ export default function Configurations() {
         dispatch(fetchConfigurations(token));
       })
       .catch((err) => {
-        const errorMessage =
-          typeof err === "string"
-            ? err
-            : err?.message || "Failed to archive configuration.";
-        setErrorMsg(errorMessage);
+        setErrorMsg(
+          getErrorMessage(err, "Failed to archive configuration.")
+        );
         setArchiveTarget(null);
       });
   };
@@ -139,7 +133,8 @@ export default function Configurations() {
     handleForkClick,
     handleSetDefault,
     setArchiveTarget,
-    isAdmin
+    isAdmin,
+    t
   );
 
   return (
@@ -152,7 +147,7 @@ export default function Configurations() {
           searchColumnKey="displayName"
           searchPlaceholder={t(
             "configurations.searchPlaceholder",
-            "Search configurations..."
+            "Search configurations"
           )}
           onAddClick={isAdmin ? handleAdd : undefined}
         />
@@ -203,31 +198,25 @@ export default function Configurations() {
         </RATypography>
       </RADialog>
 
-      {/* Alerts */}
-      <RABox
-        sx={{
-          position: "fixed",
-          bottom: theme.spacing(2),
-          right: theme.spacing(2),
-          zIndex: theme.zIndex.snackbar,
-          width: 350,
-        }}
-      >
-        {errorMsg && (
-          <RAAlert color="error" dismissible onClose={() => setErrorMsg(null)}>
-            <RATypography variant="body2" color="white">
-              {errorMsg}
-            </RATypography>
-          </RAAlert>
-        )}
-        {status === "loading" && (
-          <RAAlert color="info">
-            <RATypography variant="body2" color="white">
-              {t("configurations.alerts.loading", "Loading configurations...")}
-            </RATypography>
-          </RAAlert>
-        )}
-      </RABox>
+      <RAFloatingAlertStack
+        alerts={[
+          {
+            id: "errorMsg",
+            color: "error",
+            message: errorMsg,
+            onClose: () => setErrorMsg(null),
+          },
+          {
+            id: "loading",
+            color: "info",
+            dismissible: false,
+            message:
+              status === "loading"
+                ? t("configurations.alerts.loading", "Loading configurations...")
+                : "",
+          },
+        ]}
+      />
     </RABox>
   );
 }

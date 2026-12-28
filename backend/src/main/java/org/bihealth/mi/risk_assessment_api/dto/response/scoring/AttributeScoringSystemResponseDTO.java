@@ -41,6 +41,10 @@ public class AttributeScoringSystemResponseDTO {
     private LocalDateTime creationDate;
     private LocalDateTime lastModifiedDate;
 
+    // Date on which this version was created and the user who created it.
+    private LocalDateTime modificationDate;
+    private String modifiedBy;
+
     public AttributeScoringSystemResponseDTO(
             AttributeScoringSystem system,
             AttributeScoringSystemVersion version,
@@ -63,6 +67,8 @@ public class AttributeScoringSystemResponseDTO {
         this.creatorUsername = system.getCreatorUsername();
         this.creationDate = system.getCreationDate();
         this.lastModifiedDate = system.getLastModifiedDate();
+        this.modificationDate = version.getCreationDate();
+        this.modifiedBy = version.getCreatorUsername();
     }
 
     public AttributeScoringSystemResponseDTO(AttributeScoringSystemVersion version) {
@@ -84,6 +90,8 @@ public class AttributeScoringSystemResponseDTO {
         this.creatorUsername = system.getCreatorUsername();
         this.creationDate = system.getCreationDate();
         this.lastModifiedDate = system.getLastModifiedDate();
+        this.modificationDate = version.getCreationDate();
+        this.modifiedBy = version.getCreatorUsername();
     }
 
     private Map<String, List<AttributeScoringOptionResponseDTO>> groupOptions(List<AttributeScoringOption> options) {

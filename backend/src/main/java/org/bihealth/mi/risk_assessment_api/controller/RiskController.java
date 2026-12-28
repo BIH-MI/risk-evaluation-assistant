@@ -1,8 +1,11 @@
 package org.bihealth.mi.risk_assessment_api.controller;
 
+import org.bihealth.mi.risk_assessment_api.dto.request.configuration.RiskConfigurationUpdateRequest;
 import org.bihealth.mi.risk_assessment_api.dto.request.risk.RiskRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.report.GenericRiskResponseDTO;
+import org.bihealth.mi.risk_assessment_api.dto.response.report.RiskOutcomesResponseDTO;
 import org.bihealth.mi.risk_assessment_api.security.SecurityUtils;
+import org.bihealth.mi.risk_assessment_api.service.RiskOutcomeService;
 import org.bihealth.mi.risk_assessment_api.service.RiskService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -22,14 +25,16 @@ import org.springframework.web.bind.annotation.*;
 public class RiskController {
 
     private final RiskService riskService;
+    private final RiskOutcomeService riskOutcomeService;
 
     /**
-     * Creates the controller with the service that performs the risk
-     * calculation and report mapping.
+     * Creates the controller with the services that calculate activity results and
+     * preview configuration outcomes.
      */
     @Autowired
-    public RiskController(RiskService riskService) {
+    public RiskController(RiskService riskService, RiskOutcomeService riskOutcomeService) {
         this.riskService = riskService;
+        this.riskOutcomeService = riskOutcomeService;
     }
 
     /**
@@ -53,5 +58,19 @@ public class RiskController {
 
         GenericRiskResponseDTO resp = riskService.calculateRisk(dto, username, isAdmin);
         return ResponseEntity.ok(resp);
+    }
+
+    /**
+     * Previews all recommendations that a configuration draft can produce for
+     * non-public releases.
+     *
+     * <p>The request has the same shape as a configuration update, so the editor can
+     * preview unsaved changes. Nothing is persisted.</p>
+     */
+    @PostMapping("/outcomes")
+    public ResponseEntity<RiskOutcomesResponseDTO> previewOutcomes(
+            @RequestBody RiskConfigurationUpdateRequest request
+    ) {
+        return ResponseEntity.ok(riskOutcomeService.previewOutcomes(request));
     }
 }

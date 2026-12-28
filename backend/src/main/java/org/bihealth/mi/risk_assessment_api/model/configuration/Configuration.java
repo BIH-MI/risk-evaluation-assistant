@@ -29,7 +29,8 @@ import java.util.Set;
 @Table(name = "risk_configurations")
 public class Configuration extends AuditableEntity {
 
-    // Only active configurations are normally selectable for new assessments.
+    // False after archiving. Archived configurations cannot be selected for new
+    // assessments.
     @Column(name = "is_active", nullable = false)
     private boolean isActive = false;
 
@@ -41,11 +42,16 @@ public class Configuration extends AuditableEntity {
     @Column(name = "default_language", length = 10, nullable = false)
     private String defaultLanguage = "en";
 
+    // Number of the version that new assessments use. Saving a draft does not raise it,
+    // so existing assessments become outdated only when the draft is published.
     @Column(name = "current_version")
     private Integer currentVersion = 1;
 
-    // Usernames that can access this configuration in addition to the creator.
-    @ElementCollection(fetch = FetchType.EAGER)
+    // No longer used: configurations are visible to all users and only administrators
+    // change them. The mapping remains because existing databases contain such rows,
+    // which have to be deleted together with their configuration.
+    @JsonIgnore
+    @ElementCollection
     @CollectionTable(name = "configuration_shared_users",
             joinColumns = @JoinColumn(name = "configuration_id"))
     @Column(name = "username")
@@ -60,8 +66,8 @@ public class Configuration extends AuditableEntity {
     @OrderBy("versionNumber DESC")
     private List<ConfigurationVersion> versions = new ArrayList<>();
 
-    // Transient input/output buffers keep the legacy JSON shape compatible with
-    // the frontend and bundled seed files. Persisted content lives in versions.
+    // Transient buffers for the JSON shape of the bundled seed files. Saved content
+    // lives in versions.
     @Transient
     @JsonIgnore
     private List<RiskCategory> riskCategories = new ArrayList<>();
@@ -82,15 +88,26 @@ public class Configuration extends AuditableEntity {
     @JsonIgnore
     private Integer minimumEquivalenceClassSize = ConfigurationVersion.DEFAULT_MINIMUM_EQUIVALENCE_CLASS_SIZE;
 
+    @Transient
+    @JsonIgnore
+    private ConfigurationProvenance provenance;
+
+    /**
+     * Returns the latest published version. It is empty for a draft that was never
+     * published.
+     */
     public Optional<ConfigurationVersion> getCurrentVersionEntity() {
         return versions.stream()
+                .filter(version -> !version.isDraft())
                 .max(Comparator.comparing(ConfigurationVersion::getVersionNumber));
     }
 
     public void addVersion(ConfigurationVersion version) {
         version.setConfiguration(this);
         versions.add(version);
-        currentVersion = Math.max(getCurrentVersion(), version.getVersionNumber());
+        if (!version.isDraft()) {
+            currentVersion = Math.max(getCurrentVersion(), version.getVersionNumber());
+        }
     }
 
     @JsonProperty("version")
@@ -163,5 +180,16 @@ public class Configuration extends AuditableEntity {
     @JsonProperty("minimumEquivalenceClassSize")
     public void setMinimumEquivalenceClassSize(Integer minimumEquivalenceClassSize) {
         this.minimumEquivalenceClassSize = minimumEquivalenceClassSize;
+    }
+
+    @JsonProperty("provenance")
+    public ConfigurationProvenance getProvenance() {
+        ConfigurationVersion version = getCurrentVersionEntity().orElse(null);
+        return version == null ? provenance : version.getProvenance();
+    }
+
+    @JsonProperty("provenance")
+    public void setProvenance(ConfigurationProvenance provenance) {
+        this.provenance = provenance;
     }
 }

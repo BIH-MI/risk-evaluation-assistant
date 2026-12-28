@@ -1,6 +1,7 @@
 {
   "common": {
     "all": "All",
+    "cancel": "Cancel",
     "close": "Close",
     "sessionEnded": {
       "title": "Please sign in again",
@@ -67,6 +68,9 @@
       "nameLabel": "New name",
       "defaultName": "{{name}} (copy)",
       "confirm": "Save as new"
+    },
+    "unavailableRecord": {
+      "label": "Not available"
     }
   },
   "navigation": {
@@ -389,7 +393,7 @@
     "releaseModelNotRecorded": "Release model not recorded"
   },
   "configurations": {
-    "searchPlaceholder": "configurations...",
+    "searchPlaceholder": "Search configurations",
     "addConfiguration": "Add Configuration",
     "table": {
       "name": "Configuration Name",
@@ -405,7 +409,8 @@
       "editTooltip": "Edit Configuration",
       "forkTooltip": "Fork Configuration",
       "deleteTooltip": "Delete Configuration",
-      "cannotDeleteActive": "Cannot delete an active configuration"
+      "cannotDeleteActive": "Cannot delete an active configuration",
+      "editDraft": "Edit draft"
     },
     "alerts": {
       "loading": "Loading configurations...",
@@ -419,21 +424,24 @@
       "saving": "Saving...",
       "configDetails": "Configuration Details",
       "configName": "Configuration Name",
-      "defaultLanguage": "Default Language",
       "sourceDoc": "Source Document",
       "riskFormula": "Risk Formula (SpEL)",
       "description": "Description",
       "riskCategories": "Risk Categories",
       "noCategories": "No Categories defined for this configuration.",
       "addCategory": "+ Add Category",
-      "successSave": "Configuration saved successfully!",
-      "successFork": "Configuration \"{{name}}\" created!",
-      "errorFork": "Fork failed",
+      "successSave": "Draft saved successfully.",
       "createBlankTooltip": "Create Blank Configuration",
-      "successCreate": "Blank configuration created successfully.",
       "errorCreate": "Failed to create configuration.",
       "successDelete": "Configuration deleted successfully.",
-      "errorDelete": "Failed to delete configuration. It is likely already in use by existing assessments."
+      "errorDelete": "Failed to delete configuration. It is likely already in use by existing assessments.",
+      "createTitle": "Add New Configuration",
+      "editTitle": "Edit Configuration",
+      "viewTitle": "View Configuration",
+      "language": "Language",
+      "saveDraft": "Save draft",
+      "publish": "Publish",
+      "successPublish": "Configuration published successfully."
     },
     "categories": {
       "addNewCategory": "+ Add New Category",
@@ -443,6 +451,7 @@
     },
     "questions": {
       "questionText": "Question Text",
+      "explanation": "Clarification (optional)",
       "riskWeight": "Risk Weight",
       "optionText": "Option Text",
       "riskLevel": "Risk Level",
@@ -454,8 +463,8 @@
       "manageTranslations": "Manage Translations ({{count}})",
       "hideTranslations": "Hide Translations",
       "langCode": "Lang Code",
-      "translatedText": "Translated Text",
-      "addLanguage": "+ Add Language"
+      "highRiskTrigger": "High-risk trigger",
+      "maximumContribution": "Maximum contribution: {{share}}"
     },
     "riskBands": {
       "labelName": "Label",
@@ -467,7 +476,9 @@
       "placeholder": "e.g. HIGH",
       "invalidRange": "Invalid range in \"{{label}}\": Min Range ({{min}}) cannot be greater than Max Range ({{max}}).",
       "overlapDetected": "Overlap detected between \"{{label1}}\" (ends at {{max}}) and \"{{label2}}\" (starts at {{min}}). Ranges must not overlap.",
-      "description": "Please define the risk scale. Ensure that the range values cover the entire scale from 0 to 100%."
+      "description": "Please define the risk scale. Ensure that the range values cover the entire scale from 0 to 100%.",
+      "duplicateLabel": "Label name must be unique.",
+      "range": "Range (%)"
     },
     "riskMatrix": {
       "title": "Context Risk Matrix",
@@ -482,11 +493,11 @@
       "selectBand": "Select Band..."
     },
     "reidThresholds": {
-      "title": "Re-identification Thresholds",
+      "title": "Overall Risk Thresholds",
       "description": "These thresholds define the baseline target risk limit for your dataset and are based on the inherent sensitivity of your data.",
       "riskClassBand": "Risk Classification (Band)",
       "thresholdProb": "Threshold Probability (0.0 - 1.0)",
-      "noBands": "No risk re-identification thresholds defined in the Impact category."
+      "noBands": "No overall risk thresholds defined in the Impact category."
     },
     "dialogs": {
       "createBlankTitle": "Create Blank Configuration",
@@ -498,7 +509,6 @@
       "forkTitle": "Fork Configuration",
       "forkDesc": "Create a new standalone copy of <strong>{{name}}</strong>.",
       "forkNewName": "New Configuration Name",
-      "forking": "Forking...",
       "createFork": "Create Fork",
       "addCategory": "Add Category",
       "editCategory": "Edit Category",
@@ -519,6 +529,42 @@
       "noKeepIt": "No, keep it",
       "delete": "Delete",
       "cancel": "Cancel"
+    },
+    "minimumClassSize": {
+      "label": "Minimum equivalence class size",
+      "invalid": "Enter a whole number of at least {{minimum}}."
+    },
+    "outcomes": {
+      "title": "Possible assessment outcomes",
+      "impact": "Impact classification",
+      "axes": "Mitigating controls / Motives and capacity",
+      "views": {
+        "attackProbability": {
+          "label": "Attack probabilities",
+          "info": "Estimated probability of a deliberate insider attack from the context risk matrix."
+        },
+        "anonymizationThreshold": {
+          "label": "Anonymization thresholds",
+          "info": "Overall risk threshold divided by the attack probability, limited to 100%."
+        },
+        "equivalentK": {
+          "label": "Equivalent k values",
+          "info": "Smallest k if the threshold limited the maximum individual risk. For non-public releases, this is only a mathematical illustration."
+        }
+      },
+      "cellDetails": "Controls {{controls}}, likelihood {{likelihood}}: min(100%, {{threshold}} / {{attackProbability}}) = {{result}}. Equivalent k: {{k}}.",
+      "lessStrict": "Less strict",
+      "stricter": "Stricter",
+      "equivalentKNote": "Equivalent k values are a mathematical illustration that assumes a limit on the maximum individual risk. For non-public releases, REA instead recommends a limit on the average risk and an independent minimum equivalence class size.",
+      "incomplete_one": "{{count}} combination cannot be calculated because its attack probability or overall risk threshold is missing or invalid.",
+      "incomplete_other": "{{count}} combinations cannot be calculated because their attack probability or overall risk threshold is missing or invalid.",
+      "noBands": "Define risk bands for impact, controls, and likelihood to preview the outcomes.",
+      "error": "The outcomes could not be calculated."
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published",
+      "ARCHIVED": "Archived"
     }
   },
   "report": {
@@ -590,6 +636,63 @@
       "sensitivity": "Sensitivity",
       "quasiIdentifier": "Quasi Identifier",
       "sensitiveAttribute": "Sensitive Attribute"
+    },
+    "incomplete": {
+      "reasons": {
+        "RELEASE_MODEL_MISSING": "The release model has not been recorded. Edit the activity and select a release model.",
+        "CONFIGURATION_MISMATCH": "The dataset and recipient assessments use different versions of the risk configuration.",
+        "RISK_BANDS_INVALID": "The class boundaries of the risk configuration overlap, have gaps, or are invalid.",
+        "RISK_THRESHOLD_DUPLICATED": "The risk configuration has several overall risk thresholds for this impact classification.",
+        "ATTACK_PROBABILITY_DUPLICATED": "The context risk matrix has several attack probabilities for this combination of classifications.",
+        "DATASET_ASSESSMENT_MISSING": "The dataset assessment is missing.",
+        "RECIPIENT_ASSESSMENT_MISSING": "The recipient assessment is missing. It is required for non-public releases.",
+        "REQUIRED_ANSWERS_MISSING": "Required questions are unanswered.",
+        "IMPACT_CLASSIFICATION_MISSING": "The impact classification could not be determined.",
+        "CONTEXT_CLASSIFICATION_MISSING": "The controls or likelihood classification could not be determined.",
+        "RISK_THRESHOLD_MISSING": "The risk configuration has no overall risk threshold for this impact classification.",
+        "RISK_THRESHOLD_INVALID": "The configured overall risk threshold must be greater than 0% and at most 100%.",
+        "MANUAL_THRESHOLD_INVALID": "The manual overall risk threshold must be greater than 0% and at most 100%.",
+        "ATTACK_PROBABILITY_MISSING": "The context risk matrix has no attack probability for this combination of classifications.",
+        "ATTACK_PROBABILITY_INVALID": "The configured attack probability must be greater than 0% and at most 100%."
+      }
+    }
+  },
+  "attributeScoringSystems": {
+    "scoreOptions": {
+      "displayLabel": "Display label",
+      "addOption": "Add Option",
+      "addOptionTooltip": "Add option",
+      "maxOptionsReached": "Maximum of {{max}} score options reached",
+      "deleteOption": "Delete option",
+      "deleteOptionTooltip": "Delete",
+      "decreaseValue": "Decrease score value",
+      "increaseValue": "Increase score value",
+      "scoreValue": "Score value",
+      "labels": {
+        "low": "Low",
+        "moderate": "Moderate",
+        "high": "High",
+        "veryHigh": "Very High",
+        "critical": "Critical"
+      },
+      "errors": {
+        "minOptionsRequired": "At least two score options are required.",
+        "maxOptions": "At most {{max}} score options are allowed.",
+        "labelRequired": "Label is required.",
+        "labelNotPredefined": "Select one of the predefined labels.",
+        "labelNotUnique": "Label must be unique in this dimension.",
+        "valueRequired": "Score value is required.",
+        "valueInvalid": "Value must be a valid number.",
+        "valueNegative": "Score value cannot be negative.",
+        "valueNotUnique": "Score value must be unique in this dimension."
+      }
+    },
+    "errors": {
+      "nameRequired": "Name is required.",
+      "nameNotUnique": "Name must be unique.",
+      "defaultSystemNotActive": "The default scoring system must be active.",
+      "thresholdInvalid": "Threshold must be a valid number.",
+      "thresholdOutOfRange": "Threshold must be within {{range}}."
     }
   },
   "account": {

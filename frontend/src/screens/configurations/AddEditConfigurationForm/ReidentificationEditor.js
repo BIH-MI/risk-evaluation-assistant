@@ -19,16 +19,9 @@ import {
   updateThreshold,
   addThreshold,
 } from "../../../store/configurations/configurationSlice";
+import { findThreshold, suggestThreshold } from "../../../utils/riskModel";
 
-// Predefined default threshold values based on standard risk classifications
-const DEFAULT_THRESHOLDS = {
-  LOW: 0.1,
-  MEDIUM: 0.075,
-  HIGH: 0.05,
-  MAX: 0.05,
-};
-
-export default function ReidentificationEditor({ isReadOnly }) {
+function ReidentificationEditor({ isReadOnly }) {
   const dispatch = useDispatch();
   const { t } = useTranslation();
 
@@ -49,7 +42,7 @@ export default function ReidentificationEditor({ isReadOnly }) {
 
   const handleUpdate = (index, bandLabel, val) => {
     let numericVal = parseFloat(String(val).replace(",", "."));
-    const defaultSuggestedValue = DEFAULT_THRESHOLDS[bandLabel?.toUpperCase()] ?? 0.05;
+    const defaultSuggestedValue = suggestThreshold(bandLabel);
 
     if (isNaN(numericVal)) numericVal = defaultSuggestedValue;
     if (numericVal < 0) numericVal = 0;
@@ -57,8 +50,8 @@ export default function ReidentificationEditor({ isReadOnly }) {
 
     // Load current active values into an array
     let currentValues = impactBands.map((b) => {
-      const t = thresholds.find((th) => th.riskClassification === b.label);
-      return t ? t.thresholdValue : (DEFAULT_THRESHOLDS[b.label?.toUpperCase()] ?? 0.05);
+      const t = findThreshold(thresholds, b.label);
+      return t ? t.thresholdValue : suggestThreshold(b.label);
     });
 
     currentValues[index] = numericVal;
@@ -78,7 +71,7 @@ export default function ReidentificationEditor({ isReadOnly }) {
 
     // Dispatch the cascaded results
     impactBands.forEach((band, i) => {
-      const target = thresholds.find((t) => t.riskClassification === band.label);
+      const target = findThreshold(thresholds, band.label);
       const newVal = currentValues[i];
 
       if (target) {
@@ -105,7 +98,11 @@ export default function ReidentificationEditor({ isReadOnly }) {
 
       <TableContainer
         component={Paper}
-        sx={{ boxShadow: "none", border: "1px solid #e0e0e0" }}
+        sx={{
+          boxShadow: "none",
+          border: 1,
+          borderColor: ({ palette }) => palette.light?.main || palette.divider,
+        }}
       >
         <Table size="small">
           <TableHead sx={{ display: "table-header-group" }}>
@@ -126,15 +123,11 @@ export default function ReidentificationEditor({ isReadOnly }) {
           </TableHead>
           <TableBody>
             {impactBands.map((band, index) => {
-              const matchedThreshold = thresholds.find(
-                (t) => t.riskClassification === band.label
-              );
-
-              const defaultSuggestedValue =
-                DEFAULT_THRESHOLDS[band.label?.toUpperCase()] ?? 0.05;
-              const thresholdValue = matchedThreshold
-                ? matchedThreshold.thresholdValue
-                : defaultSuggestedValue;
+              const matchedThreshold = findThreshold(thresholds, band.label);
+              const thresholdValue =
+                matchedThreshold || isReadOnly
+                  ? matchedThreshold?.thresholdValue
+                  : suggestThreshold(band.label);
 
               const rowKey = band.id || band._tempId || index;
 
@@ -190,3 +183,5 @@ export default function ReidentificationEditor({ isReadOnly }) {
     </RABox>
   );
 }
+
+export default React.memo(ReidentificationEditor);

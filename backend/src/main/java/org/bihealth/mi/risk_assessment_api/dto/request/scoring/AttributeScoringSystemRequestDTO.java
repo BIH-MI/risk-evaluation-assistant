@@ -14,6 +14,9 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AttributeScoringSystemRequestDTO {
+    // Version number of the system that the client loaded; required for updates.
+    private Integer version;
+
     private String name;
     private String description;
     private Boolean active;

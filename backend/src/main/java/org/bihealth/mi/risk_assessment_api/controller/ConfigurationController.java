@@ -2,7 +2,6 @@ package org.bihealth.mi.risk_assessment_api.controller;
 
 import org.bihealth.mi.risk_assessment_api.dto.request.configuration.RiskConfigurationUpdateRequest;
 import org.bihealth.mi.risk_assessment_api.dto.response.configuration.ConfigurationResponseDTO;
-import org.bihealth.mi.risk_assessment_api.model.configuration.Configuration;
 import org.bihealth.mi.risk_assessment_api.security.SecurityUtils;
 import org.bihealth.mi.risk_assessment_api.service.ConfigurationService;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -18,8 +17,9 @@ import java.util.Map;
  * REST controller for risk framework configurations.
  *
  * <p>Configurations define the questionnaire, categories, risk bands, matrices,
- * and thresholds used by the calculation engine. The controller delegates
- * ownership, sharing, and admin checks to {@link ConfigurationService}.</p>
+ * and thresholds used by the calculation engine. All users can read published
+ * configurations. The service only lets administrators read drafts and change or
+ * publish configurations.</p>
  */
 @RestController
 @RequestMapping("/api/configurations")
@@ -59,26 +59,34 @@ public class ConfigurationController {
     }
 
     /**
-     * Creates a new configuration owned by the authenticated user.
-     *
-     * <p>The request body is a full configuration aggregate rather than a small
-     * DTO because configuration editing works on the framework structure itself.</p>
+     * Returns the content that an administrator edits. This is the published version as
+     * long as there is no draft.
+     */
+    @GetMapping("/{id}/draft")
+    public ResponseEntity<ConfigurationResponseDTO> getDraft(@PathVariable Long id, JwtAuthenticationToken token) {
+        return ResponseEntity.ok(configService.getDraft(id, SecurityUtils.isAdminRole(token)));
+    }
+
+    /**
+     * Creates a new configuration as a draft.
      */
     @PostMapping
     public ResponseEntity<ConfigurationResponseDTO> createConfiguration(
-            @RequestBody Configuration config,
+            @RequestBody RiskConfigurationUpdateRequest request,
             JwtAuthenticationToken token
     ) {
         String username = SecurityUtils.getUsername(token);
-        ConfigurationResponseDTO created = configService.createConfiguration(config, username);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+
+        ConfigurationResponseDTO created = configService.createConfiguration(request, username, isAdmin);
         return new ResponseEntity<>(created, HttpStatus.CREATED);
     }
 
     /**
-     * Copies an existing configuration into a new user-owned configuration.
+     * Copies an existing configuration into a new draft.
      *
-     * <p>Forking lets users customize a bundled or shared framework without
-     * modifying the original version used by other assessments.</p>
+     * <p>Forking allows customizing a bundled framework without modifying the
+     * original version used by other assessments.</p>
      */
     @PostMapping("/{id}/fork")
     public ResponseEntity<ConfigurationResponseDTO> forkConfiguration(
@@ -94,13 +102,13 @@ public class ConfigurationController {
     }
 
     /**
-     * Applies an edit request to an existing configuration.
+     * Saves the edited content as a draft. A published version stays in use.
      *
-     * <p>The service validates whether the caller can modify the target
-     * configuration and whether the updated framework remains consistent.</p>
+     * <p>The service validates whether the caller has seen the latest version and
+     * whether the edited framework is consistent.</p>
      */
-    @PutMapping("/{id}")
-    public ResponseEntity<ConfigurationResponseDTO> updateConfiguration(
+    @PutMapping("/{id}/draft")
+    public ResponseEntity<ConfigurationResponseDTO> saveDraft(
             @PathVariable Long id,
             @RequestBody RiskConfigurationUpdateRequest request,
             JwtAuthenticationToken token
@@ -108,7 +116,23 @@ public class ConfigurationController {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
 
-        return ResponseEntity.ok(configService.updateConfiguration(id, request, username, isAdmin));
+        return ResponseEntity.ok(configService.saveDraft(id, request, username, isAdmin));
+    }
+
+    /**
+     * Publishes the edited content of a draft. The request contains the complete
+     * content, so that exactly what the administrator sees is published in one step.
+     */
+    @PostMapping("/{id}/publish")
+    public ResponseEntity<ConfigurationResponseDTO> publishDraft(
+            @PathVariable Long id,
+            @RequestBody RiskConfigurationUpdateRequest request,
+            JwtAuthenticationToken token
+    ) {
+        String username = SecurityUtils.getUsername(token);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+
+        return ResponseEntity.ok(configService.publishDraft(id, request, username, isAdmin));
     }
 
     @PostMapping("/{id}/archive")
@@ -130,15 +154,11 @@ public class ConfigurationController {
     }
 
     /**
-     * Deletes a configuration if it is editable by the caller and not protected
-     * by service-level rules.
+     * Deletes a configuration that has not been used by any assessment.
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteConfiguration(@PathVariable Long id, JwtAuthenticationToken token) {
-        String username = SecurityUtils.getUsername(token);
-        boolean isAdmin = SecurityUtils.isAdminRole(token);
-
-        configService.deleteConfiguration(id, username, isAdmin);
+        configService.deleteConfiguration(id, SecurityUtils.isAdminRole(token));
         return ResponseEntity.noContent().build();
     }
 
@@ -160,6 +180,7 @@ public class ConfigurationController {
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> handleDataIntegrityViolationException(DataIntegrityViolationException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "A configuration with this name already exists."));
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message",
+                "Another configuration with this name exists, or this configuration was changed at the same time."));
     }
 }

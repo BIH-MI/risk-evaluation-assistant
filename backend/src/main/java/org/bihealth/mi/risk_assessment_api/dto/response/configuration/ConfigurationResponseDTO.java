@@ -3,7 +3,9 @@ package org.bihealth.mi.risk_assessment_api.dto.response.configuration;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.bihealth.mi.risk_assessment_api.enums.ConfigurationStatus;
 import org.bihealth.mi.risk_assessment_api.model.configuration.Configuration;
+import org.bihealth.mi.risk_assessment_api.model.configuration.ConfigurationProvenance;
 import org.bihealth.mi.risk_assessment_api.model.configuration.ConfigurationVersion;
 import org.bihealth.mi.risk_assessment_api.model.configuration.ReidentificationThreshold;
 import org.bihealth.mi.risk_assessment_api.model.configuration.RiskBand;
@@ -14,19 +16,20 @@ import org.bihealth.mi.risk_assessment_api.model.questionnaire.QuestionOption;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
  * Frontend-facing configuration snapshot.
  *
  * <p>The shape intentionally mirrors the legacy Configuration JSON, while the
- * contents come from one immutable {@link ConfigurationVersion}. Nested values
+ * contents come from one {@link ConfigurationVersion}. Nested values
  * are copied into plain DTOs so assessment responses never serialize Hibernate
  * proxies from lazy entity relationships.</p>
+ *
+ * <p>Categories, matrix rows, and thresholds are also part of accepted snapshots (see
+ * ActivitySnapshotDTO). Their existing fields must therefore keep name and meaning.</p>
  */
 @Data
 @NoArgsConstructor
@@ -40,11 +43,16 @@ public class ConfigurationResponseDTO {
     private String defaultLanguage;
     private boolean active;
 
+    // Lifecycle state of the version that this response contains.
+    private ConfigurationStatus status;
+
+    // Version number of the unpublished draft; only set for administrators.
+    private Integer draftVersion;
+
     @JsonProperty("default")
     private boolean defaultConfiguration;
 
     private String creatorUsername;
-    private Set<String> sharedUsernames = new HashSet<>();
     private Integer assessmentCount;
     private LocalDateTime creationDate;
     private LocalDateTime lastModifiedDate;
@@ -53,6 +61,18 @@ public class ConfigurationResponseDTO {
     private List<QuestionDTO> questions;
     private List<RiskMatrixDTO> riskMatrices;
     private List<ReidentificationThresholdDTO> reidThresholds;
+
+    // Null if the version was stored without the safeguard for non-public releases.
+    private Integer minimumEquivalenceClassSize;
+
+    // Source of the parameters; null if it was never documented.
+    private ConfigurationProvenance provenance;
+
+    // Date on which this version was created, i.e. the parameters were last changed.
+    private LocalDateTime modificationDate;
+
+    // User who created this version.
+    private String modifiedBy;
 
     public ConfigurationResponseDTO(Configuration config, ConfigurationVersion version, long assessmentCount) {
         this.id = config.getId();
@@ -63,11 +83,9 @@ public class ConfigurationResponseDTO {
         this.description = version.getDescription();
         this.defaultLanguage = version.getDefaultLanguage();
         this.active = config.isActive();
+        this.status = version.getStatus();
         this.defaultConfiguration = config.isDefault();
         this.creatorUsername = config.getCreatorUsername();
-        this.sharedUsernames = config.getSharedUsernames() == null
-                ? new HashSet<>()
-                : new HashSet<>(config.getSharedUsernames());
         this.assessmentCount = (int) assessmentCount;
         this.creationDate = config.getCreationDate();
         this.lastModifiedDate = config.getLastModifiedDate();
@@ -75,6 +93,21 @@ public class ConfigurationResponseDTO {
         this.questions = toQuestions(version.getQuestions());
         this.riskMatrices = toRiskMatrices(version.getRiskMatrices());
         this.reidThresholds = toReidThresholds(version.getReidThresholds());
+        this.minimumEquivalenceClassSize = version.getMinimumEquivalenceClassSize();
+        this.provenance = version.getProvenance();
+        this.modificationDate = version.getCreationDate();
+        this.modifiedBy = version.getCreatorUsername();
+    }
+
+    /**
+     * Adds what only administrators may know: that there is an unpublished draft, and
+     * that it can be the last change of the configuration.
+     */
+    public void addDraftDetails(ConfigurationVersion draft) {
+        this.draftVersion = draft.getVersionNumber();
+        if (lastModifiedDate == null || draft.getCreationDate().isAfter(lastModifiedDate)) {
+            this.lastModifiedDate = draft.getCreationDate();
+        }
     }
 
     @JsonProperty("isDefault")
@@ -181,6 +214,8 @@ public class ConfigurationResponseDTO {
         private boolean required;
         @JsonProperty("isRequired")
         private boolean isRequired;
+        private String explanation;
+        private Map<String, String> explanationTranslations;
         private String dependsOnOptionCode;
         private double weight;
         private List<QuestionOptionDTO> options;
@@ -192,6 +227,8 @@ public class ConfigurationResponseDTO {
             this.textTranslations = question.getTextTranslations() == null
                     ? new HashMap<>()
                     : new HashMap<>(question.getTextTranslations());
+            this.explanation = question.getExplanation();
+            this.explanationTranslations = new HashMap<>(question.getExplanationTranslations());
             this.required = question.isRequired();
             this.isRequired = question.isRequired();
             this.dependsOnOptionCode = question.getDependsOnOptionCode();

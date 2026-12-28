@@ -19,30 +19,14 @@ import {
   addRiskMatrixRow,
   updateRiskMatrixRow,
 } from "../../../store/configurations/configurationSlice";
-
-// Predefined default probabilities
-const DEFAULT_MATRIX_VALUES = {
-  HIGH_LOW: 0.05,
-  HIGH_MEDIUM: 0.1,
-  HIGH_HIGH: 0.2,
-  HIGH_MAX: 0.4,
-  MEDIUM_LOW: 0.2,
-  MEDIUM_MEDIUM: 0.3,
-  MEDIUM_HIGH: 0.4,
-  MEDIUM_MAX: 0.6,
-  LOW_LOW: 0.4,
-  LOW_MEDIUM: 0.5,
-  LOW_HIGH: 0.6,
-  LOW_MAX: 0.8,
-  NONE_LOW: 0.6,
-  NONE_MEDIUM: 0.8,
-  NONE_HIGH: 0.9,
-  NONE_MAX: 1.0,
-};
+import {
+  findMatrixRow,
+  suggestAttackProbability,
+} from "../../../utils/riskModel";
 
 const EMPTY_ARRAY = [];
 
-export default function RiskMatrixEditor({ isReadOnly }) {
+function RiskMatrixEditor({ isReadOnly }) {
   const dispatch = useDispatch();
   const { t } = useTranslation();
 
@@ -73,29 +57,23 @@ export default function RiskMatrixEditor({ isReadOnly }) {
         const lLabel = lBand.label || "";
 
         // Check if this combination already exists in the Redux store
-        const existingRow = matrix.find(
-          (r) =>
-            r.conditions?.CONTROLS === cLabel &&
-            r.conditions?.LIKELIHOOD === lLabel
-        );
-
-        // Fallback to dictionary default, or 0.5 if totally unknown
-        const lookupKey = `${cLabel}_${lLabel}`.toUpperCase();
-        const defaultRisk =
-          DEFAULT_MATRIX_VALUES[lookupKey] !== undefined
-            ? DEFAULT_MATRIX_VALUES[lookupKey]
-            : 0.5;
+        const existingRow = findMatrixRow(matrix, cLabel, lLabel);
 
         list.push({
           cLabel,
           lLabel,
           uid: existingRow?.id || existingRow?._tempId || `${cLabel}-${lLabel}`,
-          contextRisk: existingRow ? existingRow.contextRisk : defaultRisk,
+          // Suggested values are saved with the next update, so the read-only
+          // view shows stored values only. Unknown combinations stay empty.
+          contextRisk:
+            existingRow || isReadOnly
+              ? existingRow?.contextRisk
+              : suggestAttackProbability(cLabel, lLabel),
         });
       });
     });
     return list;
-  }, [controlsBands, likelihoodBands, matrix]);
+  }, [controlsBands, likelihoodBands, matrix, isReadOnly]);
 
   // --- ROW SPAN CALCULATOR FOR CLEAN UI ---
   const rowSpans = useMemo(() => {
@@ -122,16 +100,14 @@ export default function RiskMatrixEditor({ isReadOnly }) {
   const handleUpdateContextRisk = (cLabel, lLabel, val) => {
     if (isReadOnly) return;
 
+    // Find if it exists in the active state
+    const targetRow = findMatrixRow(matrix, cLabel, lLabel);
+
+    // A cleared field becomes 1.0, the strictest probability.
     let numericVal = parseFloat(String(val).replace(",", "."));
     if (isNaN(numericVal)) numericVal = 1.0;
     if (numericVal < 0) numericVal = 0.0;
     if (numericVal > 1) numericVal = 1.0;
-
-    // Find if it exists in the active state
-    const targetRow = matrix.find(
-      (r) =>
-        r.conditions?.CONTROLS === cLabel && r.conditions?.LIKELIHOOD === lLabel
-    );
 
     if (targetRow) {
       dispatch(
@@ -162,11 +138,18 @@ export default function RiskMatrixEditor({ isReadOnly }) {
 
       <TableContainer
         component={Paper}
-        sx={{ boxShadow: "none", border: "1px solid #e0e0e0" }}
+        sx={{
+          boxShadow: "none",
+          border: 1,
+          borderColor: ({ palette }) => palette.light?.main || palette.divider,
+        }}
       >
         <Table size="small">
           <TableHead
-            sx={{ display: "table-header-group", backgroundColor: "#fafafa" }}
+            sx={{
+              display: "table-header-group",
+              backgroundColor: ({ palette }) => palette.background.default,
+            }}
           >
             <TableRow>
               <TableCell
@@ -174,7 +157,9 @@ export default function RiskMatrixEditor({ isReadOnly }) {
                 sx={{
                   fontWeight: "bold",
                   width: "33%",
-                  borderRight: "1px solid #e0e0e0",
+                  borderRight: 1,
+                  borderRightColor: ({ palette }) =>
+                    palette.light?.main || palette.divider,
                 }}
               >
                 {controlsCat?.name || "Mitigating Controls"}
@@ -208,9 +193,10 @@ export default function RiskMatrixEditor({ isReadOnly }) {
                       align="center"
                       rowSpan={span}
                       sx={{
-                        borderRight: "1px solid #e0e0e0",
+                        borderRight: 1,
+                        borderRightColor: ({ palette }) =>
+                          palette.light?.main || palette.divider,
                         verticalAlign: "middle",
-                        backgroundColor: "#ffffff",
                       }}
                     >
                       <RATypography
@@ -272,3 +258,5 @@ export default function RiskMatrixEditor({ isReadOnly }) {
     </RABox>
   );
 }
+
+export default React.memo(RiskMatrixEditor);

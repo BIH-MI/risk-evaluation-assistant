@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.bihealth.mi.risk_assessment_api.enums.ConfigurationStatus;
 import org.bihealth.mi.risk_assessment_api.model.AuditableEntity;
 import org.bihealth.mi.risk_assessment_api.model.questionnaire.Question;
 
@@ -12,12 +13,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Immutable content version of a risk-assessment configuration.
+ * Content version of a risk-assessment configuration.
  *
- * <p>The root {@link Configuration} carries identity, sharing, default status,
+ * <p>The root {@link Configuration} carries identity, active and default status,
  * and the current-version pointer. This entity owns the versioned framework
  * content used by assessments: categories, bands, questions/options, matrix
  * rules, re-identification thresholds, and the minimum equivalence class size.</p>
+ *
+ * <p>A published version is immutable, because assessments refer to its questions and
+ * options. Only a draft, which no assessment can use, is replaced when an
+ * administrator saves it again.</p>
  */
 @Getter
 @Setter
@@ -43,6 +48,13 @@ public class ConfigurationVersion extends AuditableEntity {
     @Column(name = "version_number", nullable = false)
     private int versionNumber = 1;
 
+    // True until an administrator publishes this version. A configuration has at most
+    // one draft, which carries the number after the published version. The database
+    // default marks versions that were stored before drafts existed as published,
+    // because assessments may already use them.
+    @Column(name = "is_draft", nullable = false, columnDefinition = "boolean default false")
+    private boolean draft;
+
     @Column(name = "default_language", length = 10, nullable = false)
     private String defaultLanguage = "en";
 
@@ -54,12 +66,16 @@ public class ConfigurationVersion extends AuditableEntity {
     @Column(name = "minimum_equivalence_class_size", columnDefinition = "integer default 3")
     private Integer minimumEquivalenceClassSize = DEFAULT_MINIMUM_EQUIVALENCE_CLASS_SIZE;
 
+    @Embedded
+    private ConfigurationProvenance provenance;
+
     @OneToMany(mappedBy = "configurationVersion", cascade = CascadeType.ALL, orphanRemoval = false)
     @JsonManagedReference
     private List<RiskCategory> riskCategories = new ArrayList<>();
 
     @OneToMany(mappedBy = "configurationVersion", cascade = CascadeType.ALL, orphanRemoval = false)
     @JsonManagedReference
+    @OrderBy("displayOrder ASC, id ASC")
     private List<Question> questions = new ArrayList<>();
 
     @OneToMany(mappedBy = "configurationVersion", cascade = CascadeType.ALL, orphanRemoval = false)
@@ -69,6 +85,17 @@ public class ConfigurationVersion extends AuditableEntity {
     @OneToMany(mappedBy = "configurationVersion", cascade = CascadeType.ALL, orphanRemoval = false)
     @JsonManagedReference
     private List<ReidentificationThreshold> reidThresholds = new ArrayList<>();
+
+    /**
+     * Returns the lifecycle state. Archiving ends the use of a configuration with all
+     * of its versions, so it also applies to a remaining draft.
+     */
+    public ConfigurationStatus getStatus() {
+        if (!configuration.isActive()) {
+            return ConfigurationStatus.ARCHIVED;
+        }
+        return draft ? ConfigurationStatus.DRAFT : ConfigurationStatus.PUBLISHED;
+    }
 
     public void addRiskCategory(RiskCategory category) {
         riskCategories.add(category);

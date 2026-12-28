@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.bihealth.mi.risk_assessment_api.dto.request.scoring.AttributeScoringOptionRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.scoring.AttributeScoringSystemRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.scoring.AttributeScoringSystemResponseDTO;
+import org.bihealth.mi.risk_assessment_api.exception.StaleVersionException;
 import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringDimension;
 import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringOption;
 import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringSystem;
@@ -12,6 +13,7 @@ import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringSystemV
 import org.bihealth.mi.risk_assessment_api.repository.assessment.dataset.DatasetAssessmentRepository;
 import org.bihealth.mi.risk_assessment_api.repository.scoring.AttributeScoringSystemRepository;
 import org.bihealth.mi.risk_assessment_api.repository.scoring.AttributeScoringSystemVersionRepository;
+import org.bihealth.mi.risk_assessment_api.security.AccessPolicy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -87,7 +89,7 @@ public class AttributeScoringSystemService {
             String username,
             boolean isAdmin
     ) {
-        requireAdmin(isAdmin);
+        AccessPolicy.requireAdmin(isAdmin);
         validateUniqueName(dto.getName(), null);
 
         AttributeScoringSystem system = new AttributeScoringSystem();
@@ -119,15 +121,20 @@ public class AttributeScoringSystemService {
             String username,
             boolean isAdmin
     ) {
-        requireAdmin(isAdmin);
+        AccessPolicy.requireAdmin(isAdmin);
 
         AttributeScoringSystem system = scoringSystemRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Attribute scoring system not found: " + id));
 
+        if (!Objects.equals(dto.getVersion(), system.getCurrentVersion())) {
+            throw new StaleVersionException();
+        }
         validateUniqueName(dto.getName(), id);
 
-        boolean nextActive = dto.getActive() == null || dto.getActive();
-        boolean nextDefault = Boolean.TRUE.equals(dto.getDefaultSystem());
+        // Without a value, the current state is kept. Another administrator may have
+        // archived the system or changed the default while the form was open.
+        boolean nextActive = dto.getActive() == null ? system.isActive() : dto.getActive();
+        boolean nextDefault = dto.getDefaultSystem() == null ? system.isDefaultSystem() : dto.getDefaultSystem();
 
         // Archive and default are mutually exclusive states.
         if (nextDefault && !nextActive) {
@@ -157,7 +164,7 @@ public class AttributeScoringSystemService {
             String username,
             boolean isAdmin
     ) {
-        requireAdmin(isAdmin);
+        AccessPolicy.requireAdmin(isAdmin);
 
         AttributeScoringSystem source = scoringSystemRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Attribute scoring system not found: " + id));
@@ -186,7 +193,7 @@ public class AttributeScoringSystemService {
     }
 
     public AttributeScoringSystemResponseDTO archiveSystem(Long id, boolean isAdmin) {
-        requireAdmin(isAdmin);
+        AccessPolicy.requireAdmin(isAdmin);
 
         AttributeScoringSystem system = scoringSystemRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Attribute scoring system not found: " + id));
@@ -199,7 +206,7 @@ public class AttributeScoringSystemService {
     }
 
     public AttributeScoringSystemResponseDTO setDefault(Long id, boolean isAdmin) {
-        requireAdmin(isAdmin);
+        AccessPolicy.requireAdmin(isAdmin);
 
         AttributeScoringSystem system = scoringSystemRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Attribute scoring system not found: " + id));
@@ -504,12 +511,6 @@ public class AttributeScoringSystemService {
         return left != null && right != null && Double.compare(left, right) == 0;
     }
 
-    private void requireAdmin(boolean isAdmin) {
-        if (!isAdmin) {
-            throw new SecurityException("Only administrators can modify scoring systems.");
-        }
-    }
-
     private String requiredName(String value) {
         if (value == null || value.trim().isEmpty()) {
             throw new IllegalArgumentException("Name is required.");
@@ -522,10 +523,5 @@ public class AttributeScoringSystemService {
             return null;
         }
         return value.trim();
-    }
-
-    @SuppressWarnings("unused")
-    private String normalize(String value) {
-        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 }

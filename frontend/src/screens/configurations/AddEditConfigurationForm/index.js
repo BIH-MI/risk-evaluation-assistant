@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import { useAuth } from "react-oidc-context";
-import { Trans, useTranslation } from "react-i18next";
+import React, { useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { useTranslation } from "react-i18next";
 import {
   CircularProgress,
   Stack,
@@ -16,39 +15,28 @@ import {
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 
-// Import Flag Icons
-import { GB, DE } from "country-flag-icons/react/3x2";
-
 import RABox from "../../../components/layout/RABox";
 import RATypography from "../../../components/display/RATypography";
 import RAButton from "../../../components/input/RAButton";
-import RAAlert from "../../../components/feedback/RAAlert";
-import RADialog from "../../../components/feedback/RADialog";
+import FormLoading from "../../../components/feedback/FormLoading";
+import RAFloatingAlertStack from "../../../components/feedback/RAFloatingAlertStack";
+import SaveAsNewDialog from "../../../components/feedback/SaveAsNewDialog";
+import UnsavedChangesGuard from "../../../components/feedback/UnsavedChangesGuard";
 import RAInput from "../../../components/input/RAInput";
-import {
-  fetchConfigurations,
-  updateConfiguration,
-  forkConfiguration,
-  createConfiguration,
-  fetchConfiguration,
-} from "../../../store/configurations/configurationThunks";
-import {
-  resetConfigurationState,
-  resetSaveSuccess,
-  setFullConfig,
-  updateConfigurationField,
-} from "../../../store/configurations/configurationSlice";
+import { updateConfigurationField } from "../../../store/configurations/configurationSlice";
 
 import RiskBandsEditor from "./RiskBandsEditor";
 import QuestionsEditor from "./QuestionsEditor";
 import RiskMatrixEditor from "./RiskMatrixEditor";
 import ReidentificationEditor from "./ReidentificationEditor";
-
-// Predefined supported languages with icons
-const SUPPORTED_LANGUAGES = [
-  { code: "en", label: "English", Icon: GB },
-  { code: "de", label: "Deutsch", Icon: DE },
-];
+import MinimumClassSizeField, {
+  isMinimumClassSizeValid,
+} from "./MinimumClassSizeField";
+import OutcomePreview from "./OutcomePreview";
+import { hasMissingText } from "./QuestionsEditor/questionTexts";
+import useQuestionViews from "./QuestionsEditor/useQuestionViews";
+import { SUPPORTED_LANGUAGES } from "./languages";
+import useConfigurationEditor from "./useConfigurationEditor";
 
 const WIZARD_STEPS = [
   { code: "IMPACT", label: "Impact", name: "Impact" },
@@ -59,256 +47,89 @@ const WIZARD_STEPS = [
 export default function AddEditConfigurationForm() {
   const { id: paramId } = useParams();
   const location = useLocation();
-  const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { user } = useAuth();
-  const token = user?.access_token;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   // 1. Safely extract the ID from EITHER the URL param or the location state
   const rawId = paramId || location.state?.configId;
   const configId = rawId ? Number(rawId) : null;
 
   // 2. Mode Detection
-  const isViewMode =
-    location.pathname.endsWith("/view") || location.state?.readOnly;
-  const isEditMode = !!configId && !isViewMode;
-
-  // Extract base states
-  const {
-    items: configs,
-    status: configListStatus,
-    configDetails,
-    loading,
-    saveSuccess,
-    error,
-  } = useSelector((state) => state.configurations);
-
-  // Initialize displayConfig immediately so it can be safely referenced in hooks below
-  const displayConfig = configDetails || {};
+  const isViewRoute = Boolean(
+    location.pathname.endsWith("/view") || location.state?.readOnly
+  );
 
   const [currentStep, setCurrentStep] = useState(0);
-
-  const [toast, setToast] = useState({
-    open: false,
-    msg: "",
-    severity: "success",
-    key: Date.now(),
+  // The preferred language of the user is the language of the application.
+  const [editingLanguage, setEditingLanguage] = useState(i18n.resolvedLanguage);
+  const {
+    configuration,
+    isLoaded,
+    loadError,
+    isSaving,
+    conflict,
+    clearConflict,
+    alert,
+    showError,
+    clearAlert,
+    hasUnsavedChanges,
+    saveDraft,
+    publish,
+    saveAsNew,
+  } = useConfigurationEditor(configId, isViewRoute);
+  const sourceLanguage = configuration?.defaultLanguage;
+  const { questionViews, setQuestionView, openQuestions } = useQuestionViews({
+    editingLanguage,
+    sourceLanguage,
   });
+  const [areMissingTextsMarked, setAreMissingTextsMarked] = useState(false);
 
-  // Dialog States
-  const [forkDialogOpen, setForkDialogOpen] = useState(false);
-  const [newConfigName, setNewConfigName] = useState("");
-  const [forkLoading, setForkLoading] = useState(false);
+  if (!isLoaded) return <FormLoading error={loadError} />;
 
-  // 1. Fetch configurations on mount
-  useEffect(() => {
-    if (token) {
-      dispatch(fetchConfigurations(token));
-    }
-    return () => dispatch(resetConfigurationState());
-  }, [dispatch, token]);
+  // Archived configurations are only kept for the assessments that use them.
+  const isViewMode = isViewRoute || configuration.status === "ARCHIVED";
+  const isReadOnly = isViewMode || isSaving;
 
-  // 2. Initialize Config Details (Blank for Create, Prefilled for Edit/View)
-  useEffect(() => {
-    if (isEditMode || isViewMode) {
-      if (token && configId) {
-        dispatch(fetchConfiguration({ id: configId, token }));
-        setCurrentStep(0);
-      }
-    } else {
-      // Empty layout for CREATE mode
+  const hasName = Boolean(configuration.name.trim());
+  const classSize = configuration.minimumEquivalenceClassSize;
+  const canPublish = hasName && isMinimumClassSizeValid(classSize);
+  // A draft can still lack the class size, but it cannot contain an invalid one.
+  const canSaveDraft =
+    canPublish || (hasName && ["", null].includes(classSize));
+
+  const handleLanguageChange = (language) => {
+    setEditingLanguage(language);
+    // Texts that were already entered must stay assigned to their language.
+    if (!configId && configuration.questions.length === 0) {
       dispatch(
-        setFullConfig({
-          name: "",
-          description: "",
-          defaultLanguage: "en",
-          sharedUsernames: [], // Always empty array now
-          categories: [
-            {
-              code: "IMPACT",
-              name: "Impact",
-              assessmentPhase: "DATASET_ASSESSMENT",
-              riskEffect: "INCREASES_RISK",
-              riskBands: [],
-            },
-            {
-              code: "CONTROLS",
-              name: "Controls",
-              assessmentPhase: "RECIPIENT_ASSESSMENT",
-              riskEffect: "DECREASES_RISK",
-              riskBands: [],
-            },
-            {
-              code: "LIKELIHOOD",
-              name: "Likelihood",
-              assessmentPhase: "RECIPIENT_ASSESSMENT",
-              riskEffect: "INCREASES_RISK",
-              riskBands: [],
-            },
-          ],
-          questions: [],
-          riskMatrix: [],
-          thresholds: [],
-        })
+        updateConfigurationField({ field: "defaultLanguage", value: language })
       );
-      setCurrentStep(0);
     }
-  }, [isEditMode, isViewMode, configId, token, dispatch]);
+  };
 
-  // 3. Handle Save Toasts
-  useEffect(() => {
-    if (saveSuccess) {
-      setToast({
-        open: true,
-        msg: t(
-          "configurations.editor.successSave",
-          "Configuration '{{name}}' saved successfully!",
-          { name: displayConfig.name || "Draft" }
-        ),
-        severity: "success",
-        key: Date.now(),
-      });
-      dispatch(resetSaveSuccess());
-      if (token) dispatch(fetchConfigurations(token));
-    }
-  }, [saveSuccess, dispatch, token, t, displayConfig.name]);
-
-  useEffect(() => {
-    if (error) {
-      const errorMessage =
-        typeof error === "string"
-          ? error
-          : error?.message || "An error occurred";
-
-      setToast({
-        open: true,
-        msg: errorMessage,
-        severity: "error",
-        key: Date.now(),
-      });
-    }
-  }, [error]);
-
-  // --- SAVE & SUBMIT LOGIC ---
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (isViewMode) return;
-    if (!configDetails?.name?.trim()) return;
-
-    if (isEditMode) {
-      dispatch(updateConfiguration({ id: configId, token }));
-    } else {
-      const newConfigData = {
-        ...configDetails,
-        isActive: true,
-        isDefault: false,
-        riskCategories: configDetails.categories || [],
-        questions: configDetails.questions || [],
-        riskMatrices: configDetails.riskMatrix || [],
-        reidThresholds: configDetails.thresholds || [],
-      };
-
-      dispatch(createConfiguration({ configData: newConfigData, token }))
-        .unwrap()
-        .then((newConfig) => {
-          setToast({
-            open: true,
-            msg: t(
-              "configurations.editor.successCreate",
-              "Configuration created!"
-            ),
-            severity: "success",
-            key: Date.now(),
-          });
-          navigate(`/configuration/${newConfig.id}/edit`);
-        })
-        .catch((err) => {
-          let errorMessage = t(
-            "configurations.editor.errorCreate",
-            "Error creating configuration"
-          );
-
-          if (
-            typeof err === "string" &&
-            err.trim().length > 0 &&
-            !err.startsWith("Failed to")
-          ) {
-            errorMessage = err;
-          } else if (err?.message && !err.message.startsWith("Failed to")) {
-            errorMessage = err.message;
-          }
-
-          setToast({
-            open: true,
-            msg: errorMessage,
-            severity: "error",
-            key: Date.now(),
-          });
-        });
-    }
+    if (!isReadOnly) saveDraft();
   };
 
-  const handleForkConfirm = () => {
-    if (!newConfigName.trim() || !configId) return;
-    setForkLoading(true);
+  const handlePublish = (e) => {
+    // The browser checks number fields by itself only for the submit button.
+    if (!e.currentTarget.form.reportValidity()) return;
 
-    dispatch(forkConfiguration({ id: configId, newConfigName, token }))
-      .unwrap()
-      .then((newConfig) => {
-        setForkLoading(false);
-        setForkDialogOpen(false);
-        setNewConfigName("");
-        dispatch(fetchConfigurations(token));
-        setToast({
-          open: true,
-          msg: t("configurations.editor.successFork", { name: newConfig.name }),
-          severity: "success",
-          key: Date.now(),
-        });
-        navigate(`/configuration/${newConfig.id}/edit`);
-      })
-      .catch((err) => {
-        setForkLoading(false);
-
-        let errorMessage = t(
-          "configurations.editor.errorFork",
-          "Error when duplicating the configuration"
-        );
-
-        // Use the specific backend error message if it's provided and not a generic string
-        if (
-          typeof err === "string" &&
-          err.trim().length > 0 &&
-          !err.startsWith("Failed to")
-        ) {
-          errorMessage = err;
-        } else if (err?.message && !err.message.startsWith("Failed to")) {
-          errorMessage = err.message;
-        }
-
-        setToast({
-          open: true,
-          msg: errorMessage,
-          severity: "error",
-          key: Date.now(),
-        });
-      });
-  };
-
-  // Full Page Pre-loader (Fixed Spinner)
-  if (configListStatus === "loading" && configs.length === 0) {
-    return (
-      <RABox p={5} display="flex" justifyContent="center">
-        <CircularProgress
-          size={60}
-          thickness={4}
-          color="primary"
-          disableShrink
-        />
-      </RABox>
+    // Missing texts prevent the publication, so their fields must not stay hidden.
+    const incompleteQuestions = configuration.questions.filter((question) =>
+      hasMissingText(question, sourceLanguage, sourceLanguage)
     );
-  }
+    const incompleteStep = WIZARD_STEPS.findIndex(({ code }) =>
+      incompleteQuestions.some(({ categoryCode }) => categoryCode === code)
+    );
+    setAreMissingTextsMarked(incompleteStep !== -1);
+    if (incompleteStep !== -1) {
+      openQuestions(incompleteQuestions);
+      setCurrentStep(incompleteStep);
+    }
+    publish();
+  };
 
   const activeWizardStep = WIZARD_STEPS[currentStep];
 
@@ -337,104 +158,109 @@ export default function AddEditConfigurationForm() {
       <RATypography variant="h4" fontWeight="bold" align="center">
         {isViewMode
           ? t("configurations.editor.viewTitle", "View Configuration")
-          : isEditMode
+          : configId
           ? t("configurations.editor.editTitle", "Edit Configuration")
           : t("configurations.editor.createTitle", "Add New Configuration")}
       </RATypography>
 
       {/* Configuration Core Details */}
-      {configDetails && (
-        <Grid container spacing={2}>
-          <Grid item xs={12} md={8}>
-            <RAInput
-              label={t("configurations.editor.configName", "Name")}
-              fullWidth
-              disabled={isViewMode}
-              value={displayConfig.name || ""}
-              onChange={(e) =>
-                dispatch(
-                  updateConfigurationField({
-                    field: "name",
-                    value: e.target.value,
-                  })
-                )
-              }
-            />
-          </Grid>
-          <Grid item xs={12} md={4}>
-            <RAInput
-              select
-              label={t("configurations.editor.defaultLanguage", "Language")}
-              fullWidth
-              disabled={isViewMode || isEditMode}
-              value={displayConfig.defaultLanguage || "en"}
-              onChange={(e) =>
-                dispatch(
-                  updateConfigurationField({
-                    field: "defaultLanguage",
-                    value: e.target.value,
-                  })
-                )
-              }
-              SelectProps={{
-                renderValue: (selected) => {
-                  const l = SUPPORTED_LANGUAGES.find(
-                    (lang) => lang.code === selected
-                  );
-                  return l ? (
-                    <Box display="flex" alignItems="center">
-                      <l.Icon
-                        style={{
-                          width: "20px",
-                          marginRight: "8px",
-                          borderRadius: "2px",
-                        }}
-                      />
-                      {l.label}
-                    </Box>
-                  ) : (
-                    selected
-                  );
-                },
-              }}
-            >
-              {SUPPORTED_LANGUAGES.map((lang) => (
-                <MenuItem key={lang.code} value={lang.code}>
+      <Grid container spacing={2}>
+        <Grid item xs={12} md={8}>
+          <RAInput
+            label={t("configurations.editor.configName", "Name")}
+            fullWidth
+            disabled={isReadOnly}
+            value={configuration.name || ""}
+            onChange={(e) =>
+              dispatch(
+                updateConfigurationField({
+                  field: "name",
+                  value: e.target.value,
+                })
+              )
+            }
+          />
+        </Grid>
+        <Grid item xs={12} md={4}>
+          <RAInput
+            select
+            label={t("configurations.editor.language")}
+            fullWidth
+            disabled={isReadOnly}
+            value={editingLanguage}
+            onChange={(e) => handleLanguageChange(e.target.value)}
+            SelectProps={{
+              renderValue: (selected) => {
+                const l = SUPPORTED_LANGUAGES.find(
+                  (lang) => lang.code === selected
+                );
+                return l ? (
                   <Box display="flex" alignItems="center">
-                    <lang.Icon
-                      title={lang.label}
+                    <l.Icon
                       style={{
                         width: "20px",
                         marginRight: "8px",
                         borderRadius: "2px",
                       }}
                     />
-                    {lang.label} ({lang.code})
+                    {l.label}
                   </Box>
-                </MenuItem>
-              ))}
-            </RAInput>
-          </Grid>
-          <Grid item xs={12}>
-            <RAInput
-              label={t("configurations.editor.description", "Description")}
-              fullWidth
-              multiline
-              minRows={2}
-              disabled={isViewMode}
-              value={displayConfig.description || ""}
-              onChange={(e) =>
-                dispatch(
-                  updateConfigurationField({
-                    field: "description",
-                    value: e.target.value,
-                  })
-                )
-              }
-            />
-          </Grid>
+                ) : (
+                  selected
+                );
+              },
+            }}
+          >
+            {SUPPORTED_LANGUAGES.map((lang) => (
+              <MenuItem key={lang.code} value={lang.code}>
+                <Box display="flex" alignItems="center">
+                  <lang.Icon
+                    title={lang.label}
+                    style={{
+                      width: "20px",
+                      marginRight: "8px",
+                      borderRadius: "2px",
+                    }}
+                  />
+                  {lang.label} ({lang.code})
+                </Box>
+              </MenuItem>
+            ))}
+          </RAInput>
         </Grid>
-      )}
+        <Grid item xs={12}>
+          <RAInput
+            label={t("configurations.editor.description", "Description")}
+            fullWidth
+            multiline
+            minRows={2}
+            disabled={isReadOnly}
+            value={configuration.description || ""}
+            onChange={(e) =>
+              dispatch(
+                updateConfigurationField({
+                  field: "description",
+                  value: e.target.value,
+                })
+              )
+            }
+          />
+        </Grid>
+        <Grid item xs={12}>
+          <MinimumClassSizeField
+            value={configuration.minimumEquivalenceClassSize}
+            isReadOnly={isReadOnly}
+            onChange={(value) =>
+              dispatch(
+                updateConfigurationField({
+                  field: "minimumEquivalenceClassSize",
+                  value,
+                })
+              )
+            }
+          />
+        </Grid>
+      </Grid>
 
       {/* Step Wizard Header */}
       <Stack
@@ -454,7 +280,6 @@ export default function AddEditConfigurationForm() {
               fontWeight: currentStep === idx ? "bold" : "normal",
             }}
           >
-            {/* Translated step labels */}
             {t(
               `configurations.categories.${step.code.toLowerCase()}`,
               step.label
@@ -467,13 +292,14 @@ export default function AddEditConfigurationForm() {
       <Card
         sx={{
           minHeight: 400,
-          border: "1px solid #e0e0e0",
+          border: 1,
+          borderColor: ({ palette }) => palette.light?.main || palette.divider,
           boxShadow: 1,
           borderRadius: 2,
           p: 2,
         }}
       >
-        {loading ? (
+        {isSaving ? (
           <RABox
             display="flex"
             justifyContent="center"
@@ -528,6 +354,7 @@ export default function AddEditConfigurationForm() {
               <RiskBandsEditor
                 categoryCode={activeWizardStep.code}
                 isReadOnly={isViewMode}
+                onError={showError}
               />
             </RABox>
 
@@ -549,7 +376,12 @@ export default function AddEditConfigurationForm() {
               </RATypography>
               <QuestionsEditor
                 categoryCode={activeWizardStep.code}
+                editingLanguage={editingLanguage}
+                questionViews={questionViews}
+                areMissingTextsMarked={areMissingTextsMarked}
                 isReadOnly={isViewMode}
+                onViewChange={setQuestionView}
+                onOpenQuestions={openQuestions}
               />
             </RABox>
 
@@ -557,7 +389,11 @@ export default function AddEditConfigurationForm() {
             {activeWizardStep.code === "IMPACT" && (
               <>
                 <Divider sx={{ my: 2 }} />
-                <RABox mt={2} p={2} bgcolor="#fafafa">
+                <RABox
+                  mt={2}
+                  p={2}
+                  sx={{ bgcolor: ({ palette }) => palette.background.default }}
+                >
                   <RATypography
                     variant="h6"
                     fontWeight="bold"
@@ -578,7 +414,11 @@ export default function AddEditConfigurationForm() {
             {activeWizardStep.code === "LIKELIHOOD" && (
               <>
                 <Divider sx={{ my: 2 }} />
-                <RABox mt={2} p={2} bgcolor="#fafafa">
+                <RABox
+                  mt={2}
+                  p={2}
+                  sx={{ bgcolor: ({ palette }) => palette.background.default }}
+                >
                   <RATypography
                     variant="h6"
                     fontWeight="bold"
@@ -598,73 +438,49 @@ export default function AddEditConfigurationForm() {
         )}
       </Card>
 
-      {/* Form Action Button */}
-      <RABox display="flex" justifyContent="center">
-        <RAButton
-          type="submit"
-          variant="contained"
-          color="primary"
-          sx={{ minWidth: 200 }}
-          disabled={isViewMode || loading || !displayConfig.name?.trim()}
-        >
-          {isEditMode || isViewMode
-            ? t("configurations.editor.updateButton", "Update Configuration")
-            : t("configurations.editor.createButton", "Create Configuration")}
-        </RAButton>
-      </RABox>
+      <OutcomePreview isReadOnly={isViewMode} />
 
-      {/* Dialogs */}
-      <RADialog
-        open={forkDialogOpen}
-        title={t("configurations.dialogs.forkTitle")}
-        onClose={() => setForkDialogOpen(false)}
-        onConfirm={handleForkConfirm}
-        confirmText={
-          forkLoading
-            ? t("configurations.dialogs.forking")
-            : t("configurations.dialogs.createFork")
-        }
-      >
-        <RABox mt={1}>
-          <RATypography variant="body2" mb={2}>
-            <Trans
-              i18nKey="configurations.dialogs.forkDesc"
-              values={{ name: displayConfig?.name || "" }}
-              components={{ strong: <strong /> }}
-              defaults="Create a new standalone copy of <strong>{{name}}</strong>."
-            />
-          </RATypography>
-          <RAInput
-            label={t("configurations.dialogs.forkNewName")}
-            fullWidth
-            value={newConfigName}
-            onChange={(e) => setNewConfigName(e.target.value)}
-          />
-        </RABox>
-      </RADialog>
-
-      {/* Alerts */}
-      {toast.open && (
-        <RABox
-          sx={{
-            position: "fixed",
-            bottom: 20,
-            right: 20,
-            zIndex: 2000,
-            width: 350,
-          }}
-        >
-          <RAAlert
-            color={toast.severity}
-            dismissible
-            onClose={() => setToast({ ...toast, open: false })}
+      {/* Form Action Buttons */}
+      {!isViewMode && (
+        <RABox display="flex" justifyContent="center" flexWrap="wrap" gap={2}>
+          <RAButton
+            type="submit"
+            variant="contained"
+            color="primary"
+            sx={{ minWidth: 200 }}
+            disabled={isSaving || !canSaveDraft}
           >
-            <RATypography variant="body2" color="white">
-              {toast.msg}
-            </RATypography>
-          </RAAlert>
+            {t("configurations.editor.saveDraft")}
+          </RAButton>
+          {configuration.status === "DRAFT" && (
+            <RAButton
+              variant="contained"
+              color="success"
+              sx={{ minWidth: 200, color: "white" }}
+              disabled={isSaving || !canPublish}
+              onClick={handlePublish}
+            >
+              {t("configurations.editor.publish")}
+            </RAButton>
+          )}
         </RABox>
       )}
+
+      {conflict && (
+        <SaveAsNewDialog
+          recordType="configuration"
+          conflict={conflict}
+          name={configuration.name}
+          isSaving={isSaving}
+          onSave={saveAsNew}
+          onClose={clearConflict}
+        />
+      )}
+      <UnsavedChangesGuard hasUnsavedChanges={hasUnsavedChanges} />
+
+      <RAFloatingAlertStack
+        alerts={[{ id: alert.color, ...alert, onClose: clearAlert }]}
+      />
     </RABox>
   );
 }

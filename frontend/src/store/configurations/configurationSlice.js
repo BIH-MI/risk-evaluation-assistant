@@ -4,7 +4,8 @@ import {
   createConfiguration,
   forkConfiguration,
   fetchConfiguration,
-  updateConfiguration,
+  saveConfigurationDraft,
+  publishConfiguration,
   archiveConfiguration,
   setDefaultConfiguration,
   deleteConfiguration,
@@ -13,28 +14,42 @@ import {
 const initialState = {
   items: [], // Array of full configuration objects
   status: "idle",
-  configDetails: null, // Used only when editing a specific config
-  loading: false,
-  error: null,
-  saveSuccess: false,
+  configDetails: null, // Content of the editor, including unsaved changes
+};
+
+const startRequest = (state) => {
+  state.status = "loading";
+};
+
+const failRequest = (state) => {
+  state.status = "failed";
+};
+
+/**
+ * Used for the requests of the editor. Their content is not added to the list, where a
+ * draft would replace the published version. The overview loads its list when it opens.
+ */
+const finishRequest = (state) => {
+  state.status = "succeeded";
+};
+
+/** Adds a configuration to the list or replaces its previous version. */
+const storeConfiguration = (state, action) => {
+  state.status = "succeeded";
+  const index = state.items.findIndex(({ id }) => id === action.payload.id);
+  if (index === -1) {
+    state.items.push(action.payload);
+  } else {
+    state.items[index] = action.payload;
+  }
 };
 
 const configurationSlice = createSlice({
   name: "configuration",
   initialState,
   reducers: {
-    resetConfigurationState: (state) => {
-      state.configDetails = null;
-      state.loading = false;
-      state.error = null;
-      state.saveSuccess = false;
-    },
-    resetSaveSuccess: (state) => {
-      state.saveSuccess = false;
-    },
-
     setFullConfig: (state, action) => {
-      // When the user opens the editor, we load the entire object
+      // Replaces the content of the editor; null after it was closed.
       state.configDetails = action.payload;
     },
 
@@ -48,7 +63,7 @@ const configurationSlice = createSlice({
           "riskFormula",
           "version",
           "defaultLanguage",
-          "sharedUsernames",
+          "minimumEquivalenceClassSize",
         ].includes(field)
       ) {
         if (state.configDetails) state.configDetails[field] = value;
@@ -175,215 +190,56 @@ const configurationSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchConfigurations.pending, (state) => {
-        state.status = "loading";
-        state.loading = true;
-        state.error = null;
-      })
+      .addCase(fetchConfigurations.pending, startRequest)
       .addCase(fetchConfigurations.fulfilled, (state, action) => {
         state.status = "succeeded";
-        state.loading = false;
         state.items = action.payload;
       })
-      .addCase(fetchConfigurations.rejected, (state, action) => {
-        state.status = "failed";
-        state.loading = false;
-        state.error =
-          typeof action.payload === "string"
-            ? action.payload
-            : action.error?.message || "An error occurred";
-      })
+      .addCase(fetchConfigurations.rejected, failRequest)
 
-      .addCase(createConfiguration.pending, (state) => {
-        state.status = "loading";
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(createConfiguration.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.loading = false;
-        if (action.payload?.id) {
-          const index = state.items.findIndex((c) => c.id === action.payload.id);
-          if (index !== -1) {
-            state.items[index] = action.payload;
-          } else {
-            state.items.push(action.payload);
-          }
-        }
-      })
-      .addCase(createConfiguration.rejected, (state) => {
-        state.status = "failed";
-        state.loading = false;
-      })
+      .addCase(createConfiguration.pending, startRequest)
+      .addCase(createConfiguration.fulfilled, finishRequest)
+      .addCase(createConfiguration.rejected, failRequest)
 
-      .addCase(forkConfiguration.pending, (state) => {
-        state.status = "loading";
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(forkConfiguration.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.loading = false;
-        if (action.payload?.id) {
-          const index = state.items.findIndex((c) => c.id === action.payload.id);
-          if (index !== -1) {
-            state.items[index] = action.payload;
-          } else {
-            state.items.push(action.payload);
-          }
-        }
-      })
-      .addCase(forkConfiguration.rejected, (state) => {
-        state.status = "failed";
-        state.loading = false;
-      })
+      .addCase(forkConfiguration.pending, startRequest)
+      .addCase(forkConfiguration.fulfilled, storeConfiguration)
+      .addCase(forkConfiguration.rejected, failRequest)
 
-      .addCase(fetchConfiguration.pending, (state) => {
-        state.status = "loading";
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchConfiguration.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.loading = false;
+      .addCase(fetchConfiguration.pending, startRequest)
+      .addCase(fetchConfiguration.fulfilled, finishRequest)
+      .addCase(fetchConfiguration.rejected, failRequest)
 
-        // Update the item in the list
-        const index = state.items.findIndex((c) => c.id === action.payload.id);
-        if (index !== -1) {
-          state.items[index] = action.payload;
-        } else {
-          state.items.push(action.payload);
-        }
+      .addCase(saveConfigurationDraft.pending, startRequest)
+      .addCase(saveConfigurationDraft.fulfilled, finishRequest)
+      .addCase(saveConfigurationDraft.rejected, failRequest)
 
-        state.configDetails = action.payload;
-      })
-      .addCase(fetchConfiguration.rejected, (state, action) => {
-        state.status = "failed";
-        state.loading = false;
-        state.error =
-          typeof action.payload === "string"
-            ? action.payload
-            : action.error?.message || "An error occurred";
-      })
+      .addCase(publishConfiguration.pending, startRequest)
+      .addCase(publishConfiguration.fulfilled, finishRequest)
+      .addCase(publishConfiguration.rejected, failRequest)
 
-      .addCase(updateConfiguration.pending, (state) => {
-        state.status = "loading";
-        state.loading = true;
-        state.saveSuccess = false;
-        state.error = null;
-      })
-      .addCase(updateConfiguration.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.loading = false;
-        state.saveSuccess = true;
-        if (action.payload?.id) {
-          const index = state.items.findIndex((c) => c.id === action.payload.id);
-          if (index !== -1) {
-            state.items[index] = action.payload;
-          } else {
-            state.items.push(action.payload);
-          }
-          state.configDetails = action.payload;
-        }
-      })
-      .addCase(updateConfiguration.rejected, (state, action) => {
-        state.status = "failed";
-        state.loading = false;
-        state.error =
-          typeof action.payload === "string"
-            ? action.payload
-            : action.error?.message || "An error occurred";
-      })
+      .addCase(archiveConfiguration.pending, startRequest)
+      .addCase(archiveConfiguration.fulfilled, storeConfiguration)
+      .addCase(archiveConfiguration.rejected, failRequest)
 
-      .addCase(archiveConfiguration.pending, (state) => {
-        state.status = "loading";
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(archiveConfiguration.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.loading = false;
-        if (action.payload?.id) {
-          const index = state.items.findIndex((c) => c.id === action.payload.id);
-          if (index !== -1) {
-            state.items[index] = action.payload;
-          } else {
-            state.items.push(action.payload);
-          }
-          if (state.configDetails?.id === action.payload.id) {
-            state.configDetails = action.payload;
-          }
-        }
-      })
-      .addCase(archiveConfiguration.rejected, (state, action) => {
-        state.status = "failed";
-        state.loading = false;
-        state.error =
-          typeof action.payload === "string"
-            ? action.payload
-            : action.error?.message || "An error occurred";
-      })
-
-      .addCase(setDefaultConfiguration.pending, (state) => {
-        state.status = "loading";
-        state.loading = true;
-        state.error = null;
-      })
+      .addCase(setDefaultConfiguration.pending, startRequest)
       .addCase(setDefaultConfiguration.fulfilled, (state, action) => {
-        state.status = "succeeded";
-        state.loading = false;
-        if (action.payload?.id) {
-          state.items = state.items.map((item) => ({
-            ...item,
-            isDefault: item.id === action.payload.id,
-          }));
-          const index = state.items.findIndex((c) => c.id === action.payload.id);
-          if (index !== -1) {
-            state.items[index] = action.payload;
-          } else {
-            state.items.push(action.payload);
-          }
-          if (state.configDetails?.id === action.payload.id) {
-            state.configDetails = action.payload;
-          }
-        }
+        state.items.forEach((item) => {
+          item.isDefault = false;
+        });
+        storeConfiguration(state, action);
       })
-      .addCase(setDefaultConfiguration.rejected, (state, action) => {
-        state.status = "failed";
-        state.loading = false;
-        state.error =
-          typeof action.payload === "string"
-            ? action.payload
-            : action.error?.message || "An error occurred";
-      })
+      .addCase(setDefaultConfiguration.rejected, failRequest)
 
-      .addCase(deleteConfiguration.pending, (state) => {
-        state.status = "loading";
-        state.loading = true;
-        state.error = null;
-      })
+      .addCase(deleteConfiguration.pending, startRequest)
       .addCase(deleteConfiguration.fulfilled, (state, action) => {
         state.status = "succeeded";
-        state.loading = false;
         state.items = state.items.filter((c) => c.id !== action.payload);
-        if (state.configDetails && state.configDetails.id === action.payload) {
-          state.configDetails = null;
-        }
       })
-      .addCase(deleteConfiguration.rejected, (state, action) => {
-        state.status = "failed";
-        state.loading = false;
-        state.error =
-          typeof action.payload === "string"
-            ? action.payload
-            : action.error?.message || "An error occurred";
-      });
+      .addCase(deleteConfiguration.rejected, failRequest);
   },
 });
 
 export const {
-  resetConfigurationState,
-  resetSaveSuccess,
   setFullConfig,
   updateConfigurationField,
   addCategory,

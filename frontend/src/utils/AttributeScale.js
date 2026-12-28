@@ -7,11 +7,12 @@ import extendedHighIcon from "../assets/images/icons/measurements/extended/high.
 import extendedVeryHighIcon from "../assets/images/icons/measurements/extended/veryHigh.png";
 import extendedCriticalIcon from "../assets/images/icons/measurements/extended/critical.png";
 
+/** Scores of an attribute in the order in which all tables show them. */
 export const ATTRIBUTE_SCALE_FIELDS = Object.freeze([
-  "sensitivity",
   "replicability",
   "availability",
   "distinguishability",
+  "sensitivity",
 ]);
 
 const DEFAULT_MEASUREMENT_ICONS_BY_LABEL = Object.freeze({
@@ -41,6 +42,12 @@ export function getMeasurementIconVariant(options = []) {
     : "default";
 }
 
+/**
+ * Returns the icon of a score label, or null for labels without one.
+ *
+ * Scales with up to three levels use icons with three bars, longer scales use icons with
+ * four. "Very High" and "Critical" only exist among the icons for longer scales.
+ */
 export function getMeasurementIcon({ dimensionOptions = [], label }) {
   const normalizedLabel = normalizeMeasurementLabel(label);
   const compactLabel = compactMeasurementLabel(label);
@@ -49,7 +56,12 @@ export function getMeasurementIcon({ dimensionOptions = [], label }) {
       ? EXTENDED_MEASUREMENT_ICONS_BY_LABEL
       : DEFAULT_MEASUREMENT_ICONS_BY_LABEL;
 
-  return icons[normalizedLabel] || icons[compactLabel] || null;
+  return (
+    icons[normalizedLabel] ||
+    icons[compactLabel] ||
+    EXTENDED_MEASUREMENT_ICONS_BY_LABEL[compactLabel] ||
+    null
+  );
 }
 
 export const ATTRIBUTE_SCALE_OPTIONS = Object.freeze([
@@ -176,13 +188,6 @@ export function normalizeAttributeScaleValue(
   return option ? option.value : getAttributeScaleDefault(field, scoringSystem);
 }
 
-export function getDefaultAttributeScaleMetrics(scoringSystem) {
-  return ATTRIBUTE_SCALE_FIELDS.reduce((metrics, field) => {
-    metrics[field] = getAttributeScaleDefault(field, scoringSystem);
-    return metrics;
-  }, {});
-}
-
 function getRangeValues(scoringSystem, rangeKey, fallbackMin, fallbackMax) {
   const range = scoringSystem?.attainableScoreRanges?.[rangeKey];
   return {
@@ -212,4 +217,11 @@ export function formatScoreValue(value) {
 
 export function formatScoreRange(range) {
   return `${formatScoreValue(range.min)}-${formatScoreValue(range.max)}`;
+}
+
+export function getDefaultAttributeScaleMetrics(scoringSystem) {
+  return ATTRIBUTE_SCALE_FIELDS.reduce((metrics, field) => {
+    metrics[field] = getAttributeScaleDefault(field, scoringSystem);
+    return metrics;
+  }, {});
 }

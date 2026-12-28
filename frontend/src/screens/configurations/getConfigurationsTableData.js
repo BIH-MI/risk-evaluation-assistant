@@ -3,6 +3,7 @@ import { Chip, Tooltip } from "@mui/material";
 
 import DateTimeDisplay from "components/display/Tables/DataTable/CustomDataTableComponents/DateTimeDisplay";
 import LabeledAvatar from "components/display/Tables/DataTable/CustomDataTableComponents/LabeledAvatar";
+import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/ViewRecordButton";
 import RABox from "components/layout/RABox";
 import {
   ArchiveIconButton,
@@ -11,13 +12,16 @@ import {
   ForkIconButton,
 } from "components/input/RAButton/FixStyledButtons";
 
+import ConfigurationStatusChips from "./ConfigurationStatusChips";
+
 export default function getConfigurationsTableData(
   configurations,
   onEdit,
   onFork,
   onSetDefault,
   onArchive,
-  isAdmin
+  isAdmin,
+  t
 ) {
   const columns = [
     {
@@ -31,16 +35,20 @@ export default function getConfigurationsTableData(
     },
     {
       Header: "Status",
-      accessor: "active",
+      accessor: "status",
       width: "22%",
       align: "center",
       Cell: ({ row }) => (
-        <RABox display="flex" justifyContent="center" gap={0.75}>
-          <Chip
-            size="small"
-            label={row.original.active ? "Active" : "Archived"}
-            color={row.original.active ? "success" : "default"}
-            variant={row.original.active ? "filled" : "outlined"}
+        <RABox
+          display="flex"
+          flexWrap="wrap"
+          justifyContent="center"
+          gap={0.75}
+        >
+          <ConfigurationStatusChips
+            status={row.original.status}
+            version={row.original.config.version}
+            draftVersion={row.original.config.draftVersion}
           />
           {row.original.defaultConfiguration && (
             <Chip size="small" label="Default" color="primary" />
@@ -70,14 +78,22 @@ export default function getConfigurationsTableData(
       disableSortBy: true,
       Cell: ({ row }) => {
         const config = row.original.config;
+        const isArchived = config.status === "ARCHIVED";
 
         return (
           <RABox display="flex" justifyContent="center" gap={1}>
-            <Tooltip title="Edit Configuration" arrow>
-              <span>
-                <EditIconButton size="small" onClick={() => onEdit(config)} />
-              </span>
-            </Tooltip>
+            {isArchived ? (
+              <ViewRecordButton
+                to={`/configuration/${config.id}/view`}
+                title={t("configurations.editor.viewTitle")}
+              />
+            ) : (
+              <Tooltip title={t("configurations.table.editDraft")} arrow>
+                <span>
+                  <EditIconButton size="small" onClick={() => onEdit(config)} />
+                </span>
+              </Tooltip>
+            )}
             <Tooltip title="Fork Configuration" arrow>
               <span>
                 <ForkIconButton size="small" onClick={() => onFork(config)} />
@@ -87,7 +103,7 @@ export default function getConfigurationsTableData(
               <span>
                 <DefaultIconButton
                   size="small"
-                  disabled={!config.isActive || config.isDefault}
+                  disabled={config.status !== "PUBLISHED" || config.isDefault}
                   onClick={() => onSetDefault(config)}
                 />
               </span>
@@ -96,7 +112,7 @@ export default function getConfigurationsTableData(
               <span>
                 <ArchiveIconButton
                   size="small"
-                  disabled={!config.isActive}
+                  disabled={isArchived}
                   onClick={() => onArchive(config)}
                 />
               </span>
@@ -110,13 +126,12 @@ export default function getConfigurationsTableData(
   const rows = configurations.map((config) => ({
     id: config.id,
     displayName: config.name,
-    active: Boolean(config.isActive),
+    status: config.status,
     defaultConfiguration: Boolean(config.isDefault),
     creationDate: config.creationDate,
     lastModifiedDate: config.lastModifiedDate,
     config: {
       ...config,
-      isActive: Boolean(config.isActive),
       isDefault: Boolean(config.isDefault),
     },
   }));

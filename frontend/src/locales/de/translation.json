@@ -3,6 +3,7 @@
     "previous": "Zurück",
     "next": "Weiter",
     "all": "Alle",
+    "cancel": "Abbrechen",
     "close": "Schließen",
     "sessionEnded": {
       "title": "Bitte melden Sie sich erneut an",
@@ -69,6 +70,9 @@
       "nameLabel": "Neuer Name",
       "defaultName": "{{name}} (Kopie)",
       "confirm": "Als neu speichern"
+    },
+    "unavailableRecord": {
+      "label": "Nicht verfügbar"
     }
   },
   "navigation": {
@@ -391,7 +395,7 @@
     "releaseModelNotRecorded": "Freigabemodell nicht erfasst"
   },
   "configurations": {
-    "searchPlaceholder": "Konfigurationen durchsuchen...",
+    "searchPlaceholder": "Konfigurationen durchsuchen",
     "addConfiguration": "Konfiguration hinzufügen",
     "table": {
       "name": "Konfigurationsname",
@@ -407,7 +411,8 @@
       "editTooltip": "Konfiguration bearbeiten",
       "forkTooltip": "Konfiguration duplizieren",
       "deleteTooltip": "Konfiguration löschen",
-      "cannotDeleteActive": "Aktive Konfiguration kann nicht gelöscht werden"
+      "cannotDeleteActive": "Aktive Konfiguration kann nicht gelöscht werden",
+      "editDraft": "Entwurf bearbeiten"
     },
     "alerts": {
       "loading": "Konfigurationen werden geladen...",
@@ -415,29 +420,30 @@
       "forkError": "Fehler beim Duplizieren der Konfiguration."
     },
     "editor": {
-      "updateButton": "Konfiguration aktualisieren",
-      "createButton": "Konfiguration erstellen",
       "selectedConfig": "Ausgewählte Konfiguration",
       "fork": "Abspalten",
       "save": "Speichern",
       "saving": "Speichern...",
       "configDetails": "Konfigurationsdetails",
       "configName": "Konfigurationsname",
-      "defaultLanguage": "Standardsprache",
       "sourceDoc": "Quelldokument",
       "riskFormula": "Risikoformel (SpEL)",
       "description": "Beschreibung",
       "riskCategories": "Risikokategorien",
       "noCategories": "Keine Kategorien für diese Konfiguration definiert.",
       "addCategory": "+ Kategorie hinzufügen",
-      "successSave": "Konfiguration erfolgreich gespeichert!",
-      "successFork": "Konfiguration \"{{name}}\" erstellt!",
-      "errorFork": "Abspaltung fehlgeschlagen",
+      "successSave": "Entwurf erfolgreich gespeichert.",
       "createBlankTooltip": "Leere Konfiguration erstellen",
-      "successCreate": "Leere Konfiguration erfolgreich erstellt.",
       "errorCreate": "Fehler beim Erstellen der Konfiguration.",
       "successDelete": "Konfiguration erfolgreich gelöscht.",
-      "errorDelete": "Fehler beim Löschen der Konfiguration. Wahrscheinlich wird sie bereits von bestehenden Bewertungen verwendet."
+      "errorDelete": "Fehler beim Löschen der Konfiguration. Wahrscheinlich wird sie bereits von bestehenden Bewertungen verwendet.",
+      "createTitle": "Neue Konfiguration hinzufügen",
+      "editTitle": "Konfiguration bearbeiten",
+      "viewTitle": "Konfiguration anzeigen",
+      "language": "Sprache",
+      "saveDraft": "Entwurf speichern",
+      "publish": "Veröffentlichen",
+      "successPublish": "Konfiguration erfolgreich veröffentlicht."
     },
     "categories": {
       "impact": "Auswirkung",
@@ -450,6 +456,7 @@
     },
     "questions": {
       "questionText": "Fragentext",
+      "explanation": "Erläuterung (optional)",
       "weight": "Gewichtung",
       "optionText": "Optionstext",
       "score": "Punktzahl",
@@ -461,8 +468,8 @@
       "manageTranslations": "Übersetzungen verwalten ({{count}})",
       "hideTranslations": "Übersetzungen ausblenden",
       "language": "Sprache",
-      "translatedText": "Übersetzter Text",
-      "addLanguage": "+ Sprache hinzufügen"
+      "highRiskTrigger": "Hochrisiko-Auslöser",
+      "maximumContribution": "Maximaler Beitrag: {{share}}"
     },
     "riskBands": {
       "labelName": "Bezeichnung",
@@ -474,7 +481,9 @@
       "placeholder": "z.B. HOCH",
       "invalidRange": "Ungültiger Bereich in \"{{label}}\": Min. Bereich ({{min}}) darf nicht größer als Max. Bereich ({{max}}) sein.",
       "overlapDetected": "Überschneidung erkannt zwischen \"{{label1}}\" (endet bei {{max}}) und \"{{label2}}\" (beginnt bei {{min}}). Bereiche dürfen sich nicht überschneiden.",
-      "description": "Bitte definieren Sie die Risikoskala. Stellen Sie sicher, dass die Bereichswerte die gesamte Skala von 0 bis 100 % abdecken."
+      "description": "Bitte definieren Sie die Risikoskala. Stellen Sie sicher, dass die Bereichswerte die gesamte Skala von 0 bis 100 % abdecken.",
+      "duplicateLabel": "Die Bezeichnung muss eindeutig sein.",
+      "range": "Bereich (%)"
     },
     "riskMatrix": {
       "title": "Kontextrisiko-Matrix",
@@ -489,11 +498,11 @@
       "selectBand": "Band auswählen..."
     },
     "reidThresholds": {
-      "title": "Re-Identifizierungs-Schwellenwerte",
+      "title": "Schwellenwerte für das Gesamtrisiko",
       "description": "Diese Schwellenwerte definieren das Basis-Risikoziellimit für Ihren Datensatz und basieren auf der inhärenten Sensibilität Ihrer Daten.",
       "riskClassBand": "Risikoklassifikation (Band)",
       "thresholdProb": "Schwellenwert-Wahrscheinlichkeit (0.0 - 1.0)",
-      "noBands": "Keine Schwellenwerte für das Re-Identifizierungsrisiko in der Kategorie Auswirkung definiert."
+      "noBands": "Keine Schwellenwerte für das Gesamtrisiko in der Kategorie Auswirkung definiert."
     },
     "dialogs": {
       "createBlankTitle": "Leere Konfiguration erstellen",
@@ -505,7 +514,6 @@
       "forkTitle": "Konfiguration abspalten",
       "forkDesc": "Erstellen Sie eine neue eigenständige Kopie von <strong>{{name}}</strong>.",
       "forkNewName": "Neuer Konfigurationsname",
-      "forking": "Abspaltung...",
       "createFork": "Kopie erstellen",
       "addCategory": "Kategorie hinzufügen",
       "editCategory": "Kategorie bearbeiten",
@@ -526,6 +534,42 @@
       "noKeepIt": "Nein, behalten",
       "delete": "Löschen",
       "cancel": "Abbrechen"
+    },
+    "minimumClassSize": {
+      "label": "Minimale Äquivalenzklassengröße",
+      "invalid": "Geben Sie eine ganze Zahl von mindestens {{minimum}} ein."
+    },
+    "outcomes": {
+      "title": "Mögliche Bewertungsergebnisse",
+      "impact": "Klassifizierung der Auswirkung",
+      "axes": "Kontrollmaßnahmen / Motive und Kapazitäten",
+      "views": {
+        "attackProbability": {
+          "label": "Angriffswahrscheinlichkeiten",
+          "info": "Geschätzte Wahrscheinlichkeit eines vorsätzlichen Insider-Angriffs aus der Kontextrisiko-Matrix."
+        },
+        "anonymizationThreshold": {
+          "label": "Anonymisierungsschwellenwerte",
+          "info": "Schwellenwert für das Gesamtrisiko geteilt durch die Angriffswahrscheinlichkeit, begrenzt auf 100 %."
+        },
+        "equivalentK": {
+          "label": "Äquivalente k-Werte",
+          "info": "Kleinstes k, wenn der Schwellenwert das maximale individuelle Risiko begrenzen würde. Für nicht öffentliche Freigaben dient dies nur der mathematischen Veranschaulichung."
+        }
+      },
+      "cellDetails": "Kontrollen {{controls}}, Wahrscheinlichkeit {{likelihood}}: min(100 %, {{threshold}} / {{attackProbability}}) = {{result}}. Äquivalentes k: {{k}}.",
+      "lessStrict": "Weniger streng",
+      "stricter": "Strenger",
+      "equivalentKNote": "Äquivalente k-Werte dienen der mathematischen Veranschaulichung und setzen eine Obergrenze für das maximale individuelle Risiko voraus. Für nicht öffentliche Freigaben empfiehlt REA stattdessen eine Obergrenze für das durchschnittliche Risiko und eine davon unabhängige minimale Äquivalenzklassengröße.",
+      "incomplete_one": "{{count}} Kombination kann nicht berechnet werden, weil ihre Angriffswahrscheinlichkeit oder ihr Schwellenwert für das Gesamtrisiko fehlt oder ungültig ist.",
+      "incomplete_other": "{{count}} Kombinationen können nicht berechnet werden, weil ihre Angriffswahrscheinlichkeit oder ihr Schwellenwert für das Gesamtrisiko fehlt oder ungültig ist.",
+      "noBands": "Definieren Sie Risikobänder für Auswirkung, Kontrollmaßnahmen und Wahrscheinlichkeit, um die Ergebnisse anzuzeigen.",
+      "error": "Die Ergebnisse konnten nicht berechnet werden."
+    },
+    "status": {
+      "DRAFT": "Entwurf",
+      "PUBLISHED": "Veröffentlicht",
+      "ARCHIVED": "Archiviert"
     }
   },
   "report": {
@@ -617,6 +661,63 @@
       "sensitivity": "Sensibilität",
       "quasiIdentifier": "Quasi-Identifikator",
       "sensitiveAttribute": "Sensibles Attribut"
+    },
+    "incomplete": {
+      "reasons": {
+        "RELEASE_MODEL_MISSING": "Das Freigabemodell wurde noch nicht erfasst. Bearbeiten Sie die Aktivität und wählen Sie ein Freigabemodell aus.",
+        "CONFIGURATION_MISMATCH": "Die Datensatz- und die Empfänger-Bewertung verwenden unterschiedliche Versionen der Risikokonfiguration.",
+        "RISK_BANDS_INVALID": "Die Klassengrenzen der Risikokonfiguration überschneiden sich, haben Lücken oder sind ungültig.",
+        "RISK_THRESHOLD_DUPLICATED": "Die Risikokonfiguration enthält mehrere Schwellenwerte für das Gesamtrisiko zu dieser Klassifizierung der Auswirkung.",
+        "ATTACK_PROBABILITY_DUPLICATED": "Die Kontextrisiko-Matrix enthält mehrere Angriffswahrscheinlichkeiten für diese Kombination von Klassifizierungen.",
+        "DATASET_ASSESSMENT_MISSING": "Die Datensatz-Bewertung fehlt.",
+        "RECIPIENT_ASSESSMENT_MISSING": "Die Empfänger-Bewertung fehlt. Sie ist für nicht öffentliche Freigaben erforderlich.",
+        "REQUIRED_ANSWERS_MISSING": "Pflichtfragen sind nicht beantwortet.",
+        "IMPACT_CLASSIFICATION_MISSING": "Die Klassifizierung der Auswirkung konnte nicht bestimmt werden.",
+        "CONTEXT_CLASSIFICATION_MISSING": "Die Klassifizierung der Kontrollen oder der Wahrscheinlichkeit konnte nicht bestimmt werden.",
+        "RISK_THRESHOLD_MISSING": "Die Risikokonfiguration enthält keinen Schwellenwert für das Gesamtrisiko zu dieser Klassifizierung der Auswirkung.",
+        "RISK_THRESHOLD_INVALID": "Der konfigurierte Schwellenwert für das Gesamtrisiko muss größer als 0 % und höchstens 100 % sein.",
+        "MANUAL_THRESHOLD_INVALID": "Der manuelle Schwellenwert für das Gesamtrisiko muss größer als 0 % und höchstens 100 % sein.",
+        "ATTACK_PROBABILITY_MISSING": "Die Kontextrisiko-Matrix enthält keine Angriffswahrscheinlichkeit für diese Kombination von Klassifizierungen.",
+        "ATTACK_PROBABILITY_INVALID": "Die konfigurierte Angriffswahrscheinlichkeit muss größer als 0 % und höchstens 100 % sein."
+      }
+    }
+  },
+  "attributeScoringSystems": {
+    "scoreOptions": {
+      "displayLabel": "Anzeigebezeichnung",
+      "addOption": "Option hinzufügen",
+      "addOptionTooltip": "Option hinzufügen",
+      "maxOptionsReached": "Maximal {{max}} Bewertungsoptionen erreicht",
+      "deleteOption": "Option löschen",
+      "deleteOptionTooltip": "Löschen",
+      "decreaseValue": "Wert verringern",
+      "increaseValue": "Wert erhöhen",
+      "scoreValue": "Bewertungswert",
+      "labels": {
+        "low": "Niedrig",
+        "moderate": "Moderat",
+        "high": "Hoch",
+        "veryHigh": "Sehr hoch",
+        "critical": "Kritisch"
+      },
+      "errors": {
+        "minOptionsRequired": "Es sind mindestens zwei Bewertungsoptionen erforderlich.",
+        "maxOptions": "Es sind maximal {{max}} Bewertungsoptionen zulässig.",
+        "labelRequired": "Bezeichnung ist erforderlich.",
+        "labelNotPredefined": "Wählen Sie eine der vordefinierten Bezeichnungen aus.",
+        "labelNotUnique": "Die Bezeichnung muss innerhalb dieser Dimension eindeutig sein.",
+        "valueRequired": "Bewertungswert ist erforderlich.",
+        "valueInvalid": "Der Wert muss eine gültige Zahl sein.",
+        "valueNegative": "Der Bewertungswert darf nicht negativ sein.",
+        "valueNotUnique": "Der Bewertungswert muss innerhalb dieser Dimension eindeutig sein."
+      }
+    },
+    "errors": {
+      "nameRequired": "Name ist erforderlich.",
+      "nameNotUnique": "Der Name muss eindeutig sein.",
+      "defaultSystemNotActive": "Das Standard-Bewertungssystem muss aktiv sein.",
+      "thresholdInvalid": "Der Schwellenwert muss eine gültige Zahl sein.",
+      "thresholdOutOfRange": "Der Schwellenwert muss innerhalb von {{range}} liegen."
     }
   },
   "documentation": {

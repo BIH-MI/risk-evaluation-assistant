@@ -29,6 +29,11 @@ export function isDeletionBlockedError(error) {
   return error?.code === "PROTECTED_ACTIVITIES";
 }
 
+/** The activity was not accepted because its risk assessment is incomplete. */
+export function isResultIncompleteError(error) {
+  return error?.code === "RESULT_INCOMPLETE";
+}
+
 /** The record or one that it refers to was deleted, or the user may no longer use it. */
 export function isAccessLostError(error) {
   return error?.status === 403 || error?.status === 404;

@@ -1,6 +1,9 @@
 package org.bihealth.mi.risk_assessment_api.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import org.bihealth.mi.risk_assessment_api.dto.request.activity.ActivityReviewRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.activity.DataSharingActivityRequestDTO;
+import org.bihealth.mi.risk_assessment_api.dto.request.activity.ManualThresholdRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.activity.DataSharingActivityResponseDTO;
 import org.bihealth.mi.risk_assessment_api.security.SecurityUtils;
 import org.bihealth.mi.risk_assessment_api.service.DataSharingActivityService;
@@ -9,17 +12,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
-import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 
 /**
  * REST controller for managing the central DataSharingActivity resource.
  *
- * A DataSharingActivity links dataset assessments with recipient assessments
- * from the same risk configuration. The linked activity is the unit passed to
- * the risk calculation endpoint when the UI asks for an overall risk report.
+ * A DataSharingActivity links a dataset assessment with a recipient assessment.
+ * Only non-public releases need the recipient assessment, which must then use the
+ * same risk configuration. The linked activity is the unit passed to the risk
+ * calculation endpoint when the UI asks for an overall risk report.
  */
 @RestController
 @RequestMapping("/api/data-sharing-activities")
@@ -68,12 +70,8 @@ public class DataSharingActivityController {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
 
-        try {
-            DataSharingActivityResponseDTO dto = sharingService.getById(id, username, isAdmin);
-            return ResponseEntity.ok(dto);
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        }
+        DataSharingActivityResponseDTO dto = sharingService.getById(id, username, isAdmin);
+        return ResponseEntity.ok(dto);
     }
 
     /**
@@ -119,34 +117,92 @@ public class DataSharingActivityController {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
 
-        try {
-            DataSharingActivityResponseDTO updated = sharingService.update(id, dto, username, isAdmin);
-            return ResponseEntity.ok(updated);
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        }
+        DataSharingActivityResponseDTO updated = sharingService.update(id, dto, username, isAdmin);
+        return ResponseEntity.ok(updated);
     }
 
     /**
-     * Deletes a data sharing activity.
+     * Saves or removes the manual risk threshold used for the activity's risk report.
      *
-     * @param id    The ID of the activity to delete.
+     * @param id    The ID of the activity to update.
+     * @param dto   The request body with the threshold and the version of the activity.
      * @param token The JWT token of the authenticated user.
-     * @return A ResponseEntity with a 204 NO CONTENT status on successful deletion.
+     * @return A ResponseEntity containing the updated activity.
      */
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteActivity(
+    @PutMapping("/{id}/manual-threshold")
+    public ResponseEntity<DataSharingActivityResponseDTO> updateManualThreshold(
             @PathVariable Long id,
+            @RequestBody ManualThresholdRequestDTO dto,
             JwtAuthenticationToken token
     ) {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
 
-        try {
-            sharingService.delete(id, username, isAdmin);
-            return ResponseEntity.noContent().build();
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        }
+        DataSharingActivityResponseDTO updated =
+                sharingService.updateManualRiskThreshold(id, dto, username, isAdmin);
+        return ResponseEntity.ok(updated);
+    }
+
+    /**
+     * Records an administrative review decision for the activity.
+     *
+     * @param id    The ID of the activity to review.
+     * @param dto   The request body with the new status and optional details.
+     * @param token The JWT token of the authenticated user.
+     * @return A ResponseEntity containing the updated activity with its review history.
+     */
+    @PutMapping("/{id}/review")
+    public ResponseEntity<DataSharingActivityResponseDTO> updateReview(
+            @PathVariable Long id,
+            @Validated @RequestBody ActivityReviewRequestDTO dto,
+            JwtAuthenticationToken token
+    ) {
+        String username = SecurityUtils.getUsername(token);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+
+        return ResponseEntity.ok(sharingService.updateReview(id, dto, username, isAdmin));
+    }
+
+    /**
+     * Returns the state of the activity, its assessments, and its result that was
+     * accepted with a review decision.
+     *
+     * @param id      The ID of the activity.
+     * @param entryId The ID of the acceptance in the review history.
+     * @param token   The JWT token of the authenticated user.
+     * @return A ResponseEntity containing the state in the format of ActivitySnapshotDTO.
+     */
+    @GetMapping("/{id}/review/{entryId}/accepted-state")
+    public ResponseEntity<JsonNode> getAcceptedState(
+            @PathVariable Long id,
+            @PathVariable Long entryId,
+            JwtAuthenticationToken token
+    ) {
+        String username = SecurityUtils.getUsername(token);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+
+        return ResponseEntity.ok(sharingService.getAcceptedState(id, entryId, username, isAdmin));
+    }
+
+    /**
+     * Deletes a data sharing activity with its review history. The linked
+     * assessments remain.
+     *
+     * @param id      The ID of the activity to delete.
+     * @param version The version of the activity that the client loaded.
+     * @param token   The JWT token of the authenticated user.
+     * @return A ResponseEntity with a 204 NO CONTENT status on successful deletion.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteActivity(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long version,
+            JwtAuthenticationToken token
+    ) {
+        String username = SecurityUtils.getUsername(token);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+
+        sharingService.delete(id, version, username, isAdmin);
+        return ResponseEntity.noContent().build();
     }
 }

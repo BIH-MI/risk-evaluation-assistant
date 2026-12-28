@@ -1,4 +1,4 @@
-const apiUrl = process.env.REACT_APP_API_URL || "http://localhost:8080";
+import { apiUrl, handleApiError } from "api/httpClient";
 
 /** GET /api/data-sharing-activities */
 export async function fetchDataSharingActivitiesApi(token) {
@@ -8,8 +8,7 @@ export async function fetchDataSharingActivitiesApi(token) {
     });
 
     if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Failed to fetch data sharing activities: ${errText}`);
+        await handleApiError(response, "Failed to fetch data sharing activities");
     }
     return response.json();
 }
@@ -22,8 +21,7 @@ export async function fetchDataSharingActivityByIdApi(id, token) {
     });
 
     if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Failed to fetch data sharing activity ${id}: ${errText}`);
+        await handleApiError(response, `Failed to fetch data sharing activity ${id}`);
     }
     return response.json();
 }
@@ -40,8 +38,7 @@ export async function createDataSharingActivityApi(newActivity, token) {
     });
 
     if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Failed to create data sharing activity: ${errText}`);
+        await handleApiError(response, "Failed to create data sharing activity");
     }
 
     return response.json();
@@ -59,16 +56,51 @@ export async function updateDataSharingActivityApi(id, updatedActivity, token) {
     });
 
     if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Failed to update data sharing activity ${id}: ${errText}`);
+        await handleApiError(response, `Failed to update data sharing activity ${id}`);
     }
 
     return response.json();
 }
 
-/** DELETE /api/data-sharing-activities/{id} */
-export async function deleteDataSharingActivityApi(id, token) {
-    const response = await fetch(`${apiUrl}/api/data-sharing-activities/${id}`, {
+/**
+ * PUT /api/data-sharing-activities/{id}/manual-threshold
+ *
+ * @param {Object} change - {version, manualRiskThreshold}; null removes the saved threshold
+ */
+export async function updateManualRiskThresholdApi(id, change, token) {
+    const response = await fetch(`${apiUrl}/api/data-sharing-activities/${id}/manual-threshold`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(change),
+    });
+
+    if (!response.ok) {
+        await handleApiError(response, "Failed to update the risk threshold");
+    }
+
+    return response.json();
+}
+
+/** GET the assessments and the result that were accepted with a review decision */
+export async function fetchAcceptedStateApi(id, reviewEntryId, token) {
+    const response = await fetch(
+        `${apiUrl}/api/data-sharing-activities/${id}/review/${reviewEntryId}/accepted-state`,
+        { headers: { Authorization: `Bearer ${token}` } }
+    );
+
+    if (!response.ok) {
+        await handleApiError(response, "Failed to fetch the accepted state");
+    }
+
+    return response.json();
+}
+
+/** DELETE /api/data-sharing-activities/{id}; only the version that the user has seen */
+export async function deleteDataSharingActivityApi(id, version, token) {
+    const response = await fetch(`${apiUrl}/api/data-sharing-activities/${id}?version=${version}`, {
         method: "DELETE",
         headers: {
             Authorization: `Bearer ${token}`,
@@ -76,50 +108,8 @@ export async function deleteDataSharingActivityApi(id, token) {
     });
 
     if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Failed to delete data sharing activity ${id}: ${errText}`);
+        await handleApiError(response, `Failed to delete data sharing activity ${id}`);
     }
 
     return;
-}
-
-export async function computeRiskOfExposureApi(id, identifiabilityThreshold, sensitivityThreshold, token) {
-    const response = await fetch(`${apiUrl}/api/data-sharing-activities/score/${id}`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-            identifiabilityThreshold,
-            sensitivityThreshold,
-        }),
-    });
-
-    if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Failed to compute risk of exposure: ${errText}`);
-    }
-
-    return response.json();
-}
-
-export async function saveRiskExposureApi(id, riskPayload, token) {
-    const response = await fetch(
-        `${apiUrl}/api/data-sharing-activities/score/${id}`,
-        {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify(riskPayload),
-        }
-    );
-
-    if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Failed to save risk exposure: ${errText}`);
-    }
-    return response.json();
 }

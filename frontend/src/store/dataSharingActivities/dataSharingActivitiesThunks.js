@@ -6,8 +6,10 @@ import {
     fetchDataSharingActivityByIdApi,
     createDataSharingActivityApi,
     updateDataSharingActivityApi,
+    updateManualRiskThresholdApi,
     deleteDataSharingActivityApi,
 } from "api/dataSharingActivities";
+import { toErrorDetails } from "utils/errors";
 
 /** Fetch all data sharing activities */
 export const fetchDataSharingActivities = createAsyncThunk(
@@ -16,7 +18,7 @@ export const fetchDataSharingActivities = createAsyncThunk(
         try {
             return await fetchDataSharingActivitiesApi(token);
         } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );
@@ -28,7 +30,7 @@ export const fetchDataSharingActivityById = createAsyncThunk(
         try {
             return await fetchDataSharingActivityByIdApi(id, token);
         } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );
@@ -40,7 +42,7 @@ export const createDataSharingActivity = createAsyncThunk(
         try {
             return await createDataSharingActivityApi(newActivity, token);
         } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );
@@ -52,7 +54,19 @@ export const updateDataSharingActivity = createAsyncThunk(
         try {
             return await updateDataSharingActivityApi(id, updatedActivity, token);
         } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
+        }
+    }
+);
+
+/** Save or remove the manual risk threshold of a data sharing activity */
+export const updateManualRiskThreshold = createAsyncThunk(
+    "dataSharingActivities/updateManualRiskThreshold",
+    async ({ id, version, manualRiskThreshold, token }, { rejectWithValue }) => {
+        try {
+            return await updateManualRiskThresholdApi(id, { version, manualRiskThreshold }, token);
+        } catch (err) {
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );
@@ -60,12 +74,12 @@ export const updateDataSharingActivity = createAsyncThunk(
 /** Delete a data sharing activity */
 export const deleteDataSharingActivity = createAsyncThunk(
     "dataSharingActivities/delete",
-    async ({ id, token }, { rejectWithValue }) => {
+    async ({ id, version, token }, { rejectWithValue }) => {
         try {
-            await deleteDataSharingActivityApi(id, token);
+            await deleteDataSharingActivityApi(id, version, token);
             return id;
         } catch (err) {
-            return rejectWithValue(err.message);
+            return rejectWithValue(toErrorDetails(err));
         }
     }
 );

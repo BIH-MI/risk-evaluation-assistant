@@ -36,12 +36,23 @@ public class DataSharingActivityTableAttributeAssessmentResponseDTO {
     // Direct identifier flag exposed as isDirectIdentifier in JSON.
     private Boolean directIdentifier;
 
+    // Excluded columns are neither scored nor classified.
+    private Boolean excluded;
+
     /**
      * Preserves the frontend-facing JSON property name {@code isDirectIdentifier}.
      */
     @JsonProperty("isDirectIdentifier")
     public Boolean getDirectIdentifier() {
         return directIdentifier;
+    }
+
+    /**
+     * Uses the JSON property name {@code isExcluded} that the frontend reads.
+     */
+    @JsonProperty("isExcluded")
+    public Boolean getExcluded() {
+        return excluded;
     }
 
     /**
@@ -62,5 +73,6 @@ public class DataSharingActivityTableAttributeAssessmentResponseDTO {
         this.availability = attr.getAvailability();
         this.distinguishability = attr.getDistinguishability();
         this.directIdentifier   = attr.isDirectIdentifier();
+        this.excluded = attr.getTableAssessmentAttribute().getAttribute().isExcluded();
     }
 }

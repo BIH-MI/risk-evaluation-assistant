@@ -397,11 +397,11 @@
   },
   "dataSharingActivities": {
     "list": {
-      "searchPlaceholder": "activities...",
+      "searchPlaceholder": "Search activities",
       "confirmDeletionTitle": "Confirm Deletion",
       "keepIt": "No, keep it",
       "delete": "Yes, delete",
-      "deleteWarning": "Are you sure you want to permanently delete this data sharing activity? This action cannot be undone.",
+      "deleteWarning": "Deleting this data sharing activity will permanently remove its review history and accepted states. The dataset, the recipient and their assessments are kept. This action cannot be undone.",
       "loading": "Loading data sharing activities…",
       "error": "Something went wrong. Please refresh page."
     },
@@ -414,11 +414,13 @@
       "createdBy": "Created By",
       "sharedWith": "Shared With",
       "actions": "Actions",
-      "lockedBy": "Locked by {{user}}",
       "viewReportTooltip": "View Report",
       "editActivityTooltip": "Edit Activity",
       "viewActivityTooltip": "View Activity",
-      "deleteActivityTooltip": "Delete Activity"
+      "deleteActivityTooltip": "Delete Activity",
+      "status": "Status",
+      "releaseModel": "Release Model",
+      "notSpecified": "Not specified"
     },
     "form": {
       "editTitle": "Edit Data Sharing Activity",
@@ -429,6 +431,7 @@
       "descriptionLabel": "Description",
       "sharedUsersLabel": "Shared Users",
       "searchUsersPlaceholder": "Search users",
+      "releaseModelLabel": "Release Model",
       "releaseModelRequired": "Select a release model.",
       "releaseModels": {
         "NON_PUBLIC": "Non-public",
@@ -442,6 +445,7 @@
       },
       "recipientLabel": "Recipient",
       "recipientAssessmentLabel": "Recipient Assessment",
+      "configurationMismatch": "Both assessments must use the same risk configuration.",
       "datasetLabel": "Dataset",
       "datasetAssessmentLabel": "Dataset Assessment",
       "overrideTablesLabel": "Override dataset table assessments",
@@ -449,17 +453,34 @@
       "originalValue": "Original: {{value}}",
       "updateButton": "Update Activity",
       "createButton": "Create Activity",
-      "nameRequired": "Name required.",
-      "selectAssessments": "Select assessments."
+      "noRecipient": "No recipient",
+      "reviewStatusLabel": "Review Status",
+      "replaceUnavailable": "To save the activity, select another entry.",
+      "noRecipientAssessment": "No recipient assessment"
     },
     "alerts": {
-      "lockFailed": "Someone else is editing this data sharing activity.",
-      "editingBy": "{{user}} is editing this data sharing activity, so it is shown read-only.",
-      "lockLost": "Lost lock connectivity.",
-      "saveFailed": "Failed to save activity.",
-      "error": "Something went wrong. Please refresh page."
+      "saveFailed": "Failed to save activity."
     },
-    "releaseModelNotRecorded": "Release model not recorded"
+    "releaseModelNotRecorded": "Release model not recorded",
+    "reviewStatus": {
+      "UNDER_REVIEW": "Under review",
+      "NEEDS_CHANGES": "Needs changes",
+      "ACCEPTED": "Accepted"
+    },
+    "review": {
+      "updatedBy": "Updated on {{date}} by {{user}}",
+      "nextReassessment": "Next reassessment: {{date}}",
+      "showHistory_one": "Show {{count}} earlier entry",
+      "showHistory_other": "Show {{count}} earlier entries",
+      "hideHistory": "Hide earlier entries",
+      "changedMeanwhile": "The activity or one of its assessments was changed in the meantime. This page now shows the current version. Check it before you decide. Your entries are kept.",
+      "acceptanceUnavailable": "“Accepted” is not available because the risk assessment is incomplete.",
+      "statusInfo": "“Accepted” is an administrative decision about this assessment. It does not mean that the dataset is anonymous, that all downstream requirements were verified, or that its release is legally authorized. REA does not calculate the actual residual data risk.",
+      "reasons": {
+        "MATERIAL_CHANGE": "Reset automatically because the accepted assessment was changed.",
+        "METHODOLOGY_UPDATE": "Set automatically because the assessment was updated to a new risk methodology."
+      }
+    }
   },
   "configurations": {
     "searchPlaceholder": "Search configurations",

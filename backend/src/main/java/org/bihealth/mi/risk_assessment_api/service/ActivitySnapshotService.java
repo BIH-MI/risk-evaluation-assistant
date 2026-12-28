@@ -1,0 +1,321 @@
+package org.bihealth.mi.risk_assessment_api.service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import lombok.RequiredArgsConstructor;
+import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO;
+import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.AnswerSnapshot;
+import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.AssessmentSnapshot;
+import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.AttributeScoringSnapshot;
+import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.AttributeSnapshot;
+import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.ConfigurationSnapshot;
+import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.RecipientSnapshot;
+import org.bihealth.mi.risk_assessment_api.dto.response.configuration.ConfigurationResponseDTO;
+import org.bihealth.mi.risk_assessment_api.dto.response.report.GenericRiskResponseDTO;
+import org.bihealth.mi.risk_assessment_api.dto.response.report.GenericRiskResponseDTO.QuestionResult;
+import org.bihealth.mi.risk_assessment_api.model.activity.ActivitySnapshot;
+import org.bihealth.mi.risk_assessment_api.model.activity.DataSharingActivity;
+import org.bihealth.mi.risk_assessment_api.model.assessment.BaseAssessment;
+import org.bihealth.mi.risk_assessment_api.model.assessment.activity.DataSharingActivityTableAssessmentAttribute;
+import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetAssessment;
+import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTableAssessment;
+import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTableAssessmentAttribute;
+import org.bihealth.mi.risk_assessment_api.model.assessment.recipient.RecipientAssessment;
+import org.bihealth.mi.risk_assessment_api.model.configuration.ConfigurationVersion;
+import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTableAttribute;
+import org.bihealth.mi.risk_assessment_api.model.recipient.Recipient;
+import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringSystemVersion;
+import org.bihealth.mi.risk_assessment_api.repository.assessment.dataset.DatasetAssessmentRepository;
+import org.bihealth.mi.risk_assessment_api.repository.assessment.recipient.RecipientAssessmentRepository;
+import org.bihealth.mi.risk_assessment_api.repository.recipient.RecipientRepository;
+import org.bihealth.mi.risk_assessment_api.security.AccessPolicy;
+import org.bihealth.mi.risk_assessment_api.security.Permissions;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Records the state of an activity when it is accepted and reads it again later.
+ */
+@Service
+@Transactional
+@RequiredArgsConstructor
+public class ActivitySnapshotService {
+
+    // What everybody may see of the recorded categories, questions, and configurations. All
+    // other fields explain how the answers were scored. The lists name the visible fields,
+    // so that a field that is added later is not shown to everybody by accident.
+    private static final Set<String> VISIBLE_CATEGORY_FIELDS = Set.of(
+            "categoricalValue", "bandLabels", "isProtective", "isHighRiskTriggered",
+            "positiveCount", "neutralCount", "negativeCount", "highRiskCount");
+    private static final Set<String> VISIBLE_QUESTION_FIELDS = Set.of(
+            "categoryCode", "questionText", "questionTextTranslations",
+            "answerText", "answerTextTranslations", "impact");
+    private static final Set<String> VISIBLE_CONFIGURATION_FIELDS = Set.of("name", "version");
+
+    private final DatasetAssessmentRepository datasetAssessmentRepository;
+    private final RecipientAssessmentRepository recipientAssessmentRepository;
+    private final RecipientRepository recipientRepository;
+    private final ObjectMapper objectMapper;
+
+    /**
+     * Copies the activity, its assessments, and its result.
+     *
+     * <p>Questions with their scores and the configuration parameters are copied as well.
+     * An export of the accepted state therefore needs no later calculation and does not
+     * depend on the current records.</p>
+     *
+     * @param result result of the activity that was checked for the acceptance. It must
+     *               contain all answers, which are moved to the copies of the assessments.
+     */
+    public ActivitySnapshot capture(DataSharingActivity activity, GenericRiskResponseDTO result) {
+        AssessmentSnapshot datasetAssessment =
+                toSnapshot(activity.getDatasetAssessment(), activity, result.getDatasetQuestions());
+        AssessmentSnapshot recipientAssessment =
+                toSnapshot(activity.getRecipientAssessment(), result.getRecipientQuestions());
+        removeAnswers(result);
+
+        ActivitySnapshotDTO content = new ActivitySnapshotDTO(
+                activity.getName(),
+                activity.getDescription(),
+                activity.getReleaseModel(),
+                datasetAssessment,
+                recipientAssessment,
+                toSnapshot(activity.getRecipientWithoutAssessment()),
+                result
+        );
+        try {
+            return new ActivitySnapshot(objectMapper.writeValueAsString(content));
+        } catch (JsonProcessingException e) {
+            throw new UncheckedIOException("The accepted state could not be recorded.", e);
+        }
+    }
+
+    /**
+     * Users who may not view an assessment can still read the result. It must therefore not
+     * repeat any answers.
+     */
+    private void removeAnswers(GenericRiskResponseDTO result) {
+        result.setDatasetQuestions(null);
+        result.setRecipientQuestions(null);
+        result.getCategoryBreakdown().values().forEach(category -> category.setTriggeringAnswers(List.of()));
+    }
+
+    /**
+     * Returns a snapshot without the records that the user cannot view. Only administrators
+     * get the details of the scoring.
+     *
+     * <p>A missing assessment is hidden from the user, while null means that the
+     * activity had none.</p>
+     */
+    @Transactional(readOnly = true)
+    public JsonNode read(ActivitySnapshot snapshot, String username, boolean isAdmin) {
+        try {
+            ObjectNode content = (ObjectNode) objectMapper.readTree(snapshot.getContent());
+            if (isAdmin) {
+                return content;
+            }
+            removeScoringDetails(content);
+
+            Function<BaseAssessment, Permissions> assessmentPermissions =
+                    assessment -> AccessPolicy.permissionsFor(assessment, username, false);
+            removeUnlessVisible(content, "datasetAssessment", datasetAssessmentRepository, assessmentPermissions);
+            removeUnlessVisible(content, "recipientAssessment", recipientAssessmentRepository, assessmentPermissions);
+
+            boolean isRecipientHidden = removeUnlessVisible(content, "recipientWithoutAssessment", recipientRepository,
+                    recipient -> AccessPolicy.permissionsFor(recipient, username, false));
+            if (isRecipientHidden) {
+                // Otherwise the activity would seem to have had no recipient.
+                content.remove("recipientAssessment");
+            }
+            return content;
+        } catch (JsonProcessingException e) {
+            throw new UncheckedIOException("The accepted state cannot be read.", e);
+        }
+    }
+
+    /**
+     * Removes the same values as GenericRiskResponseDTO.removeScoringDetails, and the
+     * parameters of the configurations. The stored state stays complete.
+     *
+     * <p>This works on the JSON content, because earlier versions of REA recorded states
+     * with fewer fields.</p>
+     */
+    private void removeScoringDetails(ObjectNode content) {
+        ObjectNode result = (ObjectNode) content.get("result");
+        result.remove(List.of("appliedMatrixRule", "uncappedRatio", "ratioState"));
+        result.path("categoryBreakdown").forEach(category -> keepFields(category, VISIBLE_CATEGORY_FIELDS));
+        result.path("descriptiveCategories").forEach(category -> keepFields(category, VISIBLE_CATEGORY_FIELDS));
+
+        for (String assessmentField : List.of("datasetAssessment", "recipientAssessment")) {
+            JsonNode assessment = content.path(assessmentField);
+            assessment.path("questions").forEach(question -> keepFields(question, VISIBLE_QUESTION_FIELDS));
+            keepFields(assessment.path("configuration"), VISIBLE_CONFIGURATION_FIELDS);
+        }
+    }
+
+    private void keepFields(JsonNode node, Set<String> fields) {
+        // The node is missing if it was not recorded.
+        if (node instanceof ObjectNode object) {
+            object.retain(fields);
+        }
+    }
+
+    /**
+     * The access rights of today apply. If the record no longer exists, only
+     * administrators can view the copy.
+     *
+     * @return true if the field was removed
+     */
+    private <T> boolean removeUnlessVisible(
+            ObjectNode content,
+            String field,
+            JpaRepository<T, Long> records,
+            Function<? super T, Permissions> permissionsOf
+    ) {
+        if (!content.path(field).isObject()) {
+            return false;
+        }
+        boolean visible = records.findById(content.path(field).path("id").asLong())
+                .map(permissionsOf)
+                .map(Permissions::canView)
+                .orElse(false);
+        if (!visible) {
+            content.remove(field);
+        }
+        return !visible;
+    }
+
+    private RecipientSnapshot toSnapshot(Recipient recipient) {
+        return recipient == null ? null : new RecipientSnapshot(recipient.getId(), recipient.getName());
+    }
+
+    private AssessmentSnapshot toSnapshot(
+            DatasetAssessment assessment,
+            DataSharingActivity activity,
+            List<QuestionResult> questions
+    ) {
+        String scoringSystemName = assessment.getAttributeScoringSystemVersion() == null
+                ? null
+                : assessment.getAttributeScoringSystemVersion().getName();
+        return toSnapshot(assessment, assessment.getDataset().getName(), questions,
+                scoringSystemName, effectiveRatings(activity), copyAttributeScoring(assessment));
+    }
+
+    private AssessmentSnapshot toSnapshot(RecipientAssessment assessment, List<QuestionResult> questions) {
+        return assessment == null
+                ? null
+                : toSnapshot(assessment, assessment.getRecipient().getName(), questions, null, null, null);
+    }
+
+    private AssessmentSnapshot toSnapshot(
+            BaseAssessment assessment,
+            String assessedRecordName,
+            List<QuestionResult> questions,
+            String scoringSystemName,
+            List<AttributeSnapshot> attributes,
+            AttributeScoringSnapshot attributeScoring
+    ) {
+        ConfigurationVersion configuration = assessment.effectiveConfigurationVersion();
+        Map<Long, String> answers = assessment.getAnswers().stream()
+                .collect(Collectors.toMap(answer -> answer.getQuestion().getId(),
+                        answer -> answer.getSelectedOption().getText()));
+
+        return new AssessmentSnapshot(
+                assessment.getId(),
+                assessment.getVersion(),
+                assessment.getName(),
+                assessedRecordName,
+                configuration.getName(),
+                configuration.getVersionNumber(),
+                // Keeps the order of the questionnaire.
+                configuration.getQuestions().stream()
+                        .filter(question -> answers.containsKey(question.getId()))
+                        .map(question -> new AnswerSnapshot(question.getText(), answers.get(question.getId())))
+                        .toList(),
+                scoringSystemName,
+                attributes,
+                assessment.getCreationDate(),
+                copyConfiguration(assessment),
+                questions,
+                attributeScoring
+        );
+    }
+
+    /**
+     * Copies the version that the assessment was made with, which can be older than the
+     * current version of the configuration.
+     */
+    private ConfigurationSnapshot copyConfiguration(BaseAssessment assessment) {
+        ConfigurationResponseDTO configuration = new ConfigurationResponseDTO(
+                assessment.getConfiguration(), assessment.effectiveConfigurationVersion(), 0);
+        return new ConfigurationSnapshot(
+                configuration.getName(),
+                configuration.getVersion(),
+                configuration.getProvenance(),
+                configuration.getCategories(),
+                configuration.getRiskMatrix(),
+                configuration.getThresholds(),
+                configuration.getMinimumEquivalenceClassSize()
+        );
+    }
+
+    private AttributeScoringSnapshot copyAttributeScoring(DatasetAssessment assessment) {
+        AttributeScoringSystemVersion scoringSystem = assessment.getAttributeScoringSystemVersion();
+        return scoringSystem == null
+                ? null
+                : new AttributeScoringSnapshot(
+                        scoringSystem.getVersionNumber(),
+                        assessment.getAttributeIdentifiabilityThreshold(),
+                        assessment.getAttributeSensitivityThreshold()
+                );
+    }
+
+    /**
+     * Returns the ratings of all rated columns; columns that were added after the
+     * assessment are missing. Changes made for this activity replace those of the
+     * dataset assessment.
+     */
+    private List<AttributeSnapshot> effectiveRatings(DataSharingActivity activity) {
+        Map<Long, DataSharingActivityTableAssessmentAttribute> overrides = activity.getTableAssessments().stream()
+                .flatMap(table -> table.getAttributes().stream())
+                .collect(Collectors.toMap(override -> override.getTableAssessmentAttribute().getId(), Function.identity()));
+
+        List<AttributeSnapshot> ratings = new ArrayList<>();
+        for (DatasetTableAssessment table : activity.getDatasetAssessment().getTableAssessments()) {
+            String tableName = table.getTable().getName();
+            table.getAttributes().stream()
+                    .sorted(Comparator.comparing(rating -> rating.getAttribute().getId()))
+                    .map(rating -> toSnapshot(tableName, rating, overrides.get(rating.getId())))
+                    .forEach(ratings::add);
+        }
+        return ratings;
+    }
+
+    private AttributeSnapshot toSnapshot(
+            String tableName,
+            DatasetTableAssessmentAttribute rating,
+            DataSharingActivityTableAssessmentAttribute override
+    ) {
+        DatasetTableAttribute column = rating.getAttribute();
+        if (override != null) {
+            return new AttributeSnapshot(tableName, column.getName(), override.isDirectIdentifier(), column.isExcluded(),
+                    override.getSensitivity(), override.getReplicability(),
+                    override.getAvailability(), override.getDistinguishability());
+        }
+        return new AttributeSnapshot(tableName, column.getName(), rating.isDirectIdentifier(), column.isExcluded(),
+                rating.getSensitivity(), rating.getReplicability(),
+                rating.getAvailability(), rating.getDistinguishability());
+    }
+}

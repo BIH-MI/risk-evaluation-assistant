@@ -399,11 +399,11 @@
   },
   "dataSharingActivities": {
     "list": {
-      "searchPlaceholder": "Aktivitäten suchen...",
+      "searchPlaceholder": "Aktivitäten suchen",
       "confirmDeletionTitle": "Löschen bestätigen",
       "keepIt": "Nein, behalten",
       "delete": "Ja, löschen",
-      "deleteWarning": "Sind Sie sicher, dass Sie diese Datenaustausch-Aktivität unwiderruflich löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.",
+      "deleteWarning": "Wenn Sie diese Datenfreigabe-Aktivität löschen, werden auch ihr Prüfverlauf und ihre akzeptierten Stände endgültig gelöscht. Der Datensatz, der Empfänger und deren Bewertungen bleiben erhalten. Diese Aktion kann nicht rückgängig gemacht werden.",
       "loading": "Datenfreigabe-Aktivitäten werden geladen…",
       "error": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu."
     },
@@ -416,11 +416,13 @@
       "createdBy": "Erstellt von",
       "sharedWith": "Geteilt mit",
       "actions": "Aktionen",
-      "lockedBy": "Gesperrt durch {{user}}",
       "viewReportTooltip": "Bericht anzeigen",
       "editActivityTooltip": "Aktivität bearbeiten",
       "viewActivityTooltip": "Aktivität anzeigen",
-      "deleteActivityTooltip": "Aktivität löschen"
+      "deleteActivityTooltip": "Aktivität löschen",
+      "status": "Status",
+      "releaseModel": "Freigabemodell",
+      "notSpecified": "Nicht angegeben"
     },
     "form": {
       "editTitle": "Datenfreigabe-Aktivität bearbeiten",
@@ -431,6 +433,7 @@
       "descriptionLabel": "Beschreibung",
       "sharedUsersLabel": "Geteilte Benutzer",
       "searchUsersPlaceholder": "Benutzer suchen",
+      "releaseModelLabel": "Freigabemodell",
       "releaseModelRequired": "Wählen Sie ein Freigabemodell aus.",
       "releaseModels": {
         "NON_PUBLIC": "Nicht öffentlich",
@@ -444,6 +447,7 @@
       },
       "recipientLabel": "Empfänger",
       "recipientAssessmentLabel": "Empfänger-Bewertung",
+      "configurationMismatch": "Beide Bewertungen müssen dieselbe Risikokonfiguration verwenden.",
       "datasetLabel": "Datensatz",
       "datasetAssessmentLabel": "Datensatz-Bewertung",
       "overrideTablesLabel": "Tabellenbewertungen des Datensatzes überschreiben",
@@ -451,17 +455,34 @@
       "originalValue": "Original: {{value}}",
       "updateButton": "Aktivität aktualisieren",
       "createButton": "Aktivität erstellen",
-      "nameRequired": "Name erforderlich.",
-      "selectAssessments": "Bewertungen auswählen."
+      "noRecipient": "Kein Empfänger",
+      "reviewStatusLabel": "Prüfstatus",
+      "replaceUnavailable": "Um die Aktivität zu speichern, wählen Sie einen anderen Eintrag aus.",
+      "noRecipientAssessment": "Keine Empfänger-Bewertung"
     },
     "alerts": {
-      "lockFailed": "Jemand anderes bearbeitet diese Datenfreigabe-Aktivität.",
-      "editingBy": "{{user}} bearbeitet diese Datenfreigabe-Aktivität gerade, daher wird sie schreibgeschützt angezeigt.",
-      "lockLost": "Verbindung zur Sperre verloren.",
-      "saveFailed": "Fehler beim Speichern der Aktivität.",
-      "error": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu."
+      "saveFailed": "Fehler beim Speichern der Aktivität."
     },
-    "releaseModelNotRecorded": "Freigabemodell nicht erfasst"
+    "releaseModelNotRecorded": "Freigabemodell nicht erfasst",
+    "reviewStatus": {
+      "UNDER_REVIEW": "In Prüfung",
+      "NEEDS_CHANGES": "Änderungen nötig",
+      "ACCEPTED": "Akzeptiert"
+    },
+    "review": {
+      "updatedBy": "Aktualisiert am {{date}} von {{user}}",
+      "nextReassessment": "Nächste Neubewertung: {{date}}",
+      "showHistory_one": "{{count}} früheren Eintrag anzeigen",
+      "showHistory_other": "{{count}} frühere Einträge anzeigen",
+      "hideHistory": "Frühere Einträge ausblenden",
+      "changedMeanwhile": "Die Aktivität oder eine ihrer Bewertungen wurde in der Zwischenzeit geändert. Diese Seite zeigt jetzt den aktuellen Stand. Prüfen Sie ihn, bevor Sie entscheiden. Ihre Eingaben bleiben erhalten.",
+      "acceptanceUnavailable": "„Akzeptiert“ ist nicht verfügbar, weil die Risikobewertung unvollständig ist.",
+      "statusInfo": "„Akzeptiert“ ist eine administrative Entscheidung über diese Bewertung. Der Status bedeutet nicht, dass der Datensatz anonym ist, alle nachgelagerten Anforderungen geprüft wurden oder die Freigabe rechtlich zulässig ist. REA berechnet nicht das tatsächliche Restrisiko der Daten.",
+      "reasons": {
+        "MATERIAL_CHANGE": "Automatisch zurückgesetzt, weil die akzeptierte Bewertung geändert wurde.",
+        "METHODOLOGY_UPDATE": "Automatisch gesetzt, weil die Bewertung auf eine neue Risikomethodik aktualisiert wurde."
+      }
+    }
   },
   "configurations": {
     "searchPlaceholder": "Konfigurationen durchsuchen",

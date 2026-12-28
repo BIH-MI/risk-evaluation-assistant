@@ -1,11 +1,13 @@
 // src/store/dataSharingActivities/dataSharingActivitiesSlice.js
 
 import { createSlice } from "@reduxjs/toolkit";
+import { getRejectedMessage } from "utils/errors";
 import {
     fetchDataSharingActivities,
     fetchDataSharingActivityById,
     createDataSharingActivity,
     updateDataSharingActivity,
+    updateManualRiskThreshold,
     deleteDataSharingActivity,
 } from "./dataSharingActivitiesThunks";
 
@@ -14,6 +16,17 @@ const initialState = {
     current: null,       // Single fetched activity (by ID)
     status: "idle",      // "idle" | "loading" | "succeeded" | "failed"
     error: null,         // Error message, if any
+};
+
+/** Replaces the previous version of an activity in the list and as the current one. */
+const storeActivity = (state, { payload }) => {
+    const index = state.items.findIndex(({ id }) => id === payload.id);
+    if (index !== -1) {
+        state.items[index] = payload;
+    }
+    if (state.current?.id === payload.id) {
+        state.current = payload;
+    }
 };
 
 const dataSharingActivitiesSlice = createSlice({
@@ -35,7 +48,7 @@ const dataSharingActivitiesSlice = createSlice({
             })
             .addCase(fetchDataSharingActivities.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload;
+                state.error = getRejectedMessage(action);
             });
 
         // Fetch one activity by ID
@@ -43,7 +56,6 @@ const dataSharingActivitiesSlice = createSlice({
             .addCase(fetchDataSharingActivityById.pending, (state) => {
                 state.status = "loading";
                 state.error = null;
-                state.current = null;
             })
             .addCase(fetchDataSharingActivityById.fulfilled, (state, action) => {
                 state.status = "succeeded";
@@ -51,7 +63,7 @@ const dataSharingActivitiesSlice = createSlice({
             })
             .addCase(fetchDataSharingActivityById.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload;
+                state.error = getRejectedMessage(action);
             });
 
         // Create a new activity
@@ -66,7 +78,7 @@ const dataSharingActivitiesSlice = createSlice({
             })
             .addCase(createDataSharingActivity.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload;
+                state.error = getRejectedMessage(action);
             });
 
         // Update an existing activity
@@ -77,20 +89,11 @@ const dataSharingActivitiesSlice = createSlice({
             })
             .addCase(updateDataSharingActivity.fulfilled, (state, action) => {
                 state.status = "succeeded";
-                const updated = action.payload;
-                // Replace in items array
-                const index = state.items.findIndex((a) => a.id === updated.id);
-                if (index !== -1) {
-                    state.items[index] = updated;
-                }
-                // If currently selected matches, update it too
-                if (state.current && state.current.id === updated.id) {
-                    state.current = updated;
-                }
+                storeActivity(state, action);
             })
             .addCase(updateDataSharingActivity.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload;
+                state.error = getRejectedMessage(action);
             });
 
         // Delete an activity
@@ -110,8 +113,11 @@ const dataSharingActivitiesSlice = createSlice({
             })
             .addCase(deleteDataSharingActivity.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload;
+                state.error = getRejectedMessage(action);
             });
+
+        // The report shows the progress and errors of a changed threshold itself.
+        builder.addCase(updateManualRiskThreshold.fulfilled, storeActivity);
     },
 });
 

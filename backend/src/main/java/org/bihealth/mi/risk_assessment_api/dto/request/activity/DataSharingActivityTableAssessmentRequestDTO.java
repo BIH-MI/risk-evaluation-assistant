@@ -1,12 +1,8 @@
 package org.bihealth.mi.risk_assessment_api.dto.request.activity;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.bihealth.mi.risk_assessment_api.model.activity.DataSharingActivity;
-import org.bihealth.mi.risk_assessment_api.model.assessment.activity.DataSharingActivityTableAssessment;
-import org.bihealth.mi.risk_assessment_api.repository.assessment.dataset.DatasetTableAssessmentAttributeRepository;
-import org.bihealth.mi.risk_assessment_api.repository.assessment.dataset.DatasetTableAssessmentRepository;
+import lombok.AllArgsConstructor;
 
 import java.util.List;
 
@@ -27,28 +23,4 @@ public class DataSharingActivityTableAssessmentRequestDTO {
 
     // Activity-specific attribute overrides for the selected table.
     private List<DataSharingActivityTableAttributeAssessmentRequestDTO> attributes;
-
-    /**
-     * Converts this DTO into a new, non-persisted DataSharingActivityTableAssessment entity.
-     *
-     * @param parent        The parent DataSharingActivity entity this assessment belongs to.
-     * @param tableRepo     The repository needed to fetch a reference to the master DatasetTableAssessment.
-     * @param attributeRepo The repository passed down to child attribute DTOs.
-     * @return A DataSharingActivityTableAssessment entity with its nested attributes.
-     */
-    public DataSharingActivityTableAssessment toEntity(
-            DataSharingActivity parent,
-            DatasetTableAssessmentRepository tableRepo,
-            DatasetTableAssessmentAttributeRepository attributeRepo
-    ) {
-        var ta = new DataSharingActivityTableAssessment();
-        ta.setDataSharingActivity(parent);
-        ta.setTable(tableRepo.getReferenceById(tableId));
-
-        for (var aDto : attributes) {
-            var attr = aDto.toEntity(ta, attributeRepo);
-            ta.getAttributes().add(attr);
-        }
-        return ta;
-    }
 }

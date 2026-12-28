@@ -10,6 +10,7 @@ import lombok.Setter;
 import org.bihealth.mi.risk_assessment_api.model.configuration.RiskCategory;
 import org.bihealth.mi.risk_assessment_api.model.configuration.Configuration;
 import org.bihealth.mi.risk_assessment_api.model.configuration.ConfigurationVersion;
+import org.hibernate.annotations.BatchSize;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,6 +29,10 @@ import java.util.Map;
 @Entity
 @Table(name = "questions")
 public class Question {
+
+    // A questionnaire is always read as a whole. Its texts and options are therefore
+    // loaded for many questions at once instead of with several queries per question.
+    static final int BATCH_SIZE = 100;
 
     // Database primary key for this question.
     @Id
@@ -64,10 +69,23 @@ public class Question {
 
     // Optional translated display text keyed by language code.
     @ElementCollection
+    @BatchSize(size = BATCH_SIZE)
     @CollectionTable(name = "question_text_translations", joinColumns = @JoinColumn(name = "question_id"))
     @MapKeyColumn(name = "language_code", length = 10)
     @Column(name = "translated_text", length = 1024)
     private Map<String, String> textTranslations = new HashMap<>();
+
+    // Optional help text that explains how to judge the question, with translations
+    // keyed by language code.
+    @Column(name = "explanation", length = 2048)
+    private String explanation;
+
+    @ElementCollection
+    @BatchSize(size = BATCH_SIZE)
+    @CollectionTable(name = "question_explanation_translations", joinColumns = @JoinColumn(name = "question_id"))
+    @MapKeyColumn(name = "language_code", length = 10)
+    @Column(name = "translated_text", length = 2048)
+    private Map<String, String> explanationTranslations = new HashMap<>();
 
     // Marks whether assessment forms should require an answer.
     @Column(name = "is_required", nullable = false)
@@ -81,8 +99,14 @@ public class Question {
     @Column(name = "weight", nullable = false)
     private double weight;
 
+    // Position in the questionnaire. Rows stored before the column existed have no
+    // explicit position; ConfigLoader restores it for the bundled questions.
+    @Column(name = "display_order", nullable = false, columnDefinition = "integer default -1")
+    private int displayOrder = -1;
+
     // Selectable answer options owned by this question.
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = BATCH_SIZE)
     @JsonManagedReference
     @OrderBy("displayOrder ASC, id ASC")
     private List<QuestionOption> options = new ArrayList<>();

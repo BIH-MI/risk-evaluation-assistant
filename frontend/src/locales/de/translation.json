@@ -359,6 +359,17 @@
       "descriptionLabel": "Beschreibung",
       "sharedUsersLabel": "Geteilte Benutzer",
       "searchUsersPlaceholder": "Benutzer suchen",
+      "releaseModelRequired": "Wählen Sie ein Freigabemodell aus.",
+      "releaseModels": {
+        "NON_PUBLIC": "Nicht öffentlich",
+        "SEMI_PUBLIC": "Teilöffentlich",
+        "PUBLIC": "Öffentlich"
+      },
+      "releaseModelDescriptions": {
+        "NON_PUBLIC": "Nur der bewertete Empfänger erhält die Daten. Die Empfänger-Bewertung bestimmt die Angriffswahrscheinlichkeit.",
+        "SEMI_PUBLIC": "Der Zugriff ist an Bedingungen wie eine Registrierung oder Nutzungsbedingungen geknüpft, die Empfänger werden aber nicht bewertet. Vorsorglich wird die Angriffswahrscheinlichkeit auf 100 % gesetzt.",
+        "PUBLIC": "Alle können auf die Daten zugreifen. Bei öffentlichen Freigaben sind Angaben zum Empfänger optional. Die Angriffswahrscheinlichkeit ist auf 100 % festgelegt, unabhängig von den Schutzmaßnahmen des Empfängers."
+      },
       "recipientLabel": "Empfänger",
       "recipientAssessmentLabel": "Empfänger-Bewertung",
       "datasetLabel": "Datensatz",
@@ -376,7 +387,8 @@
       "lockLost": "Verbindung zur Sperre verloren.",
       "saveFailed": "Fehler beim Speichern der Aktivität.",
       "error": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu."
-    }
+    },
+    "releaseModelNotRecorded": "Freigabemodell nicht erfasst"
   },
   "configurations": {
     "searchPlaceholder": "Konfigurationen durchsuchen...",
@@ -617,7 +629,7 @@
     "recipientAssessment": "Empfängerbewertung durchführen:",
     "recipientAssessmentDesc": "Fragebögen bewerten die Motive und Kapazitäten des Empfängers sowie die vorhandenen mildernden Maßnahmen (rechtlich, technisch und verfahrenstechnisch).",
     "defineActivity": "Datenfreigabe-Aktivität definieren:",
-    "defineActivityDesc": "Ein spezifisches Freigabeszenario wird durch die Kombination einer Datensatzbewertung mit einer Empfängerbewertung erstellt. REA generiert dann die kontextabhängigen Ausgaben (z. B. Angriffswahrscheinlichkeit und empfohlener Anonymisierungsschwellenwert).",
+    "defineActivityDesc": "Ein spezifisches Freigabeszenario wird aus einer Datensatzbewertung, einem Freigabemodell und bei nicht öffentlichen Freigaben einer Empfängerbewertung erstellt. REA generiert dann die kontextabhängigen Ausgaben (z. B. Angriffswahrscheinlichkeit und empfohlener Anonymisierungsschwellenwert).",
     "reviewReport": "Risikobericht überprüfen:",
     "reviewReportDesc": "Benutzer erhalten eine visuelle und numerische Aufschlüsselung der Bewertungen und der abgeleiteten Parameter, die zur Konfiguration von Anonymisierungstools verwendet werden können.",
     "workflowAlt": "Anwendungs-Workflow"

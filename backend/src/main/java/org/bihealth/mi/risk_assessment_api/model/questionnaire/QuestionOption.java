@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -39,6 +40,7 @@ public class QuestionOption {
 
     // Optional translated display text keyed by language code.
     @ElementCollection
+    @BatchSize(size = Question.BATCH_SIZE)
     @CollectionTable(name = "question_option_translations", joinColumns = @JoinColumn(name = "option_id"))
     @MapKeyColumn(name = "language_code", length = 10)
     @Column(name = "translated_text", length = 1024)

@@ -18,6 +18,7 @@ public class RiskRequestDTO {
     // DataSharingActivity whose linked assessments should be calculated.
     private Long activityId;
 
-    // Optional threshold override; null means use the configuration threshold.
+    // Optional threshold override; null means use the manual threshold saved with
+    // the activity or, if there is none, the configuration threshold.
     private Double manualRiskThreshold;
 }

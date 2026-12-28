@@ -78,6 +78,10 @@ public class Configuration extends AuditableEntity {
     @JsonIgnore
     private List<ReidentificationThreshold> reidThresholds = new ArrayList<>();
 
+    @Transient
+    @JsonIgnore
+    private Integer minimumEquivalenceClassSize = ConfigurationVersion.DEFAULT_MINIMUM_EQUIVALENCE_CLASS_SIZE;
+
     public Optional<ConfigurationVersion> getCurrentVersionEntity() {
         return versions.stream()
                 .max(Comparator.comparing(ConfigurationVersion::getVersionNumber));
@@ -144,5 +148,20 @@ public class Configuration extends AuditableEntity {
     @JsonProperty("reidThresholds")
     public void setReidThresholds(List<ReidentificationThreshold> reidThresholds) {
         this.reidThresholds = reidThresholds == null ? new ArrayList<>() : reidThresholds;
+    }
+
+    /**
+     * Null means that the version was stored without the safeguard, so it is not
+     * replaced by the transient default.
+     */
+    @JsonProperty("minimumEquivalenceClassSize")
+    public Integer getMinimumEquivalenceClassSize() {
+        ConfigurationVersion version = getCurrentVersionEntity().orElse(null);
+        return version == null ? minimumEquivalenceClassSize : version.getMinimumEquivalenceClassSize();
+    }
+
+    @JsonProperty("minimumEquivalenceClassSize")
+    public void setMinimumEquivalenceClassSize(Integer minimumEquivalenceClassSize) {
+        this.minimumEquivalenceClassSize = minimumEquivalenceClassSize;
     }
 }

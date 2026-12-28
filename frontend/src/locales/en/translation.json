@@ -357,6 +357,17 @@
       "descriptionLabel": "Description",
       "sharedUsersLabel": "Shared Users",
       "searchUsersPlaceholder": "Search users",
+      "releaseModelRequired": "Select a release model.",
+      "releaseModels": {
+        "NON_PUBLIC": "Non-public",
+        "SEMI_PUBLIC": "Semi-public",
+        "PUBLIC": "Public"
+      },
+      "releaseModelDescriptions": {
+        "NON_PUBLIC": "Only the assessed recipient receives the data. The recipient assessment determines the attack probability.",
+        "SEMI_PUBLIC": "Access has conditions, such as registration or terms of use, but recipients are not assessed. As a conservative policy, the attack probability is set to 100%.",
+        "PUBLIC": "Anyone can access the data. For public releases, recipient information is optional. The attack probability is fixed at 100%, regardless of recipient safeguards."
+      },
       "recipientLabel": "Recipient",
       "recipientAssessmentLabel": "Recipient Assessment",
       "datasetLabel": "Dataset",
@@ -374,7 +385,8 @@
       "lockLost": "Lost lock connectivity.",
       "saveFailed": "Failed to save activity.",
       "error": "Something went wrong. Please refresh page."
-    }
+    },
+    "releaseModelNotRecorded": "Release model not recorded"
   },
   "configurations": {
     "searchPlaceholder": "configurations...",

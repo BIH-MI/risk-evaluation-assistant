@@ -11,9 +11,11 @@ import org.hibernate.annotations.OnDeleteAction;
 /**
  * Persisted risk report for a data-sharing activity.
  *
- * <p>The current risk endpoint can return stateless report DTOs, but this entity
- * represents the stored report shape when results are saved. The fields capture
- * the final formula inputs and selected framework category classifications.</p>
+ * <p>The risk endpoint returns stateless report DTOs. This entity contains the
+ * result an activity had before an earlier version of REA updated its assessments
+ * to a newer methodology. New records are no longer created, but the existing ones
+ * are still shown. The fields capture the final formula inputs and selected
+ * framework category classifications.</p>
  */
 @Getter
 @Setter
@@ -54,6 +56,14 @@ public class Report extends AuditableEntity {
 
     @Column(name = "invasion_privacy_classification")
     private String invasionPrivacyClassification;
+
+    // Assessments this result was calculated from. Plain IDs keep the trace even
+    // though the activity itself links the updated assessments.
+    @Column(name = "dataset_assessment_id")
+    private Long datasetAssessmentId;
+
+    @Column(name = "recipient_assessment_id")
+    private Long recipientAssessmentId;
 
     // Activity this report evaluates. The activity links the dataset and recipient assessments.
     @OneToOne(fetch = FetchType.LAZY)

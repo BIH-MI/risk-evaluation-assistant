@@ -17,7 +17,7 @@ import java.util.List;
  * <p>The root {@link Configuration} carries identity, sharing, default status,
  * and the current-version pointer. This entity owns the versioned framework
  * content used by assessments: categories, bands, questions/options, matrix
- * rules, and re-identification thresholds.</p>
+ * rules, re-identification thresholds, and the minimum equivalence class size.</p>
  */
 @Getter
 @Setter
@@ -33,6 +33,8 @@ import java.util.List;
 )
 public class ConfigurationVersion extends AuditableEntity {
 
+    public static final int DEFAULT_MINIMUM_EQUIVALENCE_CLASS_SIZE = 3;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "configuration_id", nullable = false)
     @JsonIgnore
@@ -43,6 +45,14 @@ public class ConfigurationVersion extends AuditableEntity {
 
     @Column(name = "default_language", length = 10, nullable = false)
     private String defaultLanguage = "en";
+
+    // Smallest equivalence class allowed in non-public releases. It is an REA policy
+    // in addition to the calculated risk ceiling and not a requirement of the cited
+    // guidelines. It is null only in versions that were stored while the safeguard
+    // could be switched off. The database default applies it to versions that were
+    // stored before the column existed.
+    @Column(name = "minimum_equivalence_class_size", columnDefinition = "integer default 3")
+    private Integer minimumEquivalenceClassSize = DEFAULT_MINIMUM_EQUIVALENCE_CLASS_SIZE;
 
     @OneToMany(mappedBy = "configurationVersion", cascade = CascadeType.ALL, orphanRemoval = false)
     @JsonManagedReference

@@ -77,7 +77,7 @@ export default function DocumentationPage() {
             </strong>{" "}
             {t(
               "documentation.defineActivityDesc",
-              "A specific sharing scenario is created by combining a dataset assessment with a recipient assessment. REA then generates the context-dependent outputs (eg, attack probability and recommended anonymization threshold)."
+              "A specific sharing scenario is created from a dataset assessment, a release model, and, for non-public releases, a recipient assessment. REA then generates the context-dependent outputs (eg, attack probability and recommended anonymization threshold)."
             )}
           </RATypography>
         </RABox>

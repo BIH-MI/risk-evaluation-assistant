@@ -16,6 +16,7 @@ import org.bihealth.mi.risk_assessment_api.repository.configuration.RiskCategory
 import org.bihealth.mi.risk_assessment_api.repository.configuration.RiskMatrixRepository;
 import org.bihealth.mi.risk_assessment_api.repository.questionnaire.QuestionRepository;
 import org.bihealth.mi.risk_assessment_api.service.ConfigurationService;
+import org.bihealth.mi.risk_assessment_api.utils.RiskModelRules;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.io.Resource;
@@ -27,13 +28,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import static org.bihealth.mi.risk_assessment_api.utils.RiskModelRules.normalizeKey;
 
 /**
  * Loads the bundled risk framework definitions before any sample data is created.
@@ -62,6 +63,49 @@ public class ConfigLoader implements CommandLineRunner {
 
     // Matches every bundled framework JSON file on the application classpath.
     private static final String CONFIG_DIR_PATTERN = "classpath*:data/*.json";
+
+    // El Emam risk model and description that were bundled before the IPC 2025
+    // update. Only configurations that still match this model are updated. The
+    // format is defined by RiskModelRules.signature.
+    private static final String SUPERSEDED_DESCRIPTION = "Risk assessment split into Dataset Assessment (Data Risk) "
+            + "and Recipient Assessment (Context Risk). This config is a combination of El Emam questions and IPC method.";
+    private static final List<String> SUPERSEDED_RISK_MODEL = """
+            band|CONTROLS|HIGH|30.0|100.0
+            band|CONTROLS|LOW|5.0|15.0
+            band|CONTROLS|MEDIUM|15.0|30.0
+            band|CONTROLS|NONE|0.0|5.0
+            band|IMPACT|HIGH|25.0|50.0
+            band|IMPACT|LOW|0.0|10.0
+            band|IMPACT|MAX|50.0|100.0
+            band|IMPACT|MEDIUM|10.0|25.0
+            band|LIKELIHOOD|HIGH|30.0|50.0
+            band|LIKELIHOOD|LOW|0.0|10.0
+            band|LIKELIHOOD|MAX|50.0|100.0
+            band|LIKELIHOOD|MEDIUM|10.0|30.0
+            category|CONTROLS|RECIPIENT_ASSESSMENT|DECREASES_RISK
+            category|IMPACT|DATASET_ASSESSMENT|INCREASES_RISK
+            category|LIKELIHOOD|RECIPIENT_ASSESSMENT|INCREASES_RISK
+            matrix|{CONTROLS=HIGH, LIKELIHOOD=HIGH}|0.2
+            matrix|{CONTROLS=HIGH, LIKELIHOOD=LOW}|0.05
+            matrix|{CONTROLS=HIGH, LIKELIHOOD=MAX}|0.4
+            matrix|{CONTROLS=HIGH, LIKELIHOOD=MEDIUM}|0.1
+            matrix|{CONTROLS=LOW, LIKELIHOOD=HIGH}|0.6
+            matrix|{CONTROLS=LOW, LIKELIHOOD=LOW}|0.4
+            matrix|{CONTROLS=LOW, LIKELIHOOD=MAX}|0.8
+            matrix|{CONTROLS=LOW, LIKELIHOOD=MEDIUM}|0.5
+            matrix|{CONTROLS=MEDIUM, LIKELIHOOD=HIGH}|0.4
+            matrix|{CONTROLS=MEDIUM, LIKELIHOOD=LOW}|0.2
+            matrix|{CONTROLS=MEDIUM, LIKELIHOOD=MAX}|0.6
+            matrix|{CONTROLS=MEDIUM, LIKELIHOOD=MEDIUM}|0.3
+            matrix|{CONTROLS=NONE, LIKELIHOOD=HIGH}|0.9
+            matrix|{CONTROLS=NONE, LIKELIHOOD=LOW}|0.6
+            matrix|{CONTROLS=NONE, LIKELIHOOD=MAX}|1.0
+            matrix|{CONTROLS=NONE, LIKELIHOOD=MEDIUM}|0.8
+            threshold|HIGH|0.05
+            threshold|LOW|0.1
+            threshold|MAX|0.05
+            threshold|MEDIUM|0.075
+            """.lines().toList();
 
     /**
      * Uses a private ObjectMapper copy so lenient seed-file parsing is limited
@@ -113,7 +157,9 @@ public class ConfigLoader implements CommandLineRunner {
 
         // The seed loader is idempotent by configuration name. Existing records
         // are left untouched so local edits made through the application are not
-        // overwritten on each restart.
+        // overwritten on each restart. The only exceptions are the one-time update
+        // of a superseded bundled risk model, missing question positions, and missing
+        // provenance. Corrections and the revised SPHN policy are only offered as a draft.
         List<Configuration> existingConfigs = configRepo.findAll();
         backfillLegacyVersions(existingConfigs);
         backfillAssessmentConfigurationVersions();
@@ -132,7 +178,7 @@ public class ConfigLoader implements CommandLineRunner {
 
     private void backfillLegacyVersions(List<Configuration> existingConfigs) {
         for (Configuration config : existingConfigs) {
-            if (config.getCurrentVersionEntity().isPresent()) {
+            if (!config.getVersions().isEmpty()) {
                 continue;
             }
 
@@ -224,7 +270,8 @@ public class ConfigLoader implements CommandLineRunner {
 
     private ConfigurationVersion resolveCurrentVersion(Configuration config) {
         return config.getCurrentVersionEntity()
-                .or(() -> configurationVersionRepository.findTopByConfigurationIdOrderByVersionNumberDesc(config.getId()))
+                .or(() -> configurationVersionRepository
+                        .findTopByConfigurationIdAndDraftFalseOrderByVersionNumberDesc(config.getId()))
                 .orElse(null);
     }
 
@@ -241,26 +288,23 @@ public class ConfigLoader implements CommandLineRunner {
             config.setCreatorUsername("admin");
             config.setActive(true);
 
-            // Make the bundled frameworks visible to the demo users created by
-            // the rest of the setup process.
-            config.setSharedUsernames(new HashSet<>(Arrays.asList(
-                    "user",
-                    "anna.mueller",
-                    "max.mustermann",
-                    "sophie.becker",
-                    "lukas.schmidt"
-            )));
-
             // Validate references before the aggregate is written. A malformed
             // framework would otherwise fail much later during risk computation.
             linkAndValidateConfig(config, resource.getFilename());
+            restoreQuestionOrder(config);
 
             if (existingConfigNames.contains(config.getName())) {
-                System.out.println("   -> Skipping '" + config.getName() + "' (Already exists)");
+                Configuration existing = findByName(config.getName());
+                updateExistingConfiguration(existing, config);
                 return;
             }
 
-            // Persist the root configuration plus immutable version 1 content.
+            // Both files contain the approved first published version. Only a
+            // previously installed configuration needs a correction draft.
+            // Reinstalling a missing bundle must not displace a local default.
+            if (config.isDefault() && configRepo.findAll().stream().anyMatch(Configuration::isDefault)) {
+                config.setDefault(false);
+            }
             configurationService.createConfiguration(config, "admin");
             existingConfigNames.add(config.getName());
             System.out.println("   ✅ Successfully saved: '" + config.getName() + "'");
@@ -272,6 +316,127 @@ public class ConfigLoader implements CommandLineRunner {
             // continuing would produce incomplete or misleading risk results.
             throw new IllegalStateException("Failed to load bundled configuration '" + resource.getFilename() + "'.", e);
         }
+    }
+
+    /**
+     * Questions used to be stored in a random order and without a position. Those of
+     * the bundled configuration get its order back, also in copies and earlier
+     * versions of it. Any other question of such a version follows at the end.
+     */
+    private void restoreQuestionOrder(Configuration bundled) {
+        List<String> bundledTexts = bundled.getQuestions().stream().map(Question::getText).toList();
+
+        for (ConfigurationVersion version : configurationVersionRepository.findDistinctByQuestionsDisplayOrderLessThan(0)) {
+            List<Question> questions = version.getQuestions();
+            if (questions.stream().map(SphnConfigurationRevision::currentQuestionText)
+                    .noneMatch(bundledTexts::contains)) {
+                continue;
+            }
+
+            questions.sort(Comparator
+                    .comparingInt((Question question) -> bundledPosition(question, bundledTexts))
+                    .thenComparing(Question::getId));
+            for (int position = 0; position < questions.size(); position++) {
+                questions.get(position).setDisplayOrder(position);
+            }
+            System.out.println("   -> Restored the question order of '" + version.getName()
+                    + "' (version " + version.getVersionNumber() + ")");
+        }
+    }
+
+    private int bundledPosition(Question question, List<String> bundledTexts) {
+        // Match the revised English wording for ordering only. Historical texts stay intact.
+        String text = SphnConfigurationRevision.currentQuestionText(question);
+        int position = bundledTexts.indexOf(BundledConfigurationCorrections.currentQuestionText(text));
+        return position < 0 ? bundledTexts.size() : position;
+    }
+
+    private Configuration findByName(String name) {
+        return configRepo.findAll().stream()
+                .filter(config -> name.equals(config.getName()))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    /**
+     * Brings a configuration with the name of a bundled one up to date.
+     *
+     * <p>A customized risk model stays as it is. A customized questionnaire does not
+     * prevent the update and is kept.</p>
+     */
+    private void updateExistingConfiguration(Configuration existing, Configuration bundled) {
+        ConfigurationVersion current = resolveCurrentVersion(existing);
+        if (current == null) {
+            return;
+        }
+        List<String> bundledRiskModel = RiskModelRules.signature(
+                bundled.getRiskCategories(), bundled.getRiskMatrices(), bundled.getReidThresholds());
+
+        // This one-time update predates correction drafts and belongs only to El Emam.
+        if ("El Emam Risk Exposure Model".equals(bundled.getName())
+                && usesSupersededRiskModel(existing, current, bundledRiskModel)) {
+            replaceRiskModel(existing, current, bundled);
+        } else if (current.getProvenance() == null && RiskModelRules.signature(current).equals(bundledRiskModel)) {
+            // Only document older versions whose parameters still match the bundle.
+            current.setProvenance(BundledConfigurationCorrections.provenanceFor(current, bundled));
+        }
+        offerDraft(existing, bundled, bundledRiskModel);
+    }
+
+    /**
+     * Adds one draft with all changes that REA proposes for a bundled configuration:
+     * corrections of superseded content and the revised SPHN policy. An administrator decides
+     * whether to publish it. Until then, the published version and all assessments stay as
+     * they are.
+     *
+     * <p>An administrator's draft takes precedence. Check for remaining corrections
+     * after it has been published, without modifying it on startup.</p>
+     */
+    private void offerDraft(Configuration existing, Configuration bundled, List<String> bundledRiskModel) {
+        boolean hasDraft = existing.getVersions().stream().anyMatch(ConfigurationVersion::isDraft);
+        if (!existing.isActive() || hasDraft) {
+            return;
+        }
+
+        ConfigurationVersion draft = configurationService.copyPublishedVersion(existing, "admin");
+        boolean corrected = BundledConfigurationCorrections.correct(draft, existing.getVersions(), bundled);
+        boolean revised = SphnConfigurationRevision.apply(draft, existing.getVersions());
+        if (corrected || revised) {
+            // A legacy SPHN version with the previous boundary could not receive the
+            // new source information above. Only its revised copy can match it.
+            if (revised && draft.getProvenance() == null && RiskModelRules.signature(draft).equals(bundledRiskModel)) {
+                draft.setProvenance(BundledConfigurationCorrections.provenanceFor(draft, bundled));
+            }
+            configurationService.addDraft(existing, draft);
+            System.out.println("   ✅ Added a draft with proposed changes to '" + existing.getName()
+                    + "' (version " + draft.getVersionNumber() + ")");
+        }
+    }
+
+    /**
+     * A configuration that received the bundled model before is not updated again,
+     * even if the superseded model was restored on purpose afterwards.
+     */
+    private boolean usesSupersededRiskModel(
+            Configuration existing,
+            ConfigurationVersion current,
+            List<String> bundledRiskModel
+    ) {
+        return SUPERSEDED_RISK_MODEL.equals(RiskModelRules.signature(current))
+                && existing.getVersions().stream().map(RiskModelRules::signature).noneMatch(bundledRiskModel::equals);
+    }
+
+    /**
+     * Adds a version with the bundled risk model. The earlier version and its assessments
+     * stay as they are. A user decides whether to assess again with the new version.
+     */
+    private void replaceRiskModel(Configuration existing, ConfigurationVersion current, Configuration bundled) {
+        String description = SUPERSEDED_DESCRIPTION.equals(current.getDescription())
+                ? bundled.getDescription()
+                : current.getDescription();
+        ConfigurationVersion updated = configurationService.updateRiskModel(existing, bundled, description, "admin");
+        System.out.println("   ✅ Updated the risk model of '" + existing.getName()
+                + "' (version " + updated.getVersionNumber() + ")");
     }
 
     /**
@@ -297,7 +462,7 @@ public class ConfigLoader implements CommandLineRunner {
                     }
                 })
                 .collect(Collectors.toMap(
-                        cat -> normalize(cat.getCode()),
+                        cat -> normalizeKey(cat.getCode()),
                         cat -> cat,
                         (first, duplicate) -> {
                             throw new IllegalStateException("Duplicate risk category code '" + first.getCode()
@@ -311,7 +476,7 @@ public class ConfigLoader implements CommandLineRunner {
                 // time that code is resolved to the actual RiskCategory entity.
                 q.setConfiguration(config);
 
-                RiskCategory mappedCategory = categoryMap.get(normalize(q.getCategoryCode()));
+                RiskCategory mappedCategory = categoryMap.get(normalizeKey(q.getCategoryCode()));
                 if (mappedCategory == null) {
                     throw new IllegalStateException("Question '" + q.getText() + "' in " + filename
                             + " references unknown categoryCode '" + q.getCategoryCode() + "'.");
@@ -353,14 +518,14 @@ public class ConfigLoader implements CommandLineRunner {
             }
 
             for (Map.Entry<String, String> condition : matrix.getConditions().entrySet()) {
-                RiskCategory category = categoryMap.get(normalize(condition.getKey()));
+                RiskCategory category = categoryMap.get(normalizeKey(condition.getKey()));
                 if (category == null) {
                     throw new IllegalStateException("Risk matrix in " + filename
                             + " references unknown category '" + condition.getKey() + "'.");
                 }
 
                 boolean bandExists = category.getRiskBands() != null && category.getRiskBands().stream()
-                        .anyMatch(band -> normalize(band.getLabel()).equals(normalize(condition.getValue())));
+                        .anyMatch(band -> normalizeKey(band.getLabel()).equals(normalizeKey(condition.getValue())));
                 if (!bandExists) {
                     throw new IllegalStateException("Risk matrix in " + filename + " references unknown band '"
                             + condition.getValue() + "' for category '" + category.getCode() + "'.");
@@ -383,7 +548,7 @@ public class ConfigLoader implements CommandLineRunner {
             return;
         }
 
-        RiskCategory impactCategory = categoryMap.get("IMPACT");
+        RiskCategory impactCategory = categoryMap.get(RiskModelRules.IMPACT_CATEGORY);
         if (impactCategory == null || impactCategory.getRiskBands() == null) {
             throw new IllegalStateException("Configuration '" + config.getName()
                     + "' in " + filename + " must define an IMPACT category with bands.");
@@ -391,22 +556,15 @@ public class ConfigLoader implements CommandLineRunner {
 
         Set<String> impactBands = impactCategory.getRiskBands().stream()
                 .map(RiskBand::getLabel)
-                .map(this::normalize)
+                .map(RiskModelRules::normalizeKey)
                 .collect(Collectors.toSet());
 
         for (ReidentificationThreshold threshold : config.getReidThresholds()) {
             threshold.setConfiguration(config);
-            if (!impactBands.contains(normalize(threshold.getRiskClassification()))) {
+            if (!impactBands.contains(normalizeKey(threshold.getRiskClassification()))) {
                 throw new IllegalStateException("Threshold '" + threshold.getRiskClassification()
                         + "' in " + filename + " does not match an IMPACT band.");
             }
         }
-    }
-
-    /**
-     * Canonical form used only for configuration reference matching.
-     */
-    private String normalize(String value) {
-        return value == null ? "" : value.trim().toUpperCase(Locale.ROOT);
     }
 }

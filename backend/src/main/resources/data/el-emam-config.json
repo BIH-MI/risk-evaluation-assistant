@@ -1,7 +1,15 @@
 {
   "name": "El Emam Risk Exposure Model",
-  "description": "Risk assessment split into Dataset Assessment (Data Risk) and Recipient Assessment (Context Risk). This config is a combination of El Emam questions and IPC method.",
+  "description": "Risk assessment split into Dataset Assessment (Data Risk) and Recipient Assessment (Context Risk). This config combines the El Emam questions with the IPC 2025 de-identification guidelines.",
   "defaultLanguage": "en",
+  "provenance": {
+    "frameworkName": "De-identification Guidelines for Structured Data",
+    "frameworkEdition": "Updated and Expanded, October 2025",
+    "sourceReference": "Information and Privacy Commissioner of Ontario. De-identification Guidelines for Structured Data. Updated and Expanded, October 2025.",
+    "sourceUrl": "https://www.ipc.on.ca/en/media/5946/download",
+    "origin": "ADAPTED",
+    "modificationRationale": "The attack probabilities and impact thresholds follow the guidelines. Questionnaire weights, answer scores, classification boundaries, high-risk triggers, and the minimum equivalence class size are specific to REA. This includes the scoring direction of the Impact questions about the original collection conditions and the disclosure caveat."
+  },
   "riskCategories": [
     {
       "code": "IMPACT",
@@ -11,8 +19,7 @@
       "riskBands": [
         { "label": "LOW", "rangeMinimum": 0.0, "rangeMaximum": 10.0 },
         { "label": "MEDIUM", "rangeMinimum": 10, "rangeMaximum": 25.0 },
-        { "label": "HIGH", "rangeMinimum": 25, "rangeMaximum": 50.0 },
-        { "label": "MAX", "rangeMinimum": 50, "rangeMaximum": 100.0 }
+        { "label": "HIGH", "rangeMinimum": 25, "rangeMaximum": 100.0 }
       ]
     },
     {
@@ -21,8 +28,7 @@
       "assessmentPhase": "RECIPIENT_ASSESSMENT",
       "riskEffect": "DECREASES_RISK",
       "riskBands": [
-        { "label": "NONE", "rangeMinimum": 0.0, "rangeMaximum": 5.0 },
-        { "label": "LOW", "rangeMinimum": 5, "rangeMaximum": 15.0 },
+        { "label": "LOW", "rangeMinimum": 0.0, "rangeMaximum": 15.0 },
         { "label": "MEDIUM", "rangeMinimum": 15, "rangeMaximum": 30.0 },
         { "label": "HIGH", "rangeMinimum": 30, "rangeMaximum": 100.0 }
       ]
@@ -35,8 +41,7 @@
       "riskBands": [
         { "label": "LOW", "rangeMinimum": 0.0, "rangeMaximum": 10.0 },
         { "label": "MEDIUM", "rangeMinimum": 10, "rangeMaximum": 30.0 },
-        { "label": "HIGH", "rangeMinimum": 30, "rangeMaximum": 50.0 },
-        { "label": "MAX", "rangeMinimum": 50, "rangeMaximum": 100.0 }
+        { "label": "HIGH", "rangeMinimum": 30, "rangeMaximum": 100.0 }
       ]
     }
   ],
@@ -44,6 +49,8 @@
     {
       "categoryCode": "IMPACT",
       "text": "The personal information is highly detailed",
+      "explanation": "Consider how specific the records are: for example, exact dates, precise locations, detailed diagnoses or extensive information about each person. Assess the detail in the data intended for sharing.",
+      "explanationTranslations": {"de": "Berücksichtigen Sie, wie genau die Angaben sind, etwa exakte Daten, präzise Ortsangaben, detaillierte Diagnosen oder umfangreiche Informationen zu jeder Person. Beurteilen Sie die zur Weitergabe vorgesehenen Daten."},
       "textTranslations": { "de": "Die personenbezogenen Daten sind sehr detailliert" },
       "weight": 5.0,
       "options": [
@@ -77,6 +84,8 @@
     {
       "categoryCode": "IMPACT",
       "text": "The information comes from a sensitive context",
+      "explanation": "Consider what the source or setting could reveal about a person, even if individual fields appear ordinary. For example, inclusion in a specialist clinic dataset may itself reveal sensitive information.",
+      "explanationTranslations": {"de": "Berücksichtigen Sie, was die Quelle oder der Erhebungskontext über eine Person erkennen lässt, auch wenn einzelne Felder unauffällig erscheinen. Bereits die Aufnahme in einen Datensatz einer spezialisierten Klinik kann sensible Informationen offenlegen."},
       "textTranslations": { "de": "Die Informationen stammen aus einem sensiblen Kontext" },
       "weight": 5.0,
       "options": [
@@ -88,17 +97,21 @@
     {
       "categoryCode": "IMPACT",
       "text": "The conditions that were established at the time the information was first collected are consistent with the intended purpose of the recipient",
+      "explanation": "Compare the recipient’s planned use with the conditions stated when the data were collected, such as the consent wording, participant information or agreed purpose. Consider whether the planned use fits those conditions.",
+      "explanationTranslations": {"de": "Vergleichen Sie die geplante Nutzung durch den Empfänger mit den Bedingungen bei der Datenerhebung, etwa der Einwilligung, der Teilnehmerinformation oder dem vereinbarten Zweck. Prüfen Sie, ob die geplante Nutzung dazu passt."},
       "textTranslations": { "de": "Die zum Zeitpunkt der ursprünglichen Datenerhebung festgelegten Bedingungen stimmen mit dem beabsichtigten Zweck des Empfängers überein" },
       "weight": 1.0,
       "options": [
-        { "text": "Yes", "textTranslations": { "de": "Ja" }, "score": 10.0, "isHighRiskTrigger": false, "impact": "NEGATIVE" },
+        { "text": "Yes", "textTranslations": { "de": "Ja" }, "score": 0.0, "isHighRiskTrigger": false, "impact": "POSITIVE" },
         { "text": "N/A", "textTranslations": { "de": "Nicht zutreffend" }, "score": 3.0, "isHighRiskTrigger": false, "impact": "NEUTRAL" },
-        { "text": "No", "textTranslations": { "de": "Nein" }, "score": 0.0, "isHighRiskTrigger": false, "impact": "POSITIVE" }
+        { "text": "No", "textTranslations": { "de": "Nein" }, "score": 10.0, "isHighRiskTrigger": false, "impact": "NEGATIVE" }
       ]
     },
     {
       "categoryCode": "IMPACT",
       "text": "There is a commitment or promise not to disclose to any third party or institution",
+      "explanation": "Check whether participants or the data provider were promised that the information would not be shared with another person or organisation. Refer to the relevant consent materials or agreements.",
+      "explanationTranslations": {"de": "Prüfen Sie, ob Teilnehmenden oder dem Datengeber zugesagt wurde, die Informationen nicht an andere Personen oder Organisationen weiterzugeben. Ziehen Sie die entsprechenden Einwilligungsunterlagen oder Vereinbarungen heran."},
       "textTranslations": { "de": "Es gibt eine Verpflichtung oder Zusage, keine Daten an Dritte oder Institutionen weiterzugeben" },
       "weight": 10.0,
       "options": [
@@ -110,17 +123,21 @@
     {
       "categoryCode": "IMPACT",
       "text": "There is a caveat stating that information can be disclosed in a manner consistent with the original purpose for its collection",
+      "explanation": "Here, ‘caveat’ means an explicit clause or qualification in the collection terms. Check whether it states that sharing is permitted when it remains consistent with the original collection purpose.",
+      "explanationTranslations": {"de": "Mit „Vorbehalt“ ist hier eine ausdrückliche Klausel oder Einschränkung in den Erhebungsbedingungen gemeint. Prüfen Sie, ob sie eine Weitergabe erlaubt, sofern diese mit dem ursprünglichen Erhebungszweck vereinbar bleibt."},
       "textTranslations": { "de": "Es gibt einen Vorbehalt, der besagt, dass Informationen in einer Weise offengelegt werden können, die mit dem ursprünglichen Zweck ihrer Erhebung vereinbar ist" },
       "weight": 1.0,
       "options": [
-        { "text": "Yes", "textTranslations": { "de": "Ja" }, "score": 10.0, "isHighRiskTrigger": false, "impact": "NEGATIVE" },
+        { "text": "Yes", "textTranslations": { "de": "Ja" }, "score": 0.0, "isHighRiskTrigger": false, "impact": "POSITIVE" },
         { "text": "N/A", "textTranslations": { "de": "Nicht zutreffend" }, "score": 3.0, "isHighRiskTrigger": false, "impact": "NEUTRAL" },
-        { "text": "No", "textTranslations": { "de": "Nein" }, "score": 0.0, "isHighRiskTrigger": false, "impact": "POSITIVE" }
+        { "text": "No", "textTranslations": { "de": "Nein" }, "score": 10.0, "isHighRiskTrigger": false, "impact": "NEGATIVE" }
       ]
     },
     {
       "categoryCode": "IMPACT",
       "text": "The information was compiled or obtained under guarantees that preclude some or all types of disclosure",
+      "explanation": "Check for confidentiality assurances or agreements made when the data were obtained that prohibit sharing altogether or prohibit particular types of sharing. Examples include restrictions on recipients, purposes or onward disclosure.",
+      "explanationTranslations": {"de": "Prüfen Sie, ob bei der Datenerhebung Vertraulichkeitszusagen oder Vereinbarungen bestanden, die eine Weitergabe vollständig oder teilweise untersagen. Beispiele sind Einschränkungen hinsichtlich Empfängern, Zwecken oder weiterer Weitergabe."},
       "textTranslations": { "de": "Die Informationen wurden unter Garantien zusammengestellt oder erlangt, die einige oder alle Arten der Offenlegung ausschließen" },
       "weight": 10.0,
       "options": [
@@ -135,9 +152,9 @@
       "textTranslations": { "de": "Die Informationen wurden unaufgefordert, frei oder freiwillig mit geringer Erwartung an absolute Vertraulichkeit gegeben" },
       "weight": 1.0,
       "options": [
-        { "text": "Yes", "textTranslations": { "de": "Ja" }, "score": 10.0, "isHighRiskTrigger": false, "impact": "NEGATIVE" },
+        { "text": "Yes", "textTranslations": { "de": "Ja" }, "score": 0.0, "isHighRiskTrigger": false, "impact": "POSITIVE" },
         { "text": "N/A", "textTranslations": { "de": "Nicht zutreffend" }, "score": 3.0, "isHighRiskTrigger": false, "impact": "NEUTRAL" },
-        { "text": "No", "textTranslations": { "de": "Nein" }, "score": 0.0, "isHighRiskTrigger": false, "impact": "POSITIVE" }
+        { "text": "No", "textTranslations": { "de": "Nein" }, "score": 10.0, "isHighRiskTrigger": false, "impact": "NEGATIVE" }
       ]
     },
     {
@@ -351,8 +368,8 @@
     },
     {
       "categoryCode": "CONTROLS",
-      "text": "There is no public access to areas where computers holding the data will be",
-      "textTranslations": { "de": "Es gibt keinen öffentlichen Zugang zu Bereichen, in denen sich die datenhaltenden Computer befinden" },
+      "text": "Areas with computers holding the data are closed to the public",
+      "textTranslations": { "de": "Die Bereiche, in denen sich die Computer mit den Daten befinden, sind für die Öffentlichkeit gesperrt" },
       "weight": 10.0,
       "options": [
         { "text": "Yes", "textTranslations": { "de": "Ja" }, "score": 10.0, "isHighRiskTrigger": false, "impact": "POSITIVE" },
@@ -439,29 +456,22 @@
     }
   ],
   "riskMatrices": [
-    { "conditions": { "CONTROLS": "HIGH", "LIKELIHOOD": "LOW" }, "contextRisk": 0.05 },
-    { "conditions": { "CONTROLS": "HIGH", "LIKELIHOOD": "MEDIUM" }, "contextRisk": 0.10 },
-    { "conditions": { "CONTROLS": "HIGH", "LIKELIHOOD": "HIGH" }, "contextRisk": 0.20 },
-    { "conditions": { "CONTROLS": "HIGH", "LIKELIHOOD": "MAX" }, "contextRisk": 0.40 },
-    { "conditions": { "CONTROLS": "MEDIUM", "LIKELIHOOD": "LOW" }, "contextRisk": 0.20 },
+    { "conditions": { "CONTROLS": "HIGH", "LIKELIHOOD": "LOW" }, "contextRisk": 0.15 },
+    { "conditions": { "CONTROLS": "HIGH", "LIKELIHOOD": "MEDIUM" }, "contextRisk": 0.20 },
+    { "conditions": { "CONTROLS": "HIGH", "LIKELIHOOD": "HIGH" }, "contextRisk": 0.25 },
+    { "conditions": { "CONTROLS": "MEDIUM", "LIKELIHOOD": "LOW" }, "contextRisk": 0.25 },
     { "conditions": { "CONTROLS": "MEDIUM", "LIKELIHOOD": "MEDIUM" }, "contextRisk": 0.30 },
     { "conditions": { "CONTROLS": "MEDIUM", "LIKELIHOOD": "HIGH" }, "contextRisk": 0.40 },
-    { "conditions": { "CONTROLS": "MEDIUM", "LIKELIHOOD": "MAX" }, "contextRisk": 0.60 },
     { "conditions": { "CONTROLS": "LOW", "LIKELIHOOD": "LOW" }, "contextRisk": 0.40 },
     { "conditions": { "CONTROLS": "LOW", "LIKELIHOOD": "MEDIUM" }, "contextRisk": 0.50 },
-    { "conditions": { "CONTROLS": "LOW", "LIKELIHOOD": "HIGH" }, "contextRisk": 0.60 },
-    { "conditions": { "CONTROLS": "LOW", "LIKELIHOOD": "MAX" }, "contextRisk": 0.80 },
-    { "conditions": { "CONTROLS": "NONE", "LIKELIHOOD": "LOW" }, "contextRisk": 0.60 },
-    { "conditions": { "CONTROLS": "NONE", "LIKELIHOOD": "MEDIUM" }, "contextRisk": 0.80 },
-    { "conditions": { "CONTROLS": "NONE", "LIKELIHOOD": "HIGH" }, "contextRisk": 0.90 },
-    { "conditions": { "CONTROLS": "NONE", "LIKELIHOOD": "MAX" }, "contextRisk": 1.00 }
+    { "conditions": { "CONTROLS": "LOW", "LIKELIHOOD": "HIGH" }, "contextRisk": 0.60 }
   ],
   "reidThresholds": [
-    { "riskClassification": "LOW", "thresholdValue": 0.10 },
+    { "riskClassification": "LOW", "thresholdValue": 0.09 },
     { "riskClassification": "MEDIUM", "thresholdValue": 0.075 },
-    { "riskClassification": "HIGH", "thresholdValue": 0.05 },
-    { "riskClassification": "MAX", "thresholdValue": 0.05 }
+    { "riskClassification": "HIGH", "thresholdValue": 0.05 }
   ],
+  "minimumEquivalenceClassSize": 3,
   "active": true,
   "default": true
 }

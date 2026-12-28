@@ -222,8 +222,14 @@ public class AttributeScoringSystemService {
         return toResponse(saved, datasetAssessmentRepository.countByAttributeScoringSystemId(saved.getId()));
     }
 
+    /**
+     * Returns the version of a scoring system that a new assessment uses.
+     *
+     * @param versionId version the assessment form was filled in with; null selects the
+     *                  current one
+     */
     @Transactional(readOnly = true)
-    public AttributeScoringSystemVersion getSelectedActiveVersion(Long scoringSystemId) {
+    public AttributeScoringSystemVersion getSelectedActiveVersion(Long scoringSystemId, Long versionId) {
         AttributeScoringSystem system;
         if (scoringSystemId == null) {
             // Missing selection means "use the currently configured default".
@@ -237,7 +243,10 @@ public class AttributeScoringSystemService {
             throw new IllegalArgumentException("Archived scoring systems cannot be selected for new assessments.");
         }
 
-        return getCurrentVersion(system);
+        return versionId == null
+                ? getCurrentVersion(system)
+                : scoringSystemVersionRepository.findByIdAndScoringSystemId(versionId, system.getId())
+                .orElseThrow(() -> new EntityNotFoundException("Attribute scoring system version not found: " + versionId));
     }
 
     @Transactional(readOnly = true)

@@ -36,9 +36,16 @@ public class DatasetTableAttributeRequestDTO {
     public DatasetTableAttribute toEntity(DatasetTable table) {
         DatasetTableAttribute attr = new DatasetTableAttribute();
         attr.setTable(table);
+        applySchemaTo(attr);
+        return attr;
+    }
+
+    /**
+     * Copies the values to a new or an existing column.
+     */
+    public void applySchemaTo(DatasetTableAttribute attr) {
         attr.setName(name);
         attr.setDataType(DataType.valueOf(dataType));
-        attr.setExcluded(excluded);
-        return attr;
+        attr.setExcluded(Boolean.TRUE.equals(excluded));
     }
 }

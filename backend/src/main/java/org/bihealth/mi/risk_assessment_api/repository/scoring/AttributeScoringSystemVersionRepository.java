@@ -9,4 +9,5 @@ import java.util.Optional;
 @Repository
 public interface AttributeScoringSystemVersionRepository extends JpaRepository<AttributeScoringSystemVersion, Long> {
     Optional<AttributeScoringSystemVersion> findTopByScoringSystemIdOrderByVersionNumberDesc(Long scoringSystemId);
+    Optional<AttributeScoringSystemVersion> findByIdAndScoringSystemId(Long id, Long scoringSystemId);
 }

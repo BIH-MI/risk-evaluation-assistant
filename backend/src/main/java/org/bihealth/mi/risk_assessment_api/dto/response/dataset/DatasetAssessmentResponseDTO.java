@@ -1,85 +1,64 @@
 package org.bihealth.mi.risk_assessment_api.dto.response.dataset;
 
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
+import lombok.Getter;
+import org.bihealth.mi.risk_assessment_api.dto.response.EditableRecordResponseDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.configuration.ConfigurationResponseDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.questionnaire.AnswerResponseDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.scoring.AttributeScoringSystemResponseDTO;
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetAssessment;
+import org.bihealth.mi.risk_assessment_api.model.configuration.ConfigurationVersion;
+import org.bihealth.mi.risk_assessment_api.security.Permissions;
 
 import java.util.List;
-import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 
 /**
  * Represents a high-level DatasetAssessment in a client-friendly format for API responses.
  * This includes the assessment's metadata, its questionnaire answers, and its nested table assessments.
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public class DatasetAssessmentResponseDTO {
-    // Assessment and parent dataset identity.
-    private Long id;
-    private Long datasetId;
-    private String datasetName;
+@Getter
+public class DatasetAssessmentResponseDTO extends EditableRecordResponseDTO {
+    // Parent dataset identity.
+    private final Long datasetId;
+    private final String datasetName;
 
     // Configuration used to interpret the answers.
-    private Long configurationId;
-    private String configurationName;
-    private Long configurationVersionId;
-    private Integer configurationVersion;
-    private ConfigurationResponseDTO configuration;
+    private final Long configurationId;
+    private final String configurationName;
+    private final Long configurationVersionId;
+    private final Integer configurationVersion;
+    private final ConfigurationResponseDTO configuration;
 
     // Attribute scoring snapshot selected for this assessment.
     private Long attributeScoringSystemId;
     private Long attributeScoringSystemVersionId;
     private Integer attributeScoringSystemVersion;
     private String attributeScoringSystemName;
-    private Double attributeIdentifiabilityThreshold;
-    private Double attributeSensitivityThreshold;
+    private final Double attributeIdentifiabilityThreshold;
+    private final Double attributeSensitivityThreshold;
     private AttributeScoringSystemResponseDTO attributeScoringSystem;
 
-    // Assessment metadata.
-    private String creatorUsername;
-    private String name;
-    private String description;
-    private LocalDateTime creationDate;
-
     // Answer and table-assessment details returned for edit/detail screens.
-    private List<AnswerResponseDTO> answers;
-    private List<DatasetTableAssessmentResponseDTO> tableAssessments;
+    private final List<AnswerResponseDTO> answers;
+    private final List<DatasetTableAssessmentResponseDTO> tableAssessments;
 
     /**
      * Constructor to map a DatasetAssessment entity to this DTO.
      *
-     * @param entity The DatasetAssessment entity from the database.
+     * @param entity      The DatasetAssessment entity from the database.
+     * @param permissions What the current user may do with the assessment.
      */
-    public DatasetAssessmentResponseDTO(DatasetAssessment entity) {
-        this.id               = entity.getId();
+    public DatasetAssessmentResponseDTO(DatasetAssessment entity, Permissions permissions) {
+        super(entity, permissions);
         this.datasetId        = entity.getDataset().getId();
         this.datasetName      = entity.getDataset().getName();
 
-        this.configurationId      = entity.getConfiguration().getId();
-        if (entity.getConfigurationVersion() != null) {
-            this.configurationVersionId = entity.getConfigurationVersion().getId();
-            this.configurationVersion = entity.getConfigurationVersion().getVersionNumber();
-            this.configurationName = entity.getConfigurationVersion().getName();
-            this.configuration = new ConfigurationResponseDTO(
-                    entity.getConfiguration(),
-                    entity.getConfigurationVersion(),
-                    0
-            );
-        } else {
-            this.configurationName = entity.getConfiguration().getName();
-            entity.getConfiguration().getCurrentVersionEntity().ifPresent(version -> {
-                this.configurationVersionId = version.getId();
-                this.configurationVersion = version.getVersionNumber();
-                this.configurationName = version.getName();
-                this.configuration = new ConfigurationResponseDTO(entity.getConfiguration(), version, 0);
-            });
-        }
+        ConfigurationVersion version = entity.effectiveConfigurationVersion();
+        this.configurationId = entity.getConfiguration().getId();
+        this.configurationVersionId = version.getId();
+        this.configurationVersion = version.getVersionNumber();
+        this.configurationName = version.getName();
+        this.configuration = new ConfigurationResponseDTO(entity.getConfiguration(), version, 0);
 
         if (entity.getAttributeScoringSystem() != null) {
             this.attributeScoringSystemId = entity.getAttributeScoringSystem().getId();
@@ -93,14 +72,6 @@ public class DatasetAssessmentResponseDTO {
         this.attributeIdentifiabilityThreshold = entity.getAttributeIdentifiabilityThreshold();
         this.attributeSensitivityThreshold = entity.getAttributeSensitivityThreshold();
 
-        this.creatorUsername  = entity.getCreatorUsername();
-        this.name             = entity.getName();
-        this.description      = entity.getDescription();
-        if (entity.getCreationDate() != null) {
-            this.creationDate = entity.getCreationDate();
-        } else {
-            this.creationDate = LocalDateTime.now();
-        }
         this.answers = entity.getAnswers().stream()
                 .map(AnswerResponseDTO::new)
                 .collect(Collectors.toList());

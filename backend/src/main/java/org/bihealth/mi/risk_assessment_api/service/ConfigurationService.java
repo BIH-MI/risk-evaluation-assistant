@@ -137,12 +137,25 @@ public class ConfigurationService {
     }
 
     /**
-     * Returns the published version of a configuration. New assessments use it.
+     * Returns the version of a configuration that a new assessment uses. Drafts cannot be
+     * selected, not even by administrators.
+     *
+     * @param versionId version the assessment form was filled in with; null selects the
+     *                  current one. It can be an earlier version if a newer one was
+     *                  published while the form was open.
      */
     @Transactional(readOnly = true)
-    public ConfigurationVersion getCurrentVersion(Long configurationId) {
-        return findPublishedVersion(configurationId)
-                .orElseThrow(() -> new EntityNotFoundException("Configuration not found: " + configurationId));
+    public ConfigurationVersion getSelectedActiveVersion(Long configurationId, Long versionId) {
+        ConfigurationVersion version = versionId == null
+                ? findPublishedVersion(configurationId)
+                        .orElseThrow(() -> new EntityNotFoundException("Configuration not found: " + configurationId))
+                : versionRepository.findByIdAndConfigurationIdAndDraftFalse(versionId, configurationId)
+                        .orElseThrow(() -> new EntityNotFoundException("Configuration version not found: " + versionId));
+
+        if (!version.getConfiguration().isActive()) {
+            throw new IllegalArgumentException("Archived configurations cannot be used for new assessments.");
+        }
+        return version;
     }
 
     /** Creates a draft from the content that an administrator entered. */

@@ -24,6 +24,11 @@ export function isStaleVersionError(error) {
   return error?.code === "STALE_VERSION";
 }
 
+/** The deletion would also remove activities of other users or accepted activities. */
+export function isDeletionBlockedError(error) {
+  return error?.code === "PROTECTED_ACTIVITIES";
+}
+
 /** The record or one that it refers to was deleted, or the user may no longer use it. */
 export function isAccessLostError(error) {
   return error?.status === 403 || error?.status === 404;

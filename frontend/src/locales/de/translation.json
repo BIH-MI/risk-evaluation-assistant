@@ -4,6 +4,7 @@
     "next": "Weiter",
     "all": "Alle",
     "cancel": "Abbrechen",
+    "loading": "Wird geladen...",
     "close": "Schließen",
     "sessionEnded": {
       "title": "Bitte melden Sie sich erneut an",
@@ -71,8 +72,23 @@
       "defaultName": "{{name}} (Kopie)",
       "confirm": "Als neu speichern"
     },
+    "deletion": {
+      "affected": "Betroffen sind {{assessments}} und {{activities}}.",
+      "assessments_one": "{{count}} Bewertung",
+      "assessments_other": "{{count}} Bewertungen",
+      "activities_one": "{{count}} Datenfreigabe-Aktivität",
+      "activities_other": "{{count}} Datenfreigabe-Aktivitäten",
+      "changedMeanwhile": "„{{name}}“ wurde in der Zwischenzeit geändert und nicht gelöscht. Die Liste zeigt jetzt den aktuellen Stand. Prüfen Sie ihn, bevor Sie löschen.",
+      "blocked": "Dieser Eintrag kann nicht gelöscht werden, weil er in Datenfreigabe-Aktivitäten anderer Benutzer oder in bereits akzeptierten Aktivitäten verwendet wird.",
+      "failed": "Der Eintrag konnte nicht gelöscht werden."
+    },
     "unavailableRecord": {
-      "label": "Nicht verfügbar"
+      "label": "Nicht verfügbar",
+      "explanation": "Dieser Eintrag ist nicht für Sie freigegeben, oder Ihr Zugriff wurde entzogen."
+    },
+    "userSearch": {
+      "tooShort": "Geben Sie mindestens {{minimum}} Zeichen ein, um zu suchen",
+      "noResults": "Keine Benutzer gefunden"
     }
   },
   "navigation": {
@@ -249,7 +265,6 @@
       "sharedWith": "Geteilt mit",
       "assessments": "Bewertungen",
       "actions": "Aktionen",
-      "lockedBy": "Gesperrt durch {{user}}",
       "addAssessment": "Bewertung hinzufügen",
       "createAssessmentTooltip": "Bewertung erstellen",
       "editRecipientTooltip": "Empfänger bearbeiten",
@@ -259,7 +274,7 @@
     "list": {
       "searchPlaceholder": "Empfänger suchen",
       "deleteTitle": "Empfänger löschen?",
-      "deleteWarning": "Sind Sie sicher, dass Sie diesen Empfänger unwiderruflich löschen möchten? Dadurch werden auch alle zugehörigen Empfänger-Assessments und verknüpften Datenaustausch-Aktivitäten gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
+      "deleteWarning": "Wenn Sie diesen Empfänger löschen, werden auch seine Bewertungen und Ihre abhängigen Datenfreigabe-Aktivitäten mit ihrem Prüfverlauf endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "cancel": "Abbrechen",
       "delete": "Löschen",
       "loading": "Empfänger werden geladen…",
@@ -280,10 +295,8 @@
       "submissionFailed": "Übermittlung fehlgeschlagen"
     },
     "alerts": {
-      "lockFailed": "Jemand anderes bearbeitet diesen Empfänger.",
-      "editingBy": "{{user}} bearbeitet diesen Empfänger gerade, daher wird er schreibgeschützt angezeigt.",
-      "lockLost": "Verbindung zur Sperre verloren. Speichern nicht möglich.",
-      "error": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu."
+      "error": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu.",
+      "nameRequired": "Geben Sie einen Empfängernamen ein."
     }
   },
   "recipientAssessments": {

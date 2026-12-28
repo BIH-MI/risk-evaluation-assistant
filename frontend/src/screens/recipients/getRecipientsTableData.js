@@ -10,7 +10,6 @@ import SharedUsersList from "components/display/Tables/DataTable/CustomDataTable
 import LabeledAvatar from "components/display/Tables/DataTable/CustomDataTableComponents/LabeledAvatar";
 import RecordLink from "components/display/Tables/DataTable/CustomDataTableComponents/RecordLink";
 import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/ViewRecordButton";
-import LockIcon from "@mui/icons-material/Lock";
 import Tooltip from "@mui/material/Tooltip";
 import RAButton from "components/input/RAButton";
 
@@ -20,15 +19,12 @@ export default function getRecipientsTableData(
   onDelete,
   onViewAssessments,
   onAddAssessment,
-  locks,
-  me,
-  t,
-  isAdmin
+  t
 ) {
   const columns = [
     {
       Header: t("recipients.table.recipientName"),
-      accessor: "organization",
+      accessor: "name",
       width: "10%",
       align: "left",
       Cell: ({ value, row }) => (
@@ -96,35 +92,7 @@ export default function getRecipientsTableData(
       width: "15%",
       align: "center",
       Cell: ({ row }) => {
-        const id = row.original.id;
-        const locker = locks[id];
-
-        const isLockedByOther = !isAdmin && !!locker && locker !== me;
-
-        const viewButton = (
-          <ViewRecordButton
-            to={`/recipients/${id}/view`}
-            title={t("recipients.table.viewRecipientTooltip", "View Recipient")}
-          />
-        );
-
-        if (isLockedByOther) {
-          return (
-            <RABox
-              display="flex"
-              justifyContent="center"
-              alignItems="center"
-              gap={1}
-            >
-              {viewButton}
-              <Tooltip title={t("recipients.table.lockedBy", { user: locker })}>
-                <span>
-                  <LockIcon color="action" />
-                </span>
-              </Tooltip>
-            </RABox>
-          );
-        }
+        const { id, permissions } = row.original;
 
         return (
           <RABox
@@ -133,44 +101,62 @@ export default function getRecipientsTableData(
             alignItems="center"
             gap={1}
           >
-            {viewButton}
-            <Tooltip
+            <ViewRecordButton
+              to={`/recipients/${id}/view`}
               title={t(
-                "recipients.table.editRecipientTooltip",
-                "Edit Recipient"
+                "recipients.table.viewRecipientTooltip",
+                "View Recipient"
               )}
-              arrow
-            >
-              <span>
-                <EditIconButton size="small" onClick={() => onEdit(id)} />
-              </span>
-            </Tooltip>
-            <Tooltip
-              title={t(
-                "recipients.table.createAssessmentTooltip",
-                "Create Assessment"
-              )}
-              arrow
-            >
-              <span>
-                <AssessmentIconButton
-                  size="small"
-                  onClick={() => onAddAssessment(id)}
-                  aria-label={t("recipients.table.addAssessment")}
-                />
-              </span>
-            </Tooltip>
-            <Tooltip
-              title={t(
-                "recipients.table.deleteRecipientTooltip",
-                "Delete Recipient"
-              )}
-              arrow
-            >
-              <span>
-                <CancelIconButton size="small" onClick={() => onDelete(id)} />
-              </span>
-            </Tooltip>
+            />
+
+            {permissions.canEdit && (
+              <>
+                <Tooltip
+                  title={t(
+                    "recipients.table.editRecipientTooltip",
+                    "Edit Recipient"
+                  )}
+                  arrow
+                >
+                  <span>
+                    <EditIconButton size="small" onClick={() => onEdit(id)} />
+                  </span>
+                </Tooltip>
+
+                <Tooltip
+                  title={t(
+                    "recipients.table.createAssessmentTooltip",
+                    "Create Assessment"
+                  )}
+                  arrow
+                >
+                  <span>
+                    <AssessmentIconButton
+                      size="small"
+                      onClick={() => onAddAssessment(id)}
+                      aria-label={t("recipients.table.addAssessment")}
+                    />
+                  </span>
+                </Tooltip>
+              </>
+            )}
+
+            {permissions.canDelete && (
+              <Tooltip
+                title={t(
+                  "recipients.table.deleteRecipientTooltip",
+                  "Delete Recipient"
+                )}
+                arrow
+              >
+                <span>
+                  <CancelIconButton
+                    size="small"
+                    onClick={() => onDelete(row.original)}
+                  />
+                </span>
+              </Tooltip>
+            )}
           </RABox>
         );
       },
@@ -179,7 +165,9 @@ export default function getRecipientsTableData(
 
   const rows = recipients.map((r) => ({
     id: r.id,
-    organization: r.name,
+    version: r.version,
+    permissions: r.permissions,
+    name: r.name,
     creationDate: r.creationDate,
     lastModifiedDate: r.lastModifiedDate,
     creatorUsername: r.creatorUsername,

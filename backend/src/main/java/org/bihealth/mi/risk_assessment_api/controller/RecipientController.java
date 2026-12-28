@@ -2,6 +2,7 @@ package org.bihealth.mi.risk_assessment_api.controller;
 
 import org.bihealth.mi.risk_assessment_api.dto.request.recipient.RecipientRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.recipient.RecipientAssessmentRequestDTO;
+import org.bihealth.mi.risk_assessment_api.dto.response.DeletionImpactDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.recipient.RecipientResponseDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.recipient.RecipientAssessmentResponseDTO;
 import org.bihealth.mi.risk_assessment_api.security.SecurityUtils;
@@ -12,9 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
-import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 
 /**
@@ -57,11 +56,7 @@ public class RecipientController {
     public ResponseEntity<RecipientResponseDTO> getRecipientById(@PathVariable Long id, JwtAuthenticationToken token) {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
-        try {
-            return ResponseEntity.ok(recipientService.getRecipientById(id, username, isAdmin));
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        }
+        return ResponseEntity.ok(recipientService.getRecipientById(id, username, isAdmin));
     }
 
     /**
@@ -88,26 +83,42 @@ public class RecipientController {
     ) {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
-        try {
-            return ResponseEntity.ok(recipientService.updateRecipient(id, dto, username, isAdmin));
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        }
+        return ResponseEntity.ok(recipientService.updateRecipient(id, dto, username, isAdmin));
     }
 
     /**
-     * Deletes a recipient when permitted by the service layer.
+     * Returns how many assessments and activities are deleted together with a
+     * recipient, or that the deletion is refused, so that the user can be told before
+     * confirming.
      */
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteRecipient(@PathVariable Long id, JwtAuthenticationToken token) {
+    @GetMapping("/{id}/deletion-impact")
+    public ResponseEntity<DeletionImpactDTO> getRecipientDeletionImpact(
+            @PathVariable Long id,
+            JwtAuthenticationToken token
+    ) {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
-        try {
-            recipientService.deleteRecipient(id, username, isAdmin);
-            return ResponseEntity.noContent().build();
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        }
+        return ResponseEntity.ok(recipientService.getDeletionImpact(id, username, isAdmin));
+    }
+
+    /**
+     * Deletes a recipient with its assessments and the user's own data-sharing activities
+     * that refer to it, also those that name it without an assessment. Activities of other
+     * users and activities that were accepted at any time are protected, and the deletion
+     * is then refused.
+     *
+     * @param version Version of the recipient that the client loaded.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteRecipient(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long version,
+            JwtAuthenticationToken token
+    ) {
+        String username = SecurityUtils.getUsername(token);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+        recipientService.deleteRecipient(id, version, username, isAdmin);
+        return ResponseEntity.noContent().build();
     }
 
     // --- RECIPIENT ASSESSMENT ENDPOINTS ---
@@ -137,11 +148,7 @@ public class RecipientController {
     ) {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
-        try {
-            return ResponseEntity.ok(recipientAssessmentService.getAssessmentsByRecipientId(recipientId, username, isAdmin));
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        }
+        return ResponseEntity.ok(recipientAssessmentService.getAssessmentsByRecipientId(recipientId, username, isAdmin));
     }
 
     /**
@@ -155,11 +162,7 @@ public class RecipientController {
     ) {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
-        try {
-            return new ResponseEntity<>(recipientAssessmentService.createAssessment(recipientId, dto, username, isAdmin), HttpStatus.CREATED);
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        }
+        return new ResponseEntity<>(recipientAssessmentService.createAssessment(recipientId, dto, username, isAdmin), HttpStatus.CREATED);
     }
 
     /**
@@ -174,29 +177,40 @@ public class RecipientController {
     ) {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
-        try {
-            return ResponseEntity.ok(recipientAssessmentService.updateAssessment(recipientId, assessmentId, dto, username, isAdmin));
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        }
+        return ResponseEntity.ok(recipientAssessmentService.updateAssessment(recipientId, assessmentId, dto, username, isAdmin));
     }
 
     /**
-     * Deletes one assessment from a recipient.
+     * Returns how many activities are deleted together with a recipient assessment.
      */
-    @DeleteMapping("/{recipientId}/assessments/{assessmentId}")
-    public ResponseEntity<Void> deleteAssessment(
+    @GetMapping("/{recipientId}/assessments/{assessmentId}/deletion-impact")
+    public ResponseEntity<DeletionImpactDTO> getAssessmentDeletionImpact(
             @PathVariable Long recipientId,
             @PathVariable Long assessmentId,
             JwtAuthenticationToken token
     ) {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
-        try {
-            recipientAssessmentService.deleteAssessment(recipientId, assessmentId, username, isAdmin);
-            return ResponseEntity.noContent().build();
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        }
+        return ResponseEntity.ok(
+                recipientAssessmentService.getDeletionImpact(recipientId, assessmentId, username, isAdmin));
+    }
+
+    /**
+     * Deletes one recipient assessment and the user's own data-sharing activities that use
+     * it, unless one of the activities is protected as for a recipient.
+     *
+     * @param version Version of the assessment that the client loaded.
+     */
+    @DeleteMapping("/{recipientId}/assessments/{assessmentId}")
+    public ResponseEntity<Void> deleteAssessment(
+            @PathVariable Long recipientId,
+            @PathVariable Long assessmentId,
+            @RequestParam(required = false) Long version,
+            JwtAuthenticationToken token
+    ) {
+        String username = SecurityUtils.getUsername(token);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+        recipientAssessmentService.deleteAssessment(recipientId, assessmentId, version, username, isAdmin);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -25,6 +25,9 @@ public class DatasetTableAssessmentAttributeResponseDTO {
     // Default direct identifier flag for this dataset assessment.
     private Boolean directIdentifier;
 
+    // Excluded columns are neither scored nor classified.
+    private Boolean excluded;
+
     // Default S/R/A/D metric values for this attribute.
     private Double sensitivity;
     private Double replicability;
@@ -42,6 +45,7 @@ public class DatasetTableAssessmentAttributeResponseDTO {
         this.name               = entity.getAttribute().getName();
         this.dataType           = entity.getAttribute().getDataType().name();
         this.directIdentifier   = entity.isDirectIdentifier();
+        this.excluded           = entity.getAttribute().isExcluded();
         this.sensitivity        = entity.getSensitivity();
         this.replicability      = entity.getReplicability();
         this.availability       = entity.getAvailability();
@@ -54,5 +58,13 @@ public class DatasetTableAssessmentAttributeResponseDTO {
     @JsonProperty("isDirectIdentifier")
     public Boolean getDirectIdentifier() {
         return directIdentifier;
+    }
+
+    /**
+     * Uses the JSON property name {@code isExcluded} that the frontend reads.
+     */
+    @JsonProperty("isExcluded")
+    public Boolean getExcluded() {
+        return excluded;
     }
 }

@@ -6,5 +6,5 @@ import java.util.List;
 
 public interface RecipientRepository extends JpaRepository<Recipient, Long> {
     List<Recipient> findByCreatorUsername(String creatorUsername);
-    List<Recipient> findBySharedUsernamesContains(String username);
+    List<Recipient> findByCreatorUsernameOrSharedUsernamesContains(String creatorUsername, String sharedUsername);
 }

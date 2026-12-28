@@ -40,8 +40,8 @@ The repository also includes `rea-theme/`, a custom Keycloak login theme. Docker
 
 REA uses two application roles:
 
-- **Admin (`ROLE_ADMIN`)**: Can manage risk configurations and override normal access restrictions, including ownership, sharing, and locking rules.
-- **Simple user (`ROLE_USER`)**: Can work with assigned or shared datasets, recipients, assessments, and data-sharing activities, but cannot change global configurations or override other users' work.
+- **Admin (`ROLE_ADMIN`)**: Can manage risk configurations and scoring systems, and can view, edit, share, and delete the records of all users.
+- **Simple user (`ROLE_USER`)**: Can create, share, and manage their own datasets, recipients, assessments, and data-sharing activities. Records shared by other users can be viewed and used in their own data-sharing activities, but not changed. Global configurations cannot be changed.
 
 ### 🌱 Backend - Spring Boot
 

@@ -50,16 +50,16 @@ public class DataSharingActivity extends EditableEntity implements Shareable {
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Set<String> sharedUsernames = new HashSet<>();
 
-    // Data-side assessment used for IMPACT/data-risk classification.
+    // Data-side assessment used for IMPACT/data-risk classification. This and the next two
+    // references have no database cascade. Otherwise, deleting an assessment or recipient
+    // could remove activities without the check in DependentActivityService.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "dataset_assessment_id")
-    @OnDelete(action = OnDeleteAction.CASCADE)
     private DatasetAssessment datasetAssessment;
 
     // Recipient/context-side assessment used for controls and likelihood classification.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "recipient_assessment_id")
-    @OnDelete(action = OnDeleteAction.CASCADE)
     private RecipientAssessment recipientAssessment;
 
     // Recipient that a public release names without an assessment. Null in all other
@@ -67,7 +67,6 @@ public class DataSharingActivity extends EditableEntity implements Shareable {
     @Setter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "recipient_id")
-    @OnDelete(action = OnDeleteAction.CASCADE)
     private Recipient recipientWithoutAssessment;
 
     // Administrative review state. Null only for rows created before the column existed.
@@ -117,6 +116,15 @@ public class DataSharingActivity extends EditableEntity implements Shareable {
      */
     public ReviewStatus getReviewStatus() {
         return reviewStatus == null ? ReviewStatus.UNDER_REVIEW : reviewStatus;
+    }
+
+    /**
+     * Tells whether the activity is accepted or was accepted at any time. Its history keeps
+     * the accepted states when it returns to review.
+     */
+    public boolean wasEverAccepted() {
+        return getReviewStatus() == ReviewStatus.ACCEPTED
+                || reviewHistory.stream().anyMatch(entry -> entry.getStatus() == ReviewStatus.ACCEPTED);
     }
 
     /**

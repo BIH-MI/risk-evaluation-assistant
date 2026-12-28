@@ -1,37 +1,36 @@
 package org.bihealth.mi.risk_assessment_api.service;
 
 import jakarta.persistence.EntityNotFoundException;
+import lombok.RequiredArgsConstructor;
 import org.bihealth.mi.risk_assessment_api.dto.request.dataset.DatasetAssessmentRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.dataset.DatasetTableAssessmentAttributeRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.dataset.DatasetTableAssessmentRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.questionnaire.AnswerRequestDTO;
+import org.bihealth.mi.risk_assessment_api.dto.response.DeletionImpactDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.dataset.DatasetAssessmentResponseDTO;
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetAssessment;
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTableAssessment;
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTableAssessmentAttribute;
-import org.bihealth.mi.risk_assessment_api.model.dataset.*;
-import org.bihealth.mi.risk_assessment_api.model.configuration.Configuration;
 import org.bihealth.mi.risk_assessment_api.model.configuration.ConfigurationVersion;
-import org.bihealth.mi.risk_assessment_api.model.questionnaire.Answer;
-import org.bihealth.mi.risk_assessment_api.model.questionnaire.Question;
-import org.bihealth.mi.risk_assessment_api.model.questionnaire.QuestionOption;
+import org.bihealth.mi.risk_assessment_api.model.dataset.Dataset;
+import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTable;
+import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTableAttribute;
 import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringDimension;
 import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringSystemVersion;
 import org.bihealth.mi.risk_assessment_api.repository.assessment.dataset.DatasetAssessmentRepository;
-import org.bihealth.mi.risk_assessment_api.repository.configuration.RiskConfigurationRepository;
 import org.bihealth.mi.risk_assessment_api.repository.dataset.DatasetRepository;
-import org.bihealth.mi.risk_assessment_api.repository.dataset.DatasetTableAttributeRepository;
-import org.bihealth.mi.risk_assessment_api.repository.dataset.DatasetTableRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.bihealth.mi.risk_assessment_api.security.AccessPolicy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.LinkedHashSet;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import static org.bihealth.mi.risk_assessment_api.utils.RiskModelRules.DATASET_PHASE;
 
 /**
  * Service for dataset-level assessment workflows.
@@ -42,329 +41,240 @@ import java.util.stream.Collectors;
  */
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class DatasetAssessmentService {
 
-    // Repositories needed to load parent datasets, configurations, questions,
-    // and dataset schema references while building assessment aggregates.
-    private final DatasetAssessmentRepository assessmentRepo;
-    private final DatasetRepository datasetRepo;
-    private final RiskConfigurationRepository configRepo;
-    private final DatasetTableRepository tableRepo;
-    private final DatasetTableAttributeRepository attributeRepo;
-    private final AttributeScoringSystemService attributeScoringSystemService;
+    private final DatasetAssessmentRepository assessmentRepository;
+    private final DatasetRepository datasetRepository;
     private final ConfigurationService configurationService;
+    private final AttributeScoringSystemService attributeScoringSystemService;
+
+    // Activities that depend on an assessment.
+    private final DependentActivityService dependentActivityService;
 
     /**
-     * Creates the service with the repositories required for assessment creation
-     * and nested table/attribute conversion.
+     * Retrieves all assessments. Admins see all, regular users those of their own
+     * datasets and of datasets shared with them.
      */
-    @Autowired
-    public DatasetAssessmentService(
-            DatasetAssessmentRepository assessmentRepo,
-            DatasetRepository datasetRepo,
-            RiskConfigurationRepository configRepo,
-            DatasetTableRepository tableRepo,
-            DatasetTableAttributeRepository attributeRepo,
-            AttributeScoringSystemService attributeScoringSystemService,
-            ConfigurationService configurationService
-    ) {
-        this.assessmentRepo = assessmentRepo;
-        this.datasetRepo = datasetRepo;
-        this.configRepo = configRepo;
-        this.tableRepo = tableRepo;
-        this.attributeRepo = attributeRepo;
-        this.attributeScoringSystemService = attributeScoringSystemService;
-        this.configurationService = configurationService;
-    }
-
-    /**
-     * INTERNAL HELPER: Verifies if the user is an admin, the creator, or in the shared usernames list.
-     */
-    private void verifyDatasetAccess(Dataset dataset, String username, boolean isAdmin) {
-        // Admins bypass dataset ownership and sharing checks.
-        if (isAdmin) return;
-
-        if (!dataset.getCreatorUsername().equals(username) &&
-                (dataset.getSharedUsernames() == null || !dataset.getSharedUsernames().contains(username))) {
-            throw new SecurityException("No access to dataset: " + dataset.getId());
-        }
-    }
-
-    /**
-     * Retrieves all assessments. Admins see all, regular users see owned or shared.
-     */
+    @Transactional(readOnly = true)
     public List<DatasetAssessmentResponseDTO> findAssessments(String username, boolean isAdmin) {
-        if (isAdmin) {
-            return assessmentRepo.findAll().stream()
-                    .map(DatasetAssessmentResponseDTO::new)
-                    .collect(Collectors.toList());
-        }
-
-        // Visibility is inherited from the parent dataset. Use a set so datasets
-        // that are both owned and shared are not processed twice.
-        Set<Dataset> combined = new LinkedHashSet<>(datasetRepo.findByCreatorUsername(username));
-        combined.addAll(datasetRepo.findBySharedUsernamesContains(username));
-
-        return combined.stream()
-                .flatMap(ds -> ds.getDatasetAssessments().stream())
-                .map(DatasetAssessmentResponseDTO::new)
-                .collect(Collectors.toList());
+        List<DatasetAssessment> assessments = isAdmin
+                ? assessmentRepository.findAll()
+                : datasetRepository.findByCreatorUsernameOrSharedUsernamesContains(username, username).stream()
+                .flatMap(dataset -> dataset.getDatasetAssessments().stream())
+                .toList();
+        return toResponses(assessments, username, isAdmin);
     }
 
     /**
      * Retrieves all DatasetAssessments for a specific dataset, ensuring access rights.
      */
+    @Transactional(readOnly = true)
     public List<DatasetAssessmentResponseDTO> getAssessmentsForDataset(Long datasetId, String username, boolean isAdmin) {
-        Dataset ds = datasetRepo.findById(datasetId)
-                .orElseThrow(() -> new EntityNotFoundException("Dataset not found: " + datasetId));
-
-        verifyDatasetAccess(ds, username, isAdmin);
-
-        List<DatasetAssessment> assessments = assessmentRepo.findByDatasetId(datasetId);
-        return assessments.stream()
-                .map(DatasetAssessmentResponseDTO::new)
-                .collect(Collectors.toList());
-    }
-
-    /**
-     * Retrieves a specific DatasetAssessment by ID, ensuring it belongs to the dataset and the user has access.
-     */
-    public DatasetAssessmentResponseDTO getDatasetAssessment(Long datasetId, Long assessmentId, String username, boolean isAdmin) {
-        DatasetAssessment assessment = assessmentRepo.findById(assessmentId)
-                .orElseThrow(() -> new EntityNotFoundException("Assessment not found: " + assessmentId));
-
-        if (!assessment.getDataset().getId().equals(datasetId)) {
-            throw new EntityNotFoundException("Assessment " + assessmentId + " does not belong to dataset " + datasetId);
-        }
-
-        verifyDatasetAccess(assessment.getDataset(), username, isAdmin);
-
-        return new DatasetAssessmentResponseDTO(assessment);
+        AccessPolicy.permissionsFor(findDataset(datasetId), username, isAdmin).requireView();
+        return toResponses(assessmentRepository.findByDatasetId(datasetId), username, isAdmin);
     }
 
     /**
      * Creates a new DatasetAssessment for a given dataset.
      *
-     * <p>The selected configuration is marked active once it is used. Answers
-     * are validated against their questions so an option from another question
-     * cannot be attached accidentally.</p>
+     * <p>New assessments become part of the dataset. Users who can only view and use
+     * the dataset therefore cannot add them.</p>
      */
     public DatasetAssessmentResponseDTO createDatasetAssessment(Long datasetId, DatasetAssessmentRequestDTO dto, String username, boolean isAdmin) {
-        Dataset dataset = datasetRepo.findById(datasetId)
-                .orElseThrow(() -> new EntityNotFoundException("Dataset not found: " + datasetId));
+        Dataset dataset = findDataset(datasetId);
+        AccessPolicy.permissionsFor(dataset, username, isAdmin).requireEdit();
 
-        // Users can assess datasets they own or that are shared with them.
-        verifyDatasetAccess(dataset, username, isAdmin);
+        ConfigurationVersion configurationVersion = configurationService.getSelectedActiveVersion(
+                dto.getConfigurationId(), dto.getConfigurationVersionId());
 
-        Configuration config = configRepo.findById(dto.getConfigurationId())
-                .orElseThrow(() -> new EntityNotFoundException("Configuration not found: " + dto.getConfigurationId()));
-        ConfigurationVersion configVersion = configurationService.getCurrentVersion(config.getId());
-
-        if (!config.isActive()) {
-            throw new IllegalArgumentException("Archived configurations cannot be used for new assessments.");
-        }
-
-        AttributeScoringSystemVersion scoringVersion =
-                attributeScoringSystemService.getSelectedActiveVersion(dto.getAttributeScoringSystemId());
-
-        // Build the assessment aggregate manually because answers and table
-        // metadata require validating referenced IDs against existing entities.
         DatasetAssessment assessment = new DatasetAssessment();
         assessment.setDataset(dataset);
-        assessment.setConfiguration(config);
-        assessment.setConfigurationVersion(configVersion);
-        assessment.setAttributeScoringSystem(scoringVersion.getScoringSystem());
-        assessment.setAttributeScoringSystemVersion(scoringVersion);
-        assessment.setAttributeIdentifiabilityThreshold(scoringVersion.getDefaultIdentifiabilityThreshold());
-        assessment.setAttributeSensitivityThreshold(scoringVersion.getDefaultSensitivityThreshold());
-        assessment.setName(dto.getName());
-        assessment.setDescription(dto.getDescription());
         assessment.setCreatorUsername(username);
+        assessment.setConfiguration(configurationVersion.getConfiguration());
+        assessment.setConfigurationVersion(configurationVersion);
+        setScoringVersion(assessment, attributeScoringSystemService.getSelectedActiveVersion(
+                dto.getAttributeScoringSystemId(), dto.getAttributeScoringSystemVersionId()));
 
-        // Create answers and ensure the selected option belongs to the loaded question.
-        if (dto.getAnswers() != null) {
-            Map<Long, Question> questionMap = configVersion.getQuestions().stream()
-                    .collect(Collectors.toMap(Question::getId, Function.identity()));
-            for (AnswerRequestDTO ansDto : dto.getAnswers()) {
-                Question q = questionMap.get(ansDto.getQuestionId());
-                if (q == null) {
-                    throw new IllegalArgumentException("Question does not belong to the selected configuration version: " + ansDto.getQuestionId());
-                }
-
-                QuestionOption selectedOption = q.getOptions().stream()
-                        .filter(opt -> opt.getId().equals(ansDto.getSelectedOptionId()))
-                        .findFirst()
-                        .orElseThrow(() -> new IllegalArgumentException("Invalid option ID: " + ansDto.getSelectedOptionId() + " for question: " + q.getId()));
-
-                Answer ans = new Answer();
-                ans.setAssessment(assessment);
-                ans.setQuestion(q);
-                ans.setSelectedOption(selectedOption);
-                assessment.getAnswers().add(ans);
-            }
-        }
-
-        // Create optional table and attribute risk metadata under the assessment.
-        if (dto.getTableAssessments() != null) {
-            for (DatasetTableAssessmentRequestDTO tDto : dto.getTableAssessments()) {
-                DatasetTable table = tableRepo.findById(tDto.getTableId())
-                        .orElseThrow(() -> new EntityNotFoundException("Table not found: " + tDto.getTableId()));
-
-                DatasetTableAssessment ta = new DatasetTableAssessment();
-                ta.setDatasetAssessment(assessment);
-                ta.setTable(table);
-
-                if (tDto.getAttributes() != null) {
-                    for (DatasetTableAssessmentAttributeRequestDTO aDto : tDto.getAttributes()) {
-                        ta.getAttributes().add(createAttributeAssessment(ta, aDto, scoringVersion));
-                    }
-                }
-                assessment.getTableAssessments().add(ta);
-            }
-        }
-
-        DatasetAssessment saved = assessmentRepo.save(assessment);
-        return new DatasetAssessmentResponseDTO(saved);
+        applyRequest(assessment, dto);
+        return save(assessment, username, isAdmin);
     }
 
     /**
      * Updates an existing DatasetAssessment.
      *
-     * <p>The update is additive/upsert-oriented for answers and table metadata:
-     * existing rows are updated when present, and missing rows are created.</p>
+     * <p>The request must include all required answers. Existing answers and table
+     * scores are updated in place, and missing rows are created.
+     * Accepted activities that use this assessment return to review if answers or
+     * attribute scores change.</p>
      */
     public DatasetAssessmentResponseDTO updateDatasetAssessment(Long datasetId, Long assessmentId, DatasetAssessmentRequestDTO dto, String username, boolean isAdmin) {
-        DatasetAssessment existing = assessmentRepo.findById(assessmentId)
-                .orElseThrow(() -> new EntityNotFoundException("Assessment not found: " + assessmentId));
+        DatasetAssessment assessment = findAssessment(datasetId, assessmentId);
+        AccessPolicy.permissionsFor(assessment, username, isAdmin).requireEdit();
+        assessment.requireVersion(dto.getVersion());
 
-        if (!existing.getDataset().getId().equals(datasetId)) {
-            throw new EntityNotFoundException("Assessment " + assessmentId + " does not belong to dataset " + datasetId);
+        List<Object> previousInputs = reviewedInputs(assessment);
+
+        // Older assessments have no recorded versions. From now on they keep the ones
+        // they are edited with.
+        assessment.setConfigurationVersion(assessment.effectiveConfigurationVersion());
+        if (assessment.getAttributeScoringSystemVersion() == null) {
+            setScoringVersion(assessment, attributeScoringSystemService.getDefaultActiveVersion());
         }
-
-        // Dataset access controls assessment edit rights.
-        verifyDatasetAccess(existing.getDataset(), username, isAdmin);
-
-        existing.setName(dto.getName());
-        existing.setDescription(dto.getDescription());
-
-        ConfigurationVersion configVersion = ensureConfigurationVersion(existing);
-        AttributeScoringSystemVersion scoringVersion = ensureAttributeScoringVersion(existing);
         if (dto.getAttributeScoringSystemId() != null
-                && existing.getAttributeScoringSystem() != null
-                && !existing.getAttributeScoringSystem().getId().equals(dto.getAttributeScoringSystemId())) {
+                && !assessment.getAttributeScoringSystem().getId().equals(dto.getAttributeScoringSystemId())) {
             throw new IllegalArgumentException("The attribute scoring system cannot be changed for an existing assessment.");
         }
 
-        // Update existing answers by question ID or create missing answers.
-        if (dto.getAnswers() != null) {
-            Map<Long, Answer> answerMap = existing.getAnswers().stream()
-                    .collect(Collectors.toMap(a -> a.getQuestion().getId(), Function.identity()));
-            Map<Long, Question> questionMap = configVersion.getQuestions().stream()
-                    .collect(Collectors.toMap(Question::getId, Function.identity()));
+        applyRequest(assessment, dto);
+        DatasetAssessmentResponseDTO response = save(assessment, username, isAdmin);
 
-            for (AnswerRequestDTO aDto : dto.getAnswers()) {
-                Answer ans = answerMap.get(aDto.getQuestionId());
-
-                Question q = questionMap.get(aDto.getQuestionId());
-                if (q == null) {
-                    throw new IllegalArgumentException("Question does not belong to this assessment's configuration version: " + aDto.getQuestionId());
-                }
-
-                QuestionOption selectedOption = q.getOptions().stream()
-                        .filter(opt -> opt.getId().equals(aDto.getSelectedOptionId()))
-                        .findFirst()
-                        .orElseThrow(() -> new IllegalArgumentException("Invalid option ID: " + aDto.getSelectedOptionId() + " for question: " + q.getId()));
-
-                if (ans == null) {
-                    ans = new Answer();
-                    ans.setAssessment(existing);
-                    ans.setQuestion(q);
-                    ans.setSelectedOption(selectedOption);
-                    existing.getAnswers().add(ans);
-                } else {
-                    ans.setSelectedOption(selectedOption);
-                }
-            }
+        // This comes after the assessment is written, so that an acceptance made at the
+        // same time is found.
+        if (!previousInputs.equals(reviewedInputs(assessment))) {
+            dependentActivityService.reopenUsing(List.of(assessment), username);
         }
-
-        // Update table assessments by table ID, then update child attributes by attribute ID.
-        if (dto.getTableAssessments() != null) {
-            Map<Long, DatasetTableAssessment> taMap = existing.getTableAssessments().stream()
-                    .collect(Collectors.toMap(ta -> ta.getTable().getId(), Function.identity()));
-
-            for (DatasetTableAssessmentRequestDTO tDto : dto.getTableAssessments()) {
-                DatasetTableAssessment ta = taMap.get(tDto.getTableId());
-                if (ta == null) {
-                    DatasetTable table = tableRepo.findById(tDto.getTableId())
-                            .orElseThrow(() -> new EntityNotFoundException("Table not found: " + tDto.getTableId()));
-                    ta = new DatasetTableAssessment();
-                    ta.setDatasetAssessment(existing);
-                    ta.setTable(table);
-                    existing.getTableAssessments().add(ta);
-                }
-
-                Map<Long, DatasetTableAssessmentAttribute> attrMap = ta.getAttributes().stream()
-                        .collect(Collectors.toMap(a -> a.getAttribute().getId(), Function.identity()));
-
-                if (tDto.getAttributes() != null) {
-                    for (DatasetTableAssessmentAttributeRequestDTO aDto : tDto.getAttributes()) {
-                        DatasetTableAssessmentAttribute attr = attrMap.get(aDto.getAttributeId());
-                        if (attr == null) {
-                            ta.getAttributes().add(createAttributeAssessment(ta, aDto, scoringVersion));
-                        } else {
-                            applyAttributeScores(attr, aDto, scoringVersion, attr.getAttribute());
-                        }
-                    }
-                }
-            }
-        }
-
-        DatasetAssessment updated = assessmentRepo.save(existing);
-        return new DatasetAssessmentResponseDTO(updated);
+        return response;
     }
 
     /**
-     * Deletes a DatasetAssessment by its ID.
+     * Counts the activities that are deleted together with an assessment.
      */
-    public void deleteDatasetAssessment(Long datasetId, Long assessmentId, String username, boolean isAdmin) {
-        DatasetAssessment existing = assessmentRepo.findById(assessmentId)
-                .orElseThrow(() -> new EntityNotFoundException("Assessment not found: " + assessmentId));
-        if (!existing.getDataset().getId().equals(datasetId)) {
-            throw new EntityNotFoundException("Assessment " + assessmentId + " not in dataset " + datasetId);
-        }
-
-        // Dataset access controls assessment deletion.
-        verifyDatasetAccess(existing.getDataset(), username, isAdmin);
-
-        assessmentRepo.delete(existing);
+    @Transactional(readOnly = true)
+    public DeletionImpactDTO getDeletionImpact(Long datasetId, Long assessmentId, String username, boolean isAdmin) {
+        DatasetAssessment assessment = findAssessment(datasetId, assessmentId);
+        AccessPolicy.permissionsFor(assessment, username, isAdmin).requireDelete();
+        return dependentActivityService.deletionImpact(List.of(assessment), username);
     }
 
-    private DatasetTableAssessmentAttribute createAttributeAssessment(
-            DatasetTableAssessment tableAssessment,
-            DatasetTableAssessmentAttributeRequestDTO dto,
-            AttributeScoringSystemVersion scoringVersion
-    ) {
-        DatasetTableAttribute datasetAttribute = attributeRepo.findById(dto.getAttributeId())
-                .orElseThrow(() -> new EntityNotFoundException("Attribute not found: " + dto.getAttributeId()));
+    /**
+     * Deletes a DatasetAssessment and the activities of the user that use it. The deletion
+     * is refused if one of the activities is protected.
+     */
+    public void deleteDatasetAssessment(Long datasetId, Long assessmentId, Long version, String username, boolean isAdmin) {
+        DatasetAssessment assessment = findAssessment(datasetId, assessmentId);
+        AccessPolicy.permissionsFor(assessment, username, isAdmin).requireDelete();
+        assessment.requireVersion(version);
 
-        DatasetTableAssessmentAttribute attribute = new DatasetTableAssessmentAttribute();
-        attribute.setAssessment(tableAssessment);
-        attribute.setAttribute(datasetAttribute);
-        applyAttributeScores(attribute, dto, scoringVersion, datasetAttribute);
-        return attribute;
+        dependentActivityService.deleteUsing(List.of(assessment), username);
+        assessmentRepository.delete(assessment);
+    }
+
+    private Dataset findDataset(Long datasetId) {
+        return datasetRepository.findById(datasetId)
+                .orElseThrow(() -> new EntityNotFoundException("Dataset not found: " + datasetId));
+    }
+
+    private DatasetAssessment findAssessment(Long datasetId, Long assessmentId) {
+        return assessmentRepository.findById(assessmentId)
+                .filter(assessment -> assessment.getDataset().getId().equals(datasetId))
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Assessment " + assessmentId + " not found in dataset " + datasetId));
+    }
+
+    private DatasetAssessmentResponseDTO save(DatasetAssessment assessment, String username, boolean isAdmin) {
+        assessment.markModified(username);
+        return toResponse(assessmentRepository.saveAndFlush(assessment), username, isAdmin);
+    }
+
+    private DatasetAssessmentResponseDTO toResponse(DatasetAssessment assessment, String username, boolean isAdmin) {
+        return new DatasetAssessmentResponseDTO(assessment, AccessPolicy.permissionsFor(assessment, username, isAdmin));
+    }
+
+    private List<DatasetAssessmentResponseDTO> toResponses(List<DatasetAssessment> assessments, String username, boolean isAdmin) {
+        return assessments.stream()
+                .map(assessment -> toResponse(assessment, username, isAdmin))
+                .toList();
+    }
+
+    /**
+     * Collects the answers and attribute scores that an accepted review refers to.
+     */
+    private List<Object> reviewedInputs(DatasetAssessment assessment) {
+        Map<Long, List<Object>> attributeScores = new HashMap<>();
+        for (DatasetTableAssessment tableAssessment : assessment.getTableAssessments()) {
+            for (DatasetTableAssessmentAttribute attribute : tableAssessment.getAttributes()) {
+                attributeScores.put(attribute.getAttribute().getId(), Arrays.asList(
+                        attribute.isDirectIdentifier(), attribute.getSensitivity(), attribute.getReplicability(),
+                        attribute.getAvailability(), attribute.getDistinguishability()));
+            }
+        }
+        return List.of(assessment.selectedOptionIds(), attributeScores);
+    }
+
+    /**
+     * The thresholds of the scoring system are only starting values and are therefore
+     * copied to the assessment.
+     */
+    private void setScoringVersion(DatasetAssessment assessment, AttributeScoringSystemVersion scoringVersion) {
+        assessment.setAttributeScoringSystem(scoringVersion.getScoringSystem());
+        assessment.setAttributeScoringSystemVersion(scoringVersion);
+        assessment.setAttributeIdentifiabilityThreshold(scoringVersion.getDefaultIdentifiabilityThreshold());
+        assessment.setAttributeSensitivityThreshold(scoringVersion.getDefaultSensitivityThreshold());
+    }
+
+    private void applyRequest(DatasetAssessment assessment, DatasetAssessmentRequestDTO dto) {
+        assessment.setName(dto.getName());
+        assessment.setDescription(dto.getDescription());
+        AnswerRequestDTO.applyAllTo(assessment, DATASET_PHASE, dto.getAnswers());
+        if (dto.getTableAssessments() != null) {
+            dto.getTableAssessments().forEach(table -> applyTableScores(assessment, table));
+        }
+    }
+
+    private void applyTableScores(DatasetAssessment assessment, DatasetTableAssessmentRequestDTO dto) {
+        DatasetTable table = assessment.getDataset().getTables().stream()
+                .filter(candidate -> candidate.getId().equals(dto.getTableId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "The table does not belong to the assessed dataset: " + dto.getTableId()));
+        DatasetTableAssessment tableAssessment = assessment.getTableAssessments().stream()
+                .filter(candidate -> candidate.getTable().getId().equals(table.getId()))
+                .findFirst()
+                .orElseGet(() -> addTableAssessment(assessment, table));
+
+        Map<Long, DatasetTableAttribute> columns = table.getAttributes().stream()
+                .collect(Collectors.toMap(DatasetTableAttribute::getId, Function.identity()));
+        Map<Long, DatasetTableAssessmentAttribute> existingScores = tableAssessment.getAttributes().stream()
+                .collect(Collectors.toMap(attribute -> attribute.getAttribute().getId(), Function.identity()));
+
+        if (dto.getAttributes() == null) {
+            return;
+        }
+        for (DatasetTableAssessmentAttributeRequestDTO attributeDto : dto.getAttributes()) {
+            DatasetTableAttribute column = columns.get(attributeDto.getAttributeId());
+            if (column == null) {
+                throw new IllegalArgumentException(
+                        "The attribute does not belong to the assessed table: " + attributeDto.getAttributeId());
+            }
+            DatasetTableAssessmentAttribute attribute = existingScores.get(column.getId());
+            if (attribute == null) {
+                attribute = new DatasetTableAssessmentAttribute();
+                attribute.setAssessment(tableAssessment);
+                attribute.setAttribute(column);
+                tableAssessment.getAttributes().add(attribute);
+            }
+            applyAttributeScores(attribute, attributeDto, assessment.getAttributeScoringSystemVersion());
+        }
+    }
+
+    private DatasetTableAssessment addTableAssessment(DatasetAssessment assessment, DatasetTable table) {
+        DatasetTableAssessment tableAssessment = new DatasetTableAssessment();
+        tableAssessment.setDatasetAssessment(assessment);
+        tableAssessment.setTable(table);
+        assessment.getTableAssessments().add(tableAssessment);
+        return tableAssessment;
     }
 
     private void applyAttributeScores(
             DatasetTableAssessmentAttribute attribute,
             DatasetTableAssessmentAttributeRequestDTO dto,
-            AttributeScoringSystemVersion scoringVersion,
-            DatasetTableAttribute datasetAttribute
+            AttributeScoringSystemVersion scoringVersion
     ) {
         boolean directIdentifier = Boolean.TRUE.equals(dto.getIsDirectIdentifier());
-        boolean excluded = datasetAttribute != null && datasetAttribute.isExcluded();
         attribute.setDirectIdentifier(directIdentifier);
 
-        if (directIdentifier || excluded) {
+        if (directIdentifier || attribute.getAttribute().isExcluded()) {
             attribute.setSensitivity(null);
             attribute.setReplicability(null);
             attribute.setAvailability(null);
@@ -386,28 +296,5 @@ public class DatasetAssessmentService {
         attribute.setReplicability(dto.getReplicability());
         attribute.setAvailability(dto.getAvailability());
         attribute.setDistinguishability(dto.getDistinguishability());
-    }
-
-    private AttributeScoringSystemVersion ensureAttributeScoringVersion(DatasetAssessment assessment) {
-        if (assessment.getAttributeScoringSystemVersion() != null) {
-            return assessment.getAttributeScoringSystemVersion();
-        }
-
-        AttributeScoringSystemVersion scoringVersion = attributeScoringSystemService.getDefaultActiveVersion();
-        assessment.setAttributeScoringSystem(scoringVersion.getScoringSystem());
-        assessment.setAttributeScoringSystemVersion(scoringVersion);
-        assessment.setAttributeIdentifiabilityThreshold(scoringVersion.getDefaultIdentifiabilityThreshold());
-        assessment.setAttributeSensitivityThreshold(scoringVersion.getDefaultSensitivityThreshold());
-        return scoringVersion;
-    }
-
-    private ConfigurationVersion ensureConfigurationVersion(DatasetAssessment assessment) {
-        if (assessment.getConfigurationVersion() != null) {
-            return assessment.getConfigurationVersion();
-        }
-
-        ConfigurationVersion version = configurationService.getCurrentVersion(assessment.getConfiguration().getId());
-        assessment.setConfigurationVersion(version);
-        return version;
     }
 }

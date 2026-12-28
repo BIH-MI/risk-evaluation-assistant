@@ -5,7 +5,6 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import org.bihealth.mi.risk_assessment_api.model.dataset.Dataset;
 
-import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -18,6 +17,9 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class DatasetRequestDTO {
+    // Version of the dataset that the client loaded; required for updates.
+    private Long version;
+
     // User-facing dataset name.
     private String name;
 
@@ -42,10 +44,7 @@ public class DatasetRequestDTO {
         ds.setCreatorUsername(creatorUsername);
         ds.setName(name);
         ds.setDescription(description);
-
-        if (sharedUsernames != null) {
-            ds.setSharedUsernames(new HashSet<>(sharedUsernames));
-        }
+        ds.shareWith(sharedUsernames);
 
         if (tables != null) {
             tables.forEach(t -> ds.getTables().add(t.toEntity(ds, creatorUsername)));

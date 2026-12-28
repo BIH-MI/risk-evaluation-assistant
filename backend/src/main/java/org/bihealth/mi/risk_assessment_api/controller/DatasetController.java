@@ -3,29 +3,27 @@ package org.bihealth.mi.risk_assessment_api.controller;
 import org.bihealth.mi.risk_assessment_api.dto.request.dataset.DatasetRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.dataset.DatasetAssessmentRequestDTO;
 
+import org.bihealth.mi.risk_assessment_api.dto.response.DeletionImpactDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.dataset.DatasetResponseDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.dataset.DatasetAssessmentResponseDTO;
 import org.bihealth.mi.risk_assessment_api.service.DatasetAssessmentService;
 import org.bihealth.mi.risk_assessment_api.service.DatasetService;
 
 import org.bihealth.mi.risk_assessment_api.security.SecurityUtils;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
-import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 
 /**
  * REST controller for dataset resources and dataset-level assessments.
  *
- * <p>The controller is intentionally thin: it extracts the authenticated user
- * and admin flag from the JWT, delegates ownership/access checks to the service
- * layer, and converts common service exceptions into HTTP responses.</p>
+ * <p>The controller only reads the user and the admin role from the JWT. The
+ * services check the access, and GlobalExceptionHandler turns their exceptions into
+ * HTTP responses.</p>
  */
 @RestController
 @RequestMapping("/api/datasets")
@@ -65,7 +63,8 @@ public class DatasetController {
             JwtAuthenticationToken token
     ) {
         String username = SecurityUtils.getUsername(token);
-        return ResponseEntity.status(HttpStatus.CREATED).body(datasetService.addDataset(dto, username));
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+        return ResponseEntity.status(HttpStatus.CREATED).body(datasetService.addDataset(dto, username, isAdmin));
     }
 
     /**
@@ -80,34 +79,41 @@ public class DatasetController {
     ) {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
-        try {
-            return ResponseEntity.ok(datasetService.updateDataset(id, dto, username, isAdmin));
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        }
+        return ResponseEntity.ok(datasetService.updateDataset(id, dto, username, isAdmin));
     }
 
     /**
-     * Deletes a dataset when it is not referenced by assessments or
-     * data-sharing activities.
+     * Returns how many assessments and activities are deleted together with a
+     * dataset, or that the deletion is refused, so that the user can be told before
+     * confirming.
      */
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteDataset(
+    @GetMapping("/{id}/deletion-impact")
+    public ResponseEntity<DeletionImpactDTO> getDatasetDeletionImpact(
             @PathVariable Long id,
             JwtAuthenticationToken token
     ) {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
-        try {
-            datasetService.deleteDataset(id, username, isAdmin);
-            return ResponseEntity.noContent().build();
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        } catch (DataIntegrityViolationException ex) {
-            // Database constraints protect assessments and activities that still
-            // point at this dataset; expose that as a clear client-facing 409.
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot delete dataset. It has existing assessments or is linked to a Data Sharing Activity.");
-        }
+        return ResponseEntity.ok(datasetService.getDeletionImpact(id, username, isAdmin));
+    }
+
+    /**
+     * Deletes a dataset with its assessments and the user's own data-sharing activities
+     * that use them. Activities of other users and activities that were accepted at any
+     * time are protected, and the deletion is then refused.
+     *
+     * @param version Version of the dataset that the client loaded.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteDataset(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long version,
+            JwtAuthenticationToken token
+    ) {
+        String username = SecurityUtils.getUsername(token);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+        datasetService.deleteDataset(id, version, username, isAdmin);
+        return ResponseEntity.noContent().build();
     }
 
     // ------------------------------------------------------------------------
@@ -176,32 +182,43 @@ public class DatasetController {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
 
-        try {
-            DatasetAssessmentResponseDTO updated =
-                    datasetAssessmentService.updateDatasetAssessment(datasetId, assessmentId, dto, username, isAdmin);
-            return ResponseEntity.ok(updated);
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        }
+        DatasetAssessmentResponseDTO updated =
+                datasetAssessmentService.updateDatasetAssessment(datasetId, assessmentId, dto, username, isAdmin);
+        return ResponseEntity.ok(updated);
     }
 
     /**
-     * Deletes one dataset assessment from a dataset.
+     * Returns how many activities are deleted together with a dataset assessment.
      */
-    @DeleteMapping("/{datasetId}/assessments/{assessmentId}")
-    public ResponseEntity<Void> deleteDatasetAssessment(
+    @GetMapping("/{datasetId}/assessments/{assessmentId}/deletion-impact")
+    public ResponseEntity<DeletionImpactDTO> getAssessmentDeletionImpact(
             @PathVariable Long datasetId,
             @PathVariable Long assessmentId,
             JwtAuthenticationToken token
     ) {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
+        return ResponseEntity.ok(
+                datasetAssessmentService.getDeletionImpact(datasetId, assessmentId, username, isAdmin));
+    }
 
-        try {
-            datasetAssessmentService.deleteDatasetAssessment(datasetId, assessmentId, username, isAdmin);
-            return ResponseEntity.noContent().build();
-        } catch (EntityNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-        }
+    /**
+     * Deletes one dataset assessment and the user's own data-sharing activities that use
+     * it, unless one of the activities is protected as for a dataset.
+     *
+     * @param version Version of the assessment that the client loaded.
+     */
+    @DeleteMapping("/{datasetId}/assessments/{assessmentId}")
+    public ResponseEntity<Void> deleteDatasetAssessment(
+            @PathVariable Long datasetId,
+            @PathVariable Long assessmentId,
+            @RequestParam(required = false) Long version,
+            JwtAuthenticationToken token
+    ) {
+        String username = SecurityUtils.getUsername(token);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+
+        datasetAssessmentService.deleteDatasetAssessment(datasetId, assessmentId, version, username, isAdmin);
+        return ResponseEntity.noContent().build();
     }
 }

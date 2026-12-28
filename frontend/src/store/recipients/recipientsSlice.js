@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { getRejectedMessage } from "utils/errors";
 import {
     fetchRecipients,
     addRecipient,
@@ -27,7 +28,7 @@ const recipientsSlice = createSlice({
             })
             .addCase(fetchRecipients.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload;
+                state.error = getRejectedMessage(action);
             })
 
             // add
@@ -41,7 +42,7 @@ const recipientsSlice = createSlice({
             })
             .addCase(addRecipient.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload;
+                state.error = getRejectedMessage(action);
             })
 
             // update
@@ -56,7 +57,7 @@ const recipientsSlice = createSlice({
             })
             .addCase(updateRecipient.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload;
+                state.error = getRejectedMessage(action);
             })
 
             // delete
@@ -70,7 +71,7 @@ const recipientsSlice = createSlice({
             })
             .addCase(deleteRecipient.rejected, (state, action) => {
                 state.status = "failed";
-                state.error = action.payload;
+                state.error = getRejectedMessage(action);
             });
     },
 });

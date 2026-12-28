@@ -2,6 +2,7 @@
   "common": {
     "all": "All",
     "cancel": "Cancel",
+    "loading": "Loading...",
     "close": "Close",
     "sessionEnded": {
       "title": "Please sign in again",
@@ -69,8 +70,23 @@
       "defaultName": "{{name}} (copy)",
       "confirm": "Save as new"
     },
+    "deletion": {
+      "affected": "This affects {{assessments}} and {{activities}}.",
+      "assessments_one": "{{count}} assessment",
+      "assessments_other": "{{count}} assessments",
+      "activities_one": "{{count}} data sharing activity",
+      "activities_other": "{{count}} data sharing activities",
+      "changedMeanwhile": "“{{name}}” was changed in the meantime and has not been deleted. The list now shows the current version. Check it before you delete it.",
+      "blocked": "This record cannot be deleted because it is used by data sharing activities of other users or by activities that have already been accepted.",
+      "failed": "The record could not be deleted."
+    },
     "unavailableRecord": {
-      "label": "Not available"
+      "label": "Not available",
+      "explanation": "This record is not shared with you, or your access was withdrawn."
+    },
+    "userSearch": {
+      "tooShort": "Type at least {{minimum}} characters to search",
+      "noResults": "No users found"
     }
   },
   "navigation": {
@@ -247,7 +263,6 @@
       "sharedWith": "Shared With",
       "assessments": "Assessments",
       "actions": "Actions",
-      "lockedBy": "Locked by {{user}}",
       "addAssessment": "add assessment",
       "createAssessmentTooltip": "Create Assessment",
       "editRecipientTooltip": "Edit Recipient",
@@ -255,9 +270,9 @@
       "deleteRecipientTooltip": "Delete Recipient"
     },
     "list": {
-      "searchPlaceholder": "recipients",
+      "searchPlaceholder": "Search recipients",
       "deleteTitle": "Delete Recipient?",
-      "deleteWarning": "Are you sure you want to permanently delete this recipient? This will also delete all of their recipient assessments and any linked data sharing activities. This action cannot be undone.",
+      "deleteWarning": "Deleting this recipient will permanently remove its assessments and your dependent data sharing activities with their review history. This action cannot be undone.",
       "cancel": "Cancel",
       "delete": "Delete",
       "loading": "Loading recipients…",
@@ -278,10 +293,8 @@
       "submissionFailed": "Submission failed"
     },
     "alerts": {
-      "lockFailed": "Someone else is editing this recipient.",
-      "editingBy": "{{user}} is editing this recipient, so it is shown read-only.",
-      "lockLost": "Lost lock connectivity. Cannot save.",
-      "error": "Something went wrong. Please refresh page."
+      "error": "Something went wrong. Please refresh page.",
+      "nameRequired": "Enter a recipient name."
     }
   },
   "recipientAssessments": {

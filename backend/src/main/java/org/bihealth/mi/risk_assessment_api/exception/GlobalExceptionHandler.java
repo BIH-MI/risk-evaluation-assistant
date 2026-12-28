@@ -58,6 +58,17 @@ public class GlobalExceptionHandler {
         return errorResponse(HttpStatus.CONFLICT, ex.getMessage());
     }
 
+    /**
+     * Handles refused actions that the client explains in the language of the user.
+     */
+    @ExceptionHandler(RefusedActionException.class)
+    public ResponseEntity<Map<String, String>> handleRefusedAction(RefusedActionException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "code", ex.getCode(),
+                "message", ex.getMessage()
+        ));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleIllegalArgumentException(IllegalArgumentException ex) {
         return errorResponse(HttpStatus.BAD_REQUEST, ex.getMessage());

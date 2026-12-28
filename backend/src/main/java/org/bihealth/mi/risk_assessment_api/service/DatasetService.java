@@ -1,14 +1,17 @@
 package org.bihealth.mi.risk_assessment_api.service;
 
+import jakarta.persistence.EntityNotFoundException;
+import lombok.RequiredArgsConstructor;
 import org.bihealth.mi.risk_assessment_api.dto.request.dataset.*;
+import org.bihealth.mi.risk_assessment_api.dto.response.DeletionImpactDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.dataset.DatasetResponseDTO;
-import org.bihealth.mi.risk_assessment_api.enums.DataType;
+import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetAssessment;
 import org.bihealth.mi.risk_assessment_api.model.dataset.*;
 import org.bihealth.mi.risk_assessment_api.repository.dataset.DatasetRepository;
-import org.bihealth.mi.risk_assessment_api.repository.locks.EntityLockRepository;
+import org.bihealth.mi.risk_assessment_api.security.AccessPolicy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import jakarta.persistence.EntityNotFoundException;
+
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -21,20 +24,13 @@ import java.util.stream.Collectors;
  */
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class DatasetService {
     // Root dataset repository.
     private final DatasetRepository datasetRepository;
 
-    // Used to clear stale UI edit locks before deleting a dataset.
-    private final EntityLockRepository lockRepository;
-
-    /**
-     * Creates the service with repositories for datasets and edit locks.
-     */
-    public DatasetService(DatasetRepository datasetRepository, EntityLockRepository lockRepository) {
-        this.datasetRepository = datasetRepository;
-        this.lockRepository = lockRepository;
-    }
+    // Activities that depend on the assessments of a dataset.
+    private final DependentActivityService dependentActivityService;
 
     /**
      * Returns datasets visible to the authenticated user.
@@ -42,27 +38,21 @@ public class DatasetService {
      * <p>Admins see all datasets. Regular users see datasets they created or
      * datasets explicitly shared with them.</p>
      */
+    @Transactional(readOnly = true)
     public List<DatasetResponseDTO> findDatasets(String username, boolean isAdmin) {
-        if (isAdmin) {
-            return datasetRepository.findAll().stream()
-                    .map(DatasetResponseDTO::new).collect(Collectors.toList());
-        }
-
-        // Use a set to avoid duplicate results when a dataset is both owned and shared.
-        Set<Dataset> combined = new LinkedHashSet<>(datasetRepository.findByCreatorUsername(username));
-        combined.addAll(datasetRepository.findBySharedUsernamesContains(username));
-
-        return combined.stream()
-                .map(DatasetResponseDTO::new).collect(Collectors.toList());
+        List<Dataset> datasets = isAdmin
+                ? datasetRepository.findAll()
+                : datasetRepository.findByCreatorUsernameOrSharedUsernamesContains(username, username);
+        return datasets.stream()
+                .map(dataset -> toResponse(dataset, username, isAdmin))
+                .toList();
     }
 
     /**
      * Creates a new dataset aggregate from the request DTO.
      */
-    public DatasetResponseDTO addDataset(DatasetRequestDTO dto, String username) {
-        Dataset ds = dto.toEntity(username);
-        Dataset saved = datasetRepository.save(ds);
-        return new DatasetResponseDTO(saved);
+    public DatasetResponseDTO addDataset(DatasetRequestDTO dto, String username, boolean isAdmin) {
+        return save(dto.toEntity(username), username, isAdmin);
     }
 
     /**
@@ -72,85 +62,170 @@ public class DatasetService {
      * tables/attributes are removed, matching IDs are updated, and new entries
      * are appended.</p>
      */
-    @Transactional
     public DatasetResponseDTO updateDataset(Long id, DatasetRequestDTO dto, String username, boolean isAdmin) {
-        Dataset existing = datasetRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Dataset not found: " + id));
+        Dataset dataset = findDataset(id);
+        AccessPolicy.permissionsFor(dataset, username, isAdmin).requireEdit();
+        dataset.requireVersion(dto.getVersion());
 
-        // Dataset edits are allowed for admins, owners, and explicitly shared users.
-        if (!isAdmin && !existing.getCreatorUsername().equals(username)
-                && !existing.getSharedUsernames().contains(username)) {
-            throw new SecurityException("Not owner of dataset");
-        }
+        List<DatasetTableRequestDTO> tables = dto.getTables() != null ? dto.getTables() : List.of();
+        applyColumnChangesToAssessments(dataset, tables, username);
 
-        existing.setName(dto.getName());
-        existing.setDescription(dto.getDescription());
-
-        List<String> incomingUsernames = dto.getSharedUsernames() != null ? dto.getSharedUsernames() : Collections.emptyList();
-        existing.getSharedUsernames().clear();
-        existing.getSharedUsernames().addAll(incomingUsernames);
-
-        // Build lookups for current nested rows so updates can preserve entity IDs.
-        Map<Long, DatasetTable> tableMap = existing.getTables().stream()
-                .collect(Collectors.toMap(DatasetTable::getId, t -> t));
-        List<DatasetTableRequestDTO> tableDTOs = dto.getTables() != null ? dto.getTables() : Collections.emptyList();
-
-        // Remove tables that are no longer present in the request.
-        existing.getTables().removeIf(tbl -> tableDTOs.stream().noneMatch(td -> td.getId() != null && td.getId().equals(tbl.getId())));
-
-        for (DatasetTableRequestDTO td : tableDTOs) {
-            if (td.getId() != null && tableMap.containsKey(td.getId())) {
-                // Update an existing table and synchronize its attributes.
-                DatasetTable tbl = tableMap.get(td.getId());
-                tbl.setName(td.getName());
-
-                Map<Long, DatasetTableAttribute> attrMap = tbl.getAttributes().stream()
-                        .collect(Collectors.toMap(DatasetTableAttribute::getId, a -> a));
-                List<DatasetTableAttributeRequestDTO> attrDTOs = td.getAttributes() != null ? td.getAttributes() : Collections.emptyList();
-
-                // Remove attributes omitted from the request.
-                tbl.getAttributes().removeIf(attr -> attrDTOs.stream().noneMatch(ad -> ad.getId() != null && ad.getId().equals(attr.getId())));
-
-                for (DatasetTableAttributeRequestDTO ad : attrDTOs) {
-                    if (ad.getId() != null && attrMap.containsKey(ad.getId())) {
-                        // Update an existing column in place.
-                        DatasetTableAttribute existingAttr = attrMap.get(ad.getId());
-                        existingAttr.setName(ad.getName());
-                        existingAttr.setDataType(DataType.valueOf(ad.getDataType()));
-                        existingAttr.setExcluded(ad.getExcluded());
-                    } else {
-                        // Add a new column under the existing table.
-                        tbl.getAttributes().add(ad.toEntity(tbl));
-                    }
-                }
-            } else {
-                // Add a new table with its nested attributes.
-                existing.getTables().add(td.toEntity(existing, username));
-            }
-        }
-
-        Dataset saved = datasetRepository.save(existing);
-        return new DatasetResponseDTO(saved);
+        dataset.setName(dto.getName());
+        dataset.setDescription(dto.getDescription());
+        dataset.shareWith(dto.getSharedUsernames());
+        syncTables(dataset, tables, username);
+        return save(dataset, username, isAdmin);
     }
 
     /**
-     * Deletes a dataset after access checks and lock cleanup.
+     * Counts the assessments and activities that are deleted together with a dataset.
      */
-    public void deleteDataset(Long id, String username, boolean isAdmin) {
-        Dataset ds = datasetRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Dataset not found: " + id));
+    @Transactional(readOnly = true)
+    public DeletionImpactDTO getDeletionImpact(Long id, String username, boolean isAdmin) {
+        Dataset dataset = findDataset(id);
+        AccessPolicy.permissionsFor(dataset, username, isAdmin).requireDelete();
+        return dependentActivityService.deletionImpact(dataset.getDatasetAssessments(), username);
+    }
 
-        // Dataset deletion follows the same access rule as updates.
-        if (!isAdmin && !ds.getCreatorUsername().equals(username)
-                && !ds.getSharedUsernames().contains(username)) {
-            throw new SecurityException("Not owner of dataset");
+    /**
+     * Deletes a dataset with its assessments and the activities of the user that use them.
+     * The deletion is refused if one of the activities is protected.
+     */
+    public void deleteDataset(Long id, Long version, String username, boolean isAdmin) {
+        Dataset dataset = findDataset(id);
+        AccessPolicy.permissionsFor(dataset, username, isAdmin).requireDelete();
+        dataset.requireVersion(version);
+
+        // The database only accepts this order: activities, assessments, dataset.
+        dependentActivityService.deleteUsing(dataset, username);
+        dataset.getDatasetAssessments().clear();
+        datasetRepository.flush();
+        datasetRepository.delete(dataset);
+    }
+
+    private Dataset findDataset(Long id) {
+        return datasetRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Dataset not found: " + id));
+    }
+
+    private DatasetResponseDTO save(Dataset dataset, String username, boolean isAdmin) {
+        dataset.markModified(username);
+        return toResponse(datasetRepository.saveAndFlush(dataset), username, isAdmin);
+    }
+
+    private DatasetResponseDTO toResponse(Dataset dataset, String username, boolean isAdmin) {
+        return new DatasetResponseDTO(dataset, AccessPolicy.permissionsFor(dataset, username, isAdmin));
+    }
+
+    /**
+     * Prepares the assessments for changed columns. Accepted activities return to
+     * review if a column is removed or if other columns have to be rated.
+     */
+    private void applyColumnChangesToAssessments(
+            Dataset dataset,
+            List<DatasetTableRequestDTO> incomingTables,
+            String username
+    ) {
+        List<DatasetTableAttribute> columns = dataset.getTables().stream()
+                .flatMap(table -> table.getAttributes().stream())
+                .toList();
+        List<DatasetTableAttributeRequestDTO> incomingColumns = incomingTables.stream()
+                .flatMap(table -> attributesOf(table).stream())
+                .toList();
+
+        Set<Long> incomingIds = incomingColumns.stream()
+                .map(DatasetTableAttributeRequestDTO::getId)
+                .collect(Collectors.toSet());
+        Set<Long> removedIds = columns.stream()
+                .map(DatasetTableAttribute::getId)
+                .filter(id -> !incomingIds.contains(id))
+                .collect(Collectors.toSet());
+
+        // New columns have no ID yet. A new column that has to be rated therefore always
+        // differs.
+        Set<Long> ratedIds = columns.stream()
+                .filter(column -> !column.isExcluded())
+                .map(DatasetTableAttribute::getId)
+                .collect(Collectors.toSet());
+        Set<Long> incomingRatedIds = incomingColumns.stream()
+                .filter(column -> !Boolean.TRUE.equals(column.getExcluded()))
+                .map(DatasetTableAttributeRequestDTO::getId)
+                .collect(Collectors.toSet());
+
+        if (removedIds.isEmpty() && ratedIds.equals(incomingRatedIds)) {
+            return;
         }
 
-        // Remove any active edit lock first so deleting the dataset does not
-        // leave a lock row pointing at an entity that no longer exists.
-        lockRepository.findByEntityTypeAndEntityId("DATASET", String.valueOf(id))
-                .ifPresent(lockRepository::delete);
+        // The new versions are written first. From then on, nobody can save or accept
+        // an assessment that was opened with the previous columns.
+        List<DatasetAssessment> assessments = dataset.getDatasetAssessments();
+        assessments.forEach(assessment -> assessment.markModified(username));
+        datasetRepository.flush();
+        dependentActivityService.reopenUsing(assessments, username);
 
-        datasetRepository.delete(ds);
+        // Ratings refer to their column without a database cascade. They have to be
+        // deleted before the column, and activity-specific ratings before both.
+        dependentActivityService.removeRatings(assessments, removedIds, username);
+        for (DatasetAssessment assessment : assessments) {
+            assessment.getTableAssessments().forEach(table -> table.getAttributes().removeIf(
+                    rating -> removedIds.contains(rating.getAttribute().getId())));
+            assessment.getTableAssessments().removeIf(table -> table.getAttributes().isEmpty());
+        }
+        datasetRepository.flush();
+    }
+
+    private void syncTables(Dataset dataset, List<DatasetTableRequestDTO> tableDTOs, String username) {
+        Map<Long, DatasetTable> tablesById = dataset.getTables().stream()
+                .collect(Collectors.toMap(DatasetTable::getId, table -> table));
+        Set<Long> incomingTableIds = tableDTOs.stream()
+                .map(DatasetTableRequestDTO::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        dataset.getTables().removeIf(table -> !incomingTableIds.contains(table.getId()));
+
+        for (DatasetTableRequestDTO tableDTO : tableDTOs) {
+            DatasetTable existingTable = tableDTO.getId() == null
+                    ? null
+                    : tablesById.get(tableDTO.getId());
+
+            if (existingTable != null) {
+                syncExistingTable(existingTable, tableDTO);
+            } else {
+                dataset.getTables().add(tableDTO.toEntity(dataset, username));
+            }
+        }
+    }
+
+    private void syncExistingTable(DatasetTable table, DatasetTableRequestDTO tableDTO) {
+        table.setName(tableDTO.getName());
+        syncAttributes(table, attributesOf(tableDTO));
+    }
+
+    private List<DatasetTableAttributeRequestDTO> attributesOf(DatasetTableRequestDTO tableDTO) {
+        return tableDTO.getAttributes() != null ? tableDTO.getAttributes() : List.of();
+    }
+
+    private void syncAttributes(DatasetTable table, List<DatasetTableAttributeRequestDTO> attributeDTOs) {
+        Map<Long, DatasetTableAttribute> attributesById = table.getAttributes().stream()
+                .collect(Collectors.toMap(DatasetTableAttribute::getId, attribute -> attribute));
+        Set<Long> incomingAttributeIds = attributeDTOs.stream()
+                .map(DatasetTableAttributeRequestDTO::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        table.getAttributes().removeIf(attribute -> !incomingAttributeIds.contains(attribute.getId()));
+
+        for (DatasetTableAttributeRequestDTO attributeDTO : attributeDTOs) {
+            DatasetTableAttribute existingAttribute = attributeDTO.getId() == null
+                    ? null
+                    : attributesById.get(attributeDTO.getId());
+
+            if (existingAttribute != null) {
+                attributeDTO.applySchemaTo(existingAttribute);
+            } else {
+                table.getAttributes().add(attributeDTO.toEntity(table));
+            }
+        }
     }
 }

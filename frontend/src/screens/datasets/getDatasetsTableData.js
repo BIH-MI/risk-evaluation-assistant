@@ -10,7 +10,6 @@ import SharedUsersList from "components/display/Tables/DataTable/CustomDataTable
 import LabeledAvatar from "components/display/Tables/DataTable/CustomDataTableComponents/LabeledAvatar";
 import RecordLink from "components/display/Tables/DataTable/CustomDataTableComponents/RecordLink";
 import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/ViewRecordButton";
-import LockIcon from "@mui/icons-material/Lock"; // <-- Restored missing import
 import Tooltip from "@mui/material/Tooltip";
 import RAButton from "../../components/input/RAButton";
 
@@ -18,12 +17,9 @@ export default function getDatasetsTableData(
   datasets,
   onEdit,
   onDelete,
-  locks,
-  me,
   onViewAssessments,
   onAddAssessment,
-  t,
-  isAdmin
+  t
 ) {
   const columns = [
     {
@@ -96,83 +92,60 @@ export default function getDatasetsTableData(
       width: "20%",
       align: "center",
       Cell: ({ row }) => {
-        const id = row.original.id;
-        const locker = locks[id];
-
-        // If they are an admin, treat it as if it's theirs (bypass lock)
-        const isMine = locker === me || isAdmin;
-
-        const viewButton = (
-          <ViewRecordButton
-            to={`/datasets/${id}/view`}
-            title={t("datasets.table.viewDatasetTooltip", "View Dataset")}
-          />
-        );
-
-        // FIX: Removed the {" "} and wrapped in a span to prevent the crash
-        if (locker && !isMine) {
-          return (
-            <RABox
-              display="flex"
-              justifyContent="center"
-              alignItems="center"
-              gap={1}
-            >
-              {viewButton}
-              <Tooltip title={t("datasets.table.lockedBy", { user: locker })}>
-                <span>
-                  <LockIcon color="action" />
-                </span>
-              </Tooltip>
-            </RABox>
-          );
-        }
+        const { id, permissions } = row.original;
 
         return (
           <RABox display="flex" justifyContent="center" gap={1}>
-            {viewButton}
+            <ViewRecordButton
+              to={`/datasets/${id}/view`}
+              title={t("datasets.table.viewDatasetTooltip", "View Dataset")}
+            />
 
-            <Tooltip
-              title={t("datasets.table.editDatasetTooltip", "Edit Dataset")}
-              arrow
-            >
-              <span>
-                <EditIconButton
-                  size="small"
-                  onClick={() => onEdit(id)}
-                  disabled={!!locker && !isMine}
-                />
-              </span>
-            </Tooltip>
+            {permissions.canEdit && (
+              <>
+                <Tooltip
+                  title={t("datasets.table.editDatasetTooltip", "Edit Dataset")}
+                  arrow
+                >
+                  <span>
+                    <EditIconButton size="small" onClick={() => onEdit(id)} />
+                  </span>
+                </Tooltip>
 
-            <Tooltip
-              title={t(
-                "datasets.table.createAssessmentTooltip",
-                "Create Assessment"
-              )}
-              arrow
-            >
-              <span>
-                <AssessmentIconButton
-                  size="small"
-                  onClick={() => onAddAssessment(id)}
-                  aria-label={t("datasets.table.addAssessment")}
-                />
-              </span>
-            </Tooltip>
+                <Tooltip
+                  title={t(
+                    "datasets.table.createAssessmentTooltip",
+                    "Create Assessment"
+                  )}
+                  arrow
+                >
+                  <span>
+                    <AssessmentIconButton
+                      size="small"
+                      onClick={() => onAddAssessment(id)}
+                      aria-label={t("datasets.table.addAssessment")}
+                    />
+                  </span>
+                </Tooltip>
+              </>
+            )}
 
-            <Tooltip
-              title={t("datasets.table.deleteDatasetTooltip", "Delete Dataset")}
-              arrow
-            >
-              <span>
-                <CancelIconButton
-                  size="small"
-                  onClick={() => onDelete(id)}
-                  disabled={!!locker && !isMine}
-                />
-              </span>
-            </Tooltip>
+            {permissions.canDelete && (
+              <Tooltip
+                title={t(
+                  "datasets.table.deleteDatasetTooltip",
+                  "Delete Dataset"
+                )}
+                arrow
+              >
+                <span>
+                  <CancelIconButton
+                    size="small"
+                    onClick={() => onDelete(row.original)}
+                  />
+                </span>
+              </Tooltip>
+            )}
           </RABox>
         );
       },
@@ -187,6 +160,8 @@ export default function getDatasetsTableData(
 
     return {
       id: dataset.id,
+      version: dataset.version,
+      permissions: dataset.permissions,
       name: dataset.name,
       sharedUsernames: dataset.sharedUsernames || [],
       creationDate: dataset.creationDate,

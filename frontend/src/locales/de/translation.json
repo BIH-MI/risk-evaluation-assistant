@@ -6,6 +6,8 @@
     "cancel": "Abbrechen",
     "loading": "Wird geladen...",
     "close": "Schließen",
+    "yes": "Ja",
+    "no": "Nein",
     "sessionEnded": {
       "title": "Bitte melden Sie sich erneut an",
       "message": "Ihre Sitzung ist beendet. Melden Sie sich erneut an, um auf dieser Seite weiterzuarbeiten. Ihre Eingaben bleiben erhalten.",
@@ -124,7 +126,7 @@
     "lightDarkMode": "Hell- / Dunkelmodus"
   },
   "datasets": {
-    "searchPlaceholder": "Datensätze",
+    "searchPlaceholder": "Datensätze suchen",
     "table": {
       "datasetName": "Datensatzname",
       "lastChange": "Letzte Änderung",
@@ -132,7 +134,6 @@
       "sharedWith": "Geteilt mit",
       "assessments": "Bewertungen",
       "actions": "Aktionen",
-      "lockedBy": "Gesperrt durch {{user}}",
       "addAssessment": "Bewertung hinzufügen",
       "createAssessmentTooltip": "Bewertung erstellen",
       "editDatasetTooltip": "Datensatz bearbeiten",
@@ -143,22 +144,21 @@
       "confirmDeletionTitle": "Löschen bestätigen",
       "keepIt": "Nein, behalten",
       "delete": "Ja, löschen",
-      "deleteWarning": "Sind Sie sicher, dass Sie diesen Datensatz unwiderruflich löschen möchten? Dadurch werden auch alle zugehörigen Tabellen, Datensatz-Assessments und verknüpften Datenaustausch-Aktivitäten gelöscht. Diese Aktion kann nicht rückgängig gemacht werden."
+      "deleteWarning": "Wenn Sie diesen Datensatz löschen, werden auch seine Tabellen, seine Bewertungen und Ihre abhängigen Datenfreigabe-Aktivitäten mit ihrem Prüfverlauf endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden."
     },
     "alerts": {
       "loading": "Datensätze werden geladen…",
       "error": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu.",
-      "lockFailed": "Jemand anderes bearbeitet diesen Datensatz!",
-      "editingBy": "{{user}} bearbeitet diesen Datensatz gerade, daher wird er schreibgeschützt angezeigt.",
-      "lockLost": "Verbindung zur Sperre verloren. Speichern nicht möglich.",
       "saveFailed": "Fehler beim Speichern des Datensatzes",
       "duplicateTable": "Name \"{{name}}\" wird bereits verwendet.",
       "duplicateCsv": "\"{{name}}\" kann nicht zweimal hinzugefügt werden.",
       "duplicateTableName": "Umbenennung in \"{{name}}\" nicht möglich: wird bereits verwendet.",
       "noTables": "Bitte fügen Sie mindestens eine Tabelle hinzu (CSV oder Manuell)",
       "submissionFailed": "Übermittlung fehlgeschlagen",
-      "parseError": "Analysefehler: {{message}}",
-      "onlyCsv": "Alle Dateien müssen .csv sein"
+      "onlyCsv": "Alle Dateien müssen .csv sein",
+      "parsingInProgress": "Bitte warten Sie, bis alle CSV-Dateien fertig verarbeitet wurden.",
+      "attributeNameRequired": "Jedes Attribut benötigt einen Namen.",
+      "incompatibleScale": "Das Skalenniveau von „{{name}}“ passt nicht zum Datentyp. Bitte wählen Sie ein anderes."
     },
     "form": {
       "editDataset": "Datensatz bearbeiten",
@@ -168,7 +168,7 @@
       "sharedUsers": "Geteilte Benutzer",
       "datasetTables": "Datensatz-Tabellen",
       "tableName": "Tabellenname",
-      "searchAttributes": "Attribute",
+      "searchAttributes": "Attribute suchen",
       "saving": "Speichern...",
       "saveChanges": "Änderungen speichern",
       "datasetNameLabel": "Datensatzname",
@@ -180,7 +180,10 @@
       "name": "Name",
       "dataType": "Datentyp",
       "excluded": "Ausgeschlossen",
-      "delete": "Löschen"
+      "delete": "Löschen",
+      "examples": "Beispiele",
+      "statistics": "Statistik",
+      "incompatibleScale": "Passt nicht zum Datentyp"
     },
     "add": {
       "title": "Neuen Datensatz hinzufügen",
@@ -195,7 +198,63 @@
       "dropzoneDrag": "CSV-Dateien hierher ziehen & ablegen, oder zum Auswählen klicken",
       "dropzoneOr": "— ODER —",
       "addManualTable": "Leere Tabelle manuell hinzufügen",
-      "examples": "Beispiele"
+      "typeNotes": {
+        "ariaLabel": "Warum {{name}} als String erkannt wurde",
+        "quotedValue": "„{{value}}“",
+        "nonNumericValues_one": "Als String erkannt: {{count}} von {{total}} verschiedenen Werten ist keine Zahl ({{examples}}). Wählen Sie einen numerischen Typ, wenn die Spalte numerisch ist.",
+        "nonNumericValues_other": "Als String erkannt: {{count}} von {{total}} verschiedenen Werten sind keine Zahlen (z. B. {{examples}}). Wählen Sie einen numerischen Typ, wenn die Spalte numerisch ist.",
+        "mixedDecimalSeparators": "Als String erkannt: Die Werte verwenden sowohl „.“ als auch „,“ als Dezimaltrennzeichen ({{examples}}). Wählen Sie einen numerischen Typ, wenn die Spalte numerisch ist.",
+        "ambiguousDecimalComma": "Als String erkannt: Diese kommagetrennte Datei enthält Zahlen mit Komma (z. B. {{examples}}), das ein Dezimal- oder Tausendertrennzeichen sein kann. Wählen Sie einen numerischen Typ, wenn die Spalte numerisch ist."
+      }
+    }
+  },
+  "attributeProfiling": {
+    "notAvailable": "k. A.",
+    "localProcessing": "CSV-Dateien werden in Ihrem Browser analysiert. Gespeichert werden nur das Schema und zusammengefasste Statistiken, niemals einzelne Werte.",
+    "showStatistics": "Statistiken zu {{name}} anzeigen",
+    "dataTypes": {
+      "BOOLEAN": "Boolean",
+      "DATETIME": "Datum/Uhrzeit",
+      "DECIMAL": "Dezimalzahl",
+      "GEOSPATIAL": "Geodaten",
+      "INTEGER": "Ganzzahl",
+      "STRING": "String",
+      "DATE": "Datum"
+    },
+    "scales": {
+      "NOMINAL": "Nominal",
+      "ORDINAL": "Ordinal",
+      "INTERVAL": "Intervall",
+      "RATIO": "Verhältnis",
+      "UNKNOWN": "Unbekannt"
+    },
+    "statistics": {
+      "dataType": "Datentyp",
+      "measurementScale": "Skalenniveau",
+      "recordCount": "Einträge insgesamt",
+      "nonMissingCount": "Einträge mit Wert",
+      "missingRatio": "Fehlende Werte",
+      "distinctValueCount": "Verschiedene Werte",
+      "distinctValueRatio": "Anteil verschiedener Werte",
+      "uniqueRecordRatio": "Einzigartige Einträge"
+    },
+    "columns": {
+      "distinctValueCount": "Verschiedene Werte",
+      "distinctValueRatio": "Anteil verschiedener Werte",
+      "uniqueRecordRatio": "Einzigartige Einträge",
+      "missingRatio": "Fehlend"
+    },
+    "definitions": {
+      "scale": "Statistisches Messniveau. Aus Zahlen und Text lässt es sich nicht zuverlässig ableiten, bitte wählen Sie es daher aus."
+    },
+    "errors": {
+      "noColumns": "In {{name}} wurden keine Spalten gefunden. Die erste Zeile muss die Attributnamen enthalten.",
+      "unreadable": "{{name}} konnte nicht gelesen werden."
+    },
+    "warnings": {
+      "malformedRecords_one": "{{count}} Eintrag passt nicht zur Kopfzeile oder enthält fehlerhafte Anführungszeichen, daher können die Statistiken ungenau sein.",
+      "malformedRecords_other": "{{count}} Einträge passen nicht zur Kopfzeile oder enthalten fehlerhafte Anführungszeichen, daher können die Statistiken ungenau sein.",
+      "tooManyValues": "Die Datei enthält zu viele verschiedene Werte, um Statistiken im Browser zu berechnen. Es wurde nur das Schema erkannt."
     }
   },
   "datasetAssessments": {

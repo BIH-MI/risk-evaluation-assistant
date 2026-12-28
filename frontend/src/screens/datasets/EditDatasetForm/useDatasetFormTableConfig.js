@@ -1,170 +1,192 @@
-import { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import { IconButton } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/DeleteOutline";
 
-import RATypography from "../../../components/display/RATypography";
+import RATypography from "components/display/RATypography";
 import {
-  MemoNameCell,
-  MemoDataTypeCell,
+  DataTypeCell,
+  MeasurementScaleCell,
   MemoCheckboxCell,
-} from "../../../components/display/Tables/DataTable/CustomDataTableComponents/RowComponents";
+  MemoNameCell,
+} from "components/display/Tables/DataTable/CustomDataTableComponents/RowComponents";
+import { HighlightedField } from "components/feedback/FieldHighlight";
+import { getAttributeStatistics } from "features/attributeProfiling/attributeStatistics";
+import StatisticsTooltip from "features/attributeProfiling/StatisticsTooltip";
+import { attributeKey } from "utils/compareVersions";
 
 /**
- * Hook to configure editable columns for dataset tables.
- * @param {Array} tables
- * @param {Function} setTables
- * @param {boolean} disabled - Global disable flag (e.g. if lock lost or saving)
- * @param {Function} t - i18next translation function
+ * Configures the editable attribute tables of a dataset.
+ *
+ * @param {Object} options
+ * @param {Object[]} options.tables - Tables with their attributes.
+ * @param {Function} options.setTables - State setter of the tables.
+ * @param {Object[]} options.incompatibleAttributes - Attributes whose measurement scale
+ *   has to be corrected, see findIncompatibleAttributes.
+ * @param {boolean} [options.disabled=false] - Read-only view or saving.
+ * @param {Function} options.t - i18next translation function.
  */
-export function useDatasetFormTableConfig(
-  tables,
+export function useDatasetFormTableConfig({
+  tables = [],
   setTables,
+  incompatibleAttributes,
   disabled = false,
-  t
-) {
-
-  const changeAttr = useCallback(
-    (tblId, attrId, changes) => {
+  t,
+}) {
+  const updateAttributes = useCallback(
+    (tableId, getAttributes) => {
       setTables((prev) =>
-        prev.map((tbl) =>
-          tbl.id === tblId
-            ? {
-                ...tbl,
-                attributes: tbl.attributes.map((a) =>
-                  a.id === attrId ? { ...a, ...changes } : a
-                ),
-              }
-            : tbl
+        prev.map((table) =>
+          table.id === tableId
+            ? { ...table, attributes: getAttributes(table.attributes) }
+            : table
         )
       );
     },
     [setTables]
   );
 
-  const deleteAttr = useCallback(
-    (tblId, attrId) => {
-      setTables((prev) =>
-        prev.map((tbl) =>
-          tbl.id === tblId
-            ? {
-                ...tbl,
-                attributes: tbl.attributes.filter((a) => a.id !== attrId),
-              }
-            : tbl
+  // Stable column definitions keep the inputs mounted and focused after edits. Columns
+  // without `align` have a centered header above left-aligned inputs.
+  const columns = useMemo(() => {
+    const changeAttr = ({ tableId, id }, changes) =>
+      updateAttributes(tableId, (attributes) =>
+        attributes.map((attribute) =>
+          attribute.id === id ? { ...attribute, ...changes } : attribute
         )
       );
-    },
-    [setTables]
-  );
-
-  const addAttr = useCallback(
-    (tblId) => {
-      setTables((prev) =>
-        prev.map((tbl) =>
-          tbl.id === tblId
-            ? {
-                ...tbl,
-                attributes: [
-                  ...tbl.attributes,
-                  {
-                    id: `new-${Date.now()}`,
-                    name: "",
-                    dataType: "STRING",
-                    isExcluded: false,
-                  },
-                ],
-              }
-            : tbl
-        )
+    const deleteAttr = ({ tableId, id }) =>
+      updateAttributes(tableId, (attributes) =>
+        attributes.filter((attribute) => attribute.id !== id)
       );
-    },
-    [setTables]
-  );
 
-  const columnsByTable = useMemo(() => {
-    const map = {};
-    tables.forEach((tbl) => {
-      map[tbl.id] = [
-        {
-          Header: t("datasets.attributesTable.index"),
-          id: "rowIndex",
-          align: "center",
-          width: 50,
-          Cell: ({ row }) => (
-            <RATypography variant="caption">{row.index + 1}</RATypography>
-          ),
-        },
-        {
-          Header: t("datasets.attributesTable.name"),
-          accessor: "name",
-          align: "center",
-          width: 250,
-          Cell: ({ row }) => (
+    return [
+      {
+        Header: t("datasets.attributesTable.index"),
+        id: "rowIndex",
+        align: "center",
+        width: 40,
+        Cell: ({ row }) => (
+          <RATypography variant="caption">{row.index + 1}</RATypography>
+        ),
+      },
+      {
+        Header: t("datasets.attributesTable.name"),
+        accessor: "name",
+        width: "auto",
+        Cell: ({ row: { original } }) => (
+          <HighlightedField fieldKey={attributeKey(original.id, "name")}>
             <MemoNameCell
-              initialValue={row.original.name}
+              initialValue={original.name}
               disabled={disabled}
-              onCommit={(val) =>
-                changeAttr(tbl.id, row.original.id, { name: val })
+              onCommit={(name) => changeAttr(original, { name })}
+            />
+          </HighlightedField>
+        ),
+      },
+      {
+        Header: t("datasets.attributesTable.dataType"),
+        accessor: "dataType",
+        width: 164,
+        Cell: ({ row: { original } }) => (
+          <HighlightedField fieldKey={attributeKey(original.id, "dataType")}>
+            <DataTypeCell
+              value={original.dataType}
+              disabled={disabled}
+              onCommit={(dataType) => changeAttr(original, { dataType })}
+            />
+          </HighlightedField>
+        ),
+      },
+      {
+        Header: t("attributeProfiling.statistics.measurementScale"),
+        accessor: "measurementScale",
+        width: 160,
+        Cell: ({ row: { original } }) => (
+          <HighlightedField
+            fieldKey={attributeKey(original.id, "measurementScale")}
+          >
+            <MeasurementScaleCell
+              value={original.measurementScale}
+              dataType={original.dataType}
+              // Without a stored scale, the cell shows "Unknown". Selecting it is a
+              // change that has to be saved, too.
+              isSuggested={original.measurementScale === null}
+              error={
+                original.isScaleCompatible
+                  ? ""
+                  : t("datasets.attributesTable.incompatibleScale")
+              }
+              disabled={disabled}
+              onCommit={(measurementScale) =>
+                changeAttr(original, { measurementScale })
               }
             />
-          ),
-        },
-        {
-          Header: t("datasets.attributesTable.dataType"),
-          accessor: "dataType",
-          align: "center",
-          width: 200,
-          Cell: ({ row }) => (
-            <MemoDataTypeCell
-              initialValue={row.original.dataType}
-              disabled={disabled}
-              onCommit={(val) =>
-                changeAttr(tbl.id, row.original.id, { dataType: val })
-              }
-            />
-          ),
-        },
-        {
-          Header: t("datasets.attributesTable.excluded"),
-          accessor: "excluded",
-          align: "center",
-          width: 100,
-          Cell: ({ row }) => (
+          </HighlightedField>
+        ),
+      },
+      {
+        Header: t("datasets.attributesTable.statistics"),
+        id: "statistics",
+        align: "center",
+        width: 124,
+        Cell: ({ row: { original } }) => (
+          <StatisticsTooltip
+            statistics={original.statistics}
+            attributeName={original.name}
+          />
+        ),
+      },
+      {
+        Header: t("datasets.attributesTable.excluded"),
+        accessor: "excluded",
+        align: "center",
+        width: 90,
+        Cell: ({ row: { original } }) => (
+          <HighlightedField fieldKey={attributeKey(original.id, "excluded")}>
             <MemoCheckboxCell
-              initialValue={row.original.excluded}
+              initialValue={original.excluded}
               disabled={disabled}
-              onCommit={(val) =>
-                changeAttr(tbl.id, row.original.id, { excluded: val })
-              }
+              onCommit={(excluded) => changeAttr(original, { excluded })}
             />
-          ),
-        },
-        {
-          Header: t("datasets.attributesTable.delete"),
-          id: "delete",
-          align: "center",
-          width: 80,
-          Cell: ({ row }) => (
-            <IconButton
-              size="small"
-              color="error"
-              disabled={disabled}
-              onClick={() => deleteAttr(tbl.id, row.original.id)}
-            >
-              <DeleteIcon fontSize="small" />
-            </IconButton>
-          ),
-        },
-      ];
-    });
-    return map;
-  }, [
-    tables,
-    changeAttr,
-    deleteAttr,
-    disabled,
-    t,
-  ]);
+          </HighlightedField>
+        ),
+      },
+      {
+        Header: t("datasets.attributesTable.delete"),
+        id: "delete",
+        align: "center",
+        width: 64,
+        Cell: ({ row: { original } }) => (
+          <IconButton
+            size="small"
+            color="error"
+            disabled={disabled}
+            aria-label={t("datasets.attributesTable.delete")}
+            onClick={() => deleteAttr(original)}
+          >
+            <DeleteIcon fontSize="small" />
+          </IconButton>
+        ),
+      },
+    ];
+  }, [disabled, t, updateAttributes]);
 
-  return { columnsByTable, addAttr, deleteAttr };
+  const rowsByTable = useMemo(
+    () =>
+      Object.fromEntries(
+        tables.map((table) => [
+          table.id,
+          table.attributes.map((attribute) => ({
+            ...attribute,
+            tableId: table.id,
+            isScaleCompatible: !incompatibleAttributes.includes(attribute),
+            // Stored at registration; edits of the attribute do not change them.
+            statistics: getAttributeStatistics(attribute),
+          })),
+        ])
+      ),
+    [incompatibleAttributes, tables]
+  );
+
+  return { columns, rowsByTable };
 }

@@ -222,6 +222,8 @@ public class DatasetService {
                     : attributesById.get(attributeDTO.getId());
 
             if (existingAttribute != null) {
+                // The statistics were calculated from the file at registration. Later
+                // edits have no access to the file and must not change them.
                 attributeDTO.applySchemaTo(existingAttribute);
             } else {
                 table.getAttributes().add(attributeDTO.toEntity(table));

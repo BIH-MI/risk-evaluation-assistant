@@ -1,54 +1,17 @@
 // src/utils/CSVDropzone.js
 import React, { useCallback } from "react";
-import { Box, FormControl, FormHelperText, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { useDropzone } from "react-dropzone";
-import Papa from "papaparse";
-import { detectMeasurement } from "./detectMeasurement";
 import { useTranslation } from "react-i18next";
+import RATypography from "components/display/RATypography";
 import RAButton from "components/input/RAButton";
 
-export function CSVDropzone({
-  onParse,
-  error,
-  setError,
-  onAddTable,
-  onManualAdd,
-}) {
+/**
+ * Drop area for CSV files. It only checks the file extension; useDatasetSchemaEditor reads
+ * the files, and AddDatasetForm shows all errors.
+ */
+export function CSVDropzone({ onFilesAdded, onManualAdd, setError }) {
   const { t } = useTranslation();
-
-  const parseCsv = useCallback(
-    (file) => {
-      Papa.parse(file, {
-        header: true,
-        skipEmptyLines: true,
-        dynamicTyping: false,
-        worker: true,
-        preview: 10000,
-        complete: ({ data: rows, meta: { fields = [] } }) => {
-          const columnMeta = fields.map((field) => {
-            const vals = rows.map((r) => r[field]);
-            const { dataType } = detectMeasurement(vals, field);
-            return {
-              field,
-              level: dataType,
-              excluded: false,
-            };
-          });
-
-          onParse({
-            name: file.name,
-            rows: rows.length,
-            headers: fields,
-            columnMeta,
-            data: rows,
-          });
-        },
-        error: (err) =>
-          setError(t("datasets.alerts.parseError", { message: err.message })),
-      });
-    },
-    [onParse, setError, t]
-  );
 
   const onDrop = useCallback(
     (acceptedFiles) => {
@@ -60,12 +23,9 @@ export function CSVDropzone({
         setError(t("datasets.alerts.onlyCsv"));
         return;
       }
-      acceptedFiles.forEach((file) => {
-        onAddTable(file);
-        parseCsv(file);
-      });
+      onFilesAdded(acceptedFiles);
     },
-    [parseCsv, setError, onAddTable, t]
+    [onFilesAdded, setError, t]
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -82,22 +42,23 @@ export function CSVDropzone({
         borderColor: isDragActive ? "primary.main" : "grey.400",
         p: 4,
         textAlign: "center",
-        bgcolor: isDragActive ? "grey.100" : "inherit",
+        bgcolor: isDragActive ? "action.hover" : "inherit",
         minHeight: 200,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
         gap: 2,
+        cursor: "pointer",
       }}
     >
       <input {...getInputProps()} />
 
-      <Typography variant="subtitle2">
+      <RATypography variant="subtitle2">
         {isDragActive
           ? t("datasets.add.dropzoneRelease")
           : t("datasets.add.dropzoneDrag")}
-      </Typography>
+      </RATypography>
 
       <Typography variant="caption" color="textSecondary">
         {t("datasets.add.dropzoneOr")}
@@ -113,12 +74,6 @@ export function CSVDropzone({
       >
         {t("datasets.add.addManualTable")}
       </RAButton>
-
-      {error && (
-        <FormControl error>
-          <FormHelperText>{error}</FormHelperText>
-        </FormControl>
-      )}
     </Box>
   );
 }

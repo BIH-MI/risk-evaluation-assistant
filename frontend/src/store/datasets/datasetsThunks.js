@@ -5,6 +5,7 @@ import {
   fetchDatasetsApi,
   updateDatasetApi,
 } from "api/datasets/index";
+import { toErrorDetails } from "utils/errors";
 
 export const fetchDatasets = createAsyncThunk(
   "datasets/fetchDatasets",
@@ -12,7 +13,7 @@ export const fetchDatasets = createAsyncThunk(
     try {
       return await fetchDatasetsApi(token);
     } catch (error) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(toErrorDetails(error));
     }
   }
 );
@@ -24,7 +25,7 @@ export const addDataset = createAsyncThunk(
     try {
       return await addDatasetApi(newDataset, token);
     } catch (error) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(toErrorDetails(error));
     }
   }
 );
@@ -36,7 +37,7 @@ export const updateDataset = createAsyncThunk(
     try {
       return await updateDatasetApi(datasetId, updatedDataset, token);
     } catch (error) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(toErrorDetails(error));
     }
   }
 );
@@ -44,11 +45,11 @@ export const updateDataset = createAsyncThunk(
 // Delete dataset
 export const deleteDataset = createAsyncThunk(
   "datasets/deleteDataset",
-  async ({ datasetId, token }, { rejectWithValue }) => {
+  async ({ datasetId, version, token }, { rejectWithValue }) => {
     try {
-      return await deleteDatasetApi(datasetId, token);
+      return await deleteDatasetApi(datasetId, version, token);
     } catch (error) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(toErrorDetails(error));
     }
   }
 );

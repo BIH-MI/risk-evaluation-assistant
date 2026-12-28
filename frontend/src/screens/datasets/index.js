@@ -1,38 +1,30 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "react-oidc-context";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { useTheme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
-import RADialog from "components/feedback/RADialog";
-import RAAlert from "components/feedback/RAAlert";
-import RATypography from "components/display/RATypography";
+import DeletionDialog from "components/feedback/DeletionDialog";
+import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
 import RABox from "components/layout/RABox";
-import { isAdminUser } from "utils/auth";
+import { fetchDatasetDeletionImpactApi } from "api/datasets";
 import getDatasetsTableData from "./getDatasetsTableData";
 
 import {
   deleteDataset,
   fetchDatasets,
 } from "../../store/datasets/datasetsThunks";
-import { useLockTracker } from "../../hooks/locks/useLockTracker";
+import { useRecordDeletion } from "hooks/editing/useRecordDeletion";
+import { useSessionExpired } from "hooks/session/useSessionExpired";
 
 export default function Datasets() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const sessionExpired = useSessionExpired();
   const { user } = useAuth();
   const token = user?.access_token;
-  const me = user?.profile?.preferred_username;
-
-  const isAdmin = isAdminUser(user);
-  const theme = useTheme();
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [toDeleteId, setToDeleteId] = useState(null);
-  const [lockError, setLockError] = useState(null);
 
   const status = useSelector((state) => state.datasets.status);
   const rawItems = useSelector((state) => state.datasets.items);
@@ -52,44 +44,19 @@ export default function Datasets() {
     dispatch(fetchDatasets(token));
   }, [dispatch, token]);
 
-  const datasetIds = useMemo(() => datasets.map((d) => d.id), [datasets]);
-  const { locks, getLockError } = useLockTracker("DATASET", datasetIds);
+  const { requestDeletion, deletionDialog, deletionAlert } = useRecordDeletion({
+    loadImpact: ({ id }) => fetchDatasetDeletionImpactApi(id, token),
+    deleteRecord: ({ id, version }) =>
+      dispatch(deleteDataset({ datasetId: id, version, token })).unwrap(),
+    reload: () => dispatch(fetchDatasets(token)),
+  });
 
   const handleAdd = useCallback(() => navigate("/datasets/new"), [navigate]);
 
   const handleEdit = useCallback(
-    (id) => {
-      if (!id) return;
-      if (!isAdmin) {
-        const error = getLockError(id, me);
-        if (error) {
-          setLockError(error);
-          return;
-        }
-      }
-      setLockError(null);
-      navigate(`/datasets/${id}/edit`);
-    },
-    [getLockError, me, navigate, isAdmin]
+    (id) => navigate(`/datasets/${id}/edit`),
+    [navigate]
   );
-
-  const handleDeleteRequest = useCallback((id) => {
-    setToDeleteId(id);
-    setDialogOpen(true);
-  }, []);
-
-  const handleDeleteConfirm = useCallback(() => {
-    if (token && toDeleteId != null) {
-      dispatch(deleteDataset({ datasetId: toDeleteId, token }));
-    }
-    setDialogOpen(false);
-    setToDeleteId(null);
-  }, [token, toDeleteId, dispatch]);
-
-  const handleDialogClose = useCallback(() => {
-    setDialogOpen(false);
-    setToDeleteId(null);
-  }, []);
 
   const handleViewAssessments = useCallback(
     (datasetId) => {
@@ -110,24 +77,18 @@ export default function Datasets() {
       getDatasetsTableData(
         datasets,
         handleEdit,
-        handleDeleteRequest,
-        locks,
-        me,
+        requestDeletion,
         handleViewAssessments,
         handleAddAssessment,
-        t,
-        isAdmin
+        t
       ),
     [
       datasets,
       handleEdit,
-      handleDeleteRequest,
-      locks,
-      me,
+      requestDeletion,
       handleViewAssessments,
       handleAddAssessment,
       t,
-      isAdmin,
     ]
   );
 
@@ -146,57 +107,33 @@ export default function Datasets() {
         />
       </RABox>
 
-      <RADialog
-        open={dialogOpen}
+      <DeletionDialog
+        {...deletionDialog}
         title={t("datasets.dialog.confirmDeletionTitle")}
-        onClose={handleDialogClose}
-        onConfirm={handleDeleteConfirm}
+        warning={t("datasets.dialog.deleteWarning")}
         cancelText={t("datasets.dialog.keepIt")}
         confirmText={t("datasets.dialog.delete")}
-      >
-        {t("datasets.dialog.deleteWarning")}
-      </RADialog>
+      />
 
-      <RABox
-        sx={{
-          position: "fixed",
-          bottom: theme.spacing(2),
-          right: theme.spacing(2),
-          zIndex: theme.zIndex.snackbar,
-          width: 300,
-          marginBottom: theme.spacing(3),
-        }}
-      >
-        {lockError && (
-          <RAAlert color="error" dismissible onClose={() => setLockError(null)}>
-            <RATypography variant="body2" color="white">
-              {lockError}
-            </RATypography>
-          </RAAlert>
-        )}
-
-        {status === "loading" && (
-          <RAAlert color="info">
-            <RATypography variant="body2" color="white">
-              {t("datasets.alerts.loading")}
-            </RATypography>
-          </RAAlert>
-        )}
-
-        {/* FIX: Properly render the error payload or a generic fallback */}
-        {status === "failed" && (
-          <RAAlert color="error" dismissible>
-            <RATypography variant="body2" color="white">
-              {typeof errorMsg === "string"
-                ? errorMsg
-                : t(
-                    "datasets.alerts.error",
-                    "Action failed. The dataset is locked or has existing assessments."
-                  )}
-            </RATypography>
-          </RAAlert>
-        )}
-      </RABox>
+      <RAFloatingAlertStack
+        alerts={[
+          deletionAlert,
+          {
+            id: "loading",
+            color: "info",
+            dismissible: false,
+            message: status === "loading" ? t("datasets.alerts.loading") : "",
+          },
+          {
+            id: "failed",
+            color: "error",
+            message:
+              status === "failed" && !sessionExpired
+                ? errorMsg || t("datasets.alerts.error")
+                : "",
+          },
+        ]}
+      />
     </RABox>
   );
 }

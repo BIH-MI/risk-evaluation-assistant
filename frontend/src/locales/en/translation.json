@@ -4,6 +4,8 @@
     "cancel": "Cancel",
     "loading": "Loading...",
     "close": "Close",
+    "yes": "Yes",
+    "no": "No",
     "sessionEnded": {
       "title": "Please sign in again",
       "message": "Your session has ended. Sign in again to continue on this page. Your entries are kept.",
@@ -122,7 +124,7 @@
     "lightDarkMode": "Light / Dark Mode"
   },
   "datasets": {
-    "searchPlaceholder": "datasets",
+    "searchPlaceholder": "Search datasets",
     "table": {
       "datasetName": "Dataset Name",
       "lastChange": "Last Change",
@@ -130,7 +132,6 @@
       "sharedWith": "Shared With",
       "assessments": "Assessments",
       "actions": "Actions",
-      "lockedBy": "Locked by {{user}}",
       "addAssessment": "add assessment",
       "createAssessmentTooltip": "Create Assessment",
       "editDatasetTooltip": "Edit Dataset",
@@ -141,22 +142,21 @@
       "confirmDeletionTitle": "Confirm Deletion",
       "keepIt": "No, keep it",
       "delete": "Yes, delete",
-      "deleteWarning": "Are you sure you want to permanently delete this dataset? This will also delete all of its tables, dataset assessments, and any linked data sharing activities. This action cannot be undone."
+      "deleteWarning": "Deleting this dataset will permanently remove its tables, its assessments and your dependent data sharing activities with their review history. This action cannot be undone."
     },
     "alerts": {
       "loading": "Loading datasets…",
       "error": "Something went wrong. Please refresh page.",
-      "lockFailed": "Someone else is editing this dataset!",
-      "editingBy": "{{user}} is editing this dataset, so it is shown read-only.",
-      "lockLost": "Lost lock connectivity. Cannot save.",
       "saveFailed": "Failed to save dataset",
       "duplicateTable": "Name \"{{name}}\" already in use.",
       "duplicateCsv": "Cannot add \"{{name}}\" twice.",
       "duplicateTableName": "Cannot rename to \"{{name}}\": already in use.",
       "noTables": "Please add at least one table (CSV or Manual)",
       "submissionFailed": "Submission failed",
-      "parseError": "Parse error: {{message}}",
-      "onlyCsv": "All files must be .csv"
+      "onlyCsv": "All files must be .csv",
+      "parsingInProgress": "Please wait until all CSV files finish parsing.",
+      "attributeNameRequired": "Every attribute needs a name.",
+      "incompatibleScale": "The measurement scale of “{{name}}” does not fit its data type. Please select another one."
     },
     "form": {
       "editDataset": "Edit Dataset",
@@ -166,7 +166,7 @@
       "sharedUsers": "Shared Users",
       "datasetTables": "Dataset Tables",
       "tableName": "Table Name",
-      "searchAttributes": "attributes",
+      "searchAttributes": "Search attributes",
       "saving": "Saving...",
       "saveChanges": "Save Changes",
       "datasetNameLabel": "Dataset Name",
@@ -178,7 +178,10 @@
       "name": "Name",
       "dataType": "Data Type",
       "excluded": "Excluded",
-      "delete": "Delete"
+      "delete": "Delete",
+      "examples": "Examples",
+      "statistics": "Statistics",
+      "incompatibleScale": "Does not fit the data type"
     },
     "add": {
       "title": "Add New Dataset",
@@ -193,7 +196,63 @@
       "dropzoneDrag": "Drag & drop CSV files here, or click to select",
       "dropzoneOr": "— OR —",
       "addManualTable": "Add Empty Table Manually",
-      "examples": "Examples"
+      "typeNotes": {
+        "ariaLabel": "Why {{name}} was detected as String",
+        "quotedValue": "“{{value}}”",
+        "nonNumericValues_one": "Detected as String: {{count}} of {{total}} distinct values is not a number ({{examples}}). Choose a numeric type if the column is numeric.",
+        "nonNumericValues_other": "Detected as String: {{count}} of {{total}} distinct values are not numbers (e.g. {{examples}}). Choose a numeric type if the column is numeric.",
+        "mixedDecimalSeparators": "Detected as String: the values use both “.” and “,” as decimal separators ({{examples}}). Choose a numeric type if the column is numeric.",
+        "ambiguousDecimalComma": "Detected as String: this comma-separated file has numbers with a comma (e.g. {{examples}}), which can be a decimal or a thousands separator. Choose a numeric type if the column is numeric."
+      }
+    }
+  },
+  "attributeProfiling": {
+    "notAvailable": "N/A",
+    "localProcessing": "CSV files are analyzed in your browser. Only the schema and aggregate statistics are saved, never individual values.",
+    "showStatistics": "Show statistics for {{name}}",
+    "dataTypes": {
+      "BOOLEAN": "Boolean",
+      "DATETIME": "Date/time",
+      "DECIMAL": "Decimal",
+      "GEOSPATIAL": "Geospatial",
+      "INTEGER": "Integer",
+      "STRING": "String",
+      "DATE": "Date"
+    },
+    "scales": {
+      "NOMINAL": "Nominal",
+      "ORDINAL": "Ordinal",
+      "INTERVAL": "Interval",
+      "RATIO": "Ratio",
+      "UNKNOWN": "Unknown"
+    },
+    "statistics": {
+      "dataType": "Data type",
+      "measurementScale": "Measurement scale",
+      "recordCount": "Total records",
+      "nonMissingCount": "Non-missing records",
+      "missingRatio": "Missing values",
+      "distinctValueCount": "Distinct values",
+      "distinctValueRatio": "Distinct value ratio",
+      "uniqueRecordRatio": "Unique records"
+    },
+    "columns": {
+      "distinctValueCount": "Distinct values",
+      "distinctValueRatio": "Distinct ratio",
+      "uniqueRecordRatio": "Unique records",
+      "missingRatio": "Missing"
+    },
+    "definitions": {
+      "scale": "Statistical level of measurement. Numbers and text do not reveal it reliably, so please select it."
+    },
+    "errors": {
+      "noColumns": "No columns were found in {{name}}. The first row must contain the attribute names.",
+      "unreadable": "{{name}} could not be read."
+    },
+    "warnings": {
+      "malformedRecords_one": "{{count}} record does not match the header or has incorrect quotes, so the statistics may be inaccurate.",
+      "malformedRecords_other": "{{count}} records do not match the header or have incorrect quotes, so the statistics may be inaccurate.",
+      "tooManyValues": "The file has too many distinct values to calculate statistics in the browser. Only the schema was detected."
     }
   },
   "datasetAssessments": {

@@ -1,14 +1,7 @@
-import React, {
-  useEffect,
-  useState,
-  useCallback,
-  useMemo,
-  useRef,
-} from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "react-oidc-context";
-import { useDispatch, useSelector } from "react-redux";
-import { useTheme } from "@mui/material/styles";
+import { useDispatch } from "react-redux";
 import { IconButton } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import { useTranslation } from "react-i18next";
@@ -19,201 +12,173 @@ import OnBlurRAInput from "../../../components/input/RAInput/OnBlurRAInput";
 import RATypography from "../../../components/display/RATypography";
 import DataTable from "../../../components/display/Tables/DataTable";
 import RAUserAutocomplete from "../../../components/input/RAUserAutocomplete";
-import RAAlert from "../../../components/feedback/RAAlert";
-
-import { useUsersApi } from "../../../api/users";
-import { useDatasetFormTableConfig } from "./useDatasetFormTableConfig";
 import {
-  fetchDatasets,
-  updateDataset,
-} from "../../../store/datasets/datasetsThunks";
-import { useActiveLock } from "../../../hooks/locks/useActiveLock";
-import { useReadOnlyFallback } from "../../../hooks/locks/useReadOnlyFallback";
+  FieldSourcesProvider,
+  HighlightedField,
+} from "../../../components/feedback/FieldHighlight";
+import FormLoading from "../../../components/feedback/FormLoading";
+import RAFloatingAlertStack from "../../../components/feedback/RAFloatingAlertStack";
+import UnsavedChangesGuard from "../../../components/feedback/UnsavedChangesGuard";
+import VersionConflictDialog from "../../../components/feedback/VersionConflictDialog";
 
+import { fetchDatasetApi } from "../../../api/datasets";
+import { useDatasetFormTableConfig } from "./useDatasetFormTableConfig";
+import { buildEditDatasetPayload } from "./buildEditDatasetPayload";
+import {
+  describeDataset,
+  findIncompatibleAttributes,
+  mergeDataset,
+  tableNameKey,
+  toDatasetFormValues,
+} from "./datasetFormValues";
+import { updateDataset } from "../../../store/datasets/datasetsThunks";
+import { useUnsavedChanges } from "../../../hooks/editing/useUnsavedChanges";
+import { useVersionedRecord } from "../../../hooks/editing/useVersionedRecord";
+import { useSharedUsers } from "../../../hooks/users/useSharedUsers";
+import { getErrorMessage } from "../../../utils/errors";
+
+// The columns fit without horizontal scrolling on desktop.
+const attributeTableContainerSx = {
+  "& table": { tableLayout: "fixed", minWidth: 840 },
+  "& thead th, & tbody td": { px: 1 },
+};
+
+/** Edit form and read-only view of a dataset and its tables. */
 export default function EditDatasetForm({ isViewMode = false }) {
-  const theme = useTheme();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { datasetId: datasetIdParam } = useParams();
-  const datasetId = String(datasetIdParam);
+  const datasetId = Number(datasetIdParam);
   const { user } = useAuth();
   const { t } = useTranslation();
   const token = user?.access_token;
-
-  const allDatasets = useSelector((state) => state.datasets.items || []);
 
   // --- Form State ---
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [tables, setTables] = useState([]);
-  const [errors, setErrors] = useState({
-    name: "",
-    description: "",
-    tableName: "",
-  });
-  const [sharedUsernames, setSharedUsernames] = useState([]);
-  const [sharedUsers, setSharedUsers] = useState([]);
+  const [tableNameError, setTableNameError] = useState("");
+  const { sharedUsers, setSharedUsers, setSharedUsernames } = useSharedUsers();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const { markChanged, markSaved, hasUnsavedChanges } = useUnsavedChanges();
 
-  // --- Initialization Guard ---
-  const formInitialized = useRef(false);
-  const initializedId = useRef(null);
+  // --- Loading and Saving ---
+  const { record, loadError, save, fieldSources, conflictDialog } =
+    useVersionedRecord({
+      recordId: datasetId,
+      token,
+      viewPath: isViewMode ? null : `/datasets/${datasetId}/view`,
+      load: () => fetchDatasetApi(datasetId, token),
+      toValues: toDatasetFormValues,
+      setValues: (values) => {
+        setName(values.name);
+        setDescription(values.description);
+        setSharedUsernames(values.sharedUsernames);
+        setTables(values.tables);
+      },
+      describe: (values) => describeDataset(values, t),
+      merge: mergeDataset,
+    });
 
-  // --- Locking Logic ---
-  // While someone else holds the lock, only the read-only view is available.
-  const { onLockFailed, lockNotice } = useReadOnlyFallback(
-    `/datasets/${datasetId}/view`,
-    "datasets"
-  );
-  const [lockError, setLockError] = useState(lockNotice);
-
-  const hasLock = useActiveLock(
-    "DATASET",
-    isViewMode ? null : datasetId,
-    onLockFailed
-  );
-  const isReadOnly = isViewMode || !hasLock || isSubmitting;
-
-  const { fetchUsersByUsernames } = useUsersApi();
-
-  useEffect(() => {
-    if (token) dispatch(fetchDatasets(token));
-  }, [dispatch, token]);
-
-  // --- Data Initialization ---
-  const dataset = useMemo(
-    () => allDatasets.find((d) => String(d.id) === datasetId),
-    [allDatasets, datasetId]
+  const isReadOnly = isViewMode || isSubmitting;
+  const incompatibleAttributes = useMemo(
+    () => findIncompatibleAttributes(tables, record?.tables || []),
+    [record, tables]
   );
 
-  useEffect(() => {
-    if (!dataset) return;
+  // --- Handlers ---
+  const changeTables = useCallback(
+    (getTables) => {
+      markChanged();
+      setTables(getTables);
+    },
+    [markChanged]
+  );
 
-    if (formInitialized.current && initializedId.current === dataset.id) {
+  // Returns false if the name is rejected, see OnBlurRAInput.
+  const handleTableNameChange = (tableId, newName) => {
+    const isDuplicate = tables.some(
+      (table) => table.id !== tableId && table.name === newName
+    );
+    if (isDuplicate) {
+      setTableNameError(t("datasets.alerts.duplicateTable", { name: newName }));
+      return false;
+    }
+    setTableNameError("");
+    changeTables((prev) =>
+      prev.map((table) =>
+        table.id === tableId ? { ...table, name: newName } : table
+      )
+    );
+    return true;
+  };
+
+  const handleRemoveTable = (tableId) =>
+    changeTables((prev) => prev.filter((table) => table.id !== tableId));
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (isReadOnly) return;
+    if (incompatibleAttributes.length > 0) {
+      setSubmitError(
+        t("datasets.alerts.incompatibleScale", {
+          name: incompatibleAttributes[0].name,
+        })
+      );
       return;
     }
 
-    setName(dataset.name || "");
-    setDescription(dataset.description || "");
-    setTables(dataset.tables || []);
+    setIsSubmitting(true);
+    setSubmitError("");
 
-    const initialUsernames = dataset.sharedUsernames || [];
-    setSharedUsernames(initialUsernames);
-
-    if (initialUsernames.length > 0) {
-      fetchUsersByUsernames(initialUsernames)
-        .then((users) => setSharedUsers(users))
-        .catch(() => setSharedUsers([]));
-    } else {
-      setSharedUsers([]);
-    }
-
-    formInitialized.current = true;
-    initializedId.current = dataset.id;
-  }, [dataset, fetchUsersByUsernames]);
-
-  // --- Handlers ---
-  const handleSharedChange = useCallback((users) => {
-    const list = Array.isArray(users) ? users : [];
-    setSharedUsers(list);
-    setSharedUsernames(list.map((u) => u.username));
-  }, []);
-
-  const handleTableNameChange = useCallback(
-    (tableId, newName) => {
-      const dup = tables.some((t) => t.id !== tableId && t.name === newName);
-      if (dup) {
-        setErrors((e) => ({
-          ...e,
-          tableName: t("datasets.alerts.duplicateTable", { name: newName }),
-        }));
-        return false;
-      }
-      setErrors((e) => ({ ...e, tableName: "" }));
-      setTables((prev) =>
-        prev.map((tbl) =>
-          tbl.id === tableId ? { ...tbl, name: newName } : tbl
-        )
-      );
-      return true;
-    },
-    [tables, t]
-  );
-
-  const handleRemoveTable = useCallback((tableId) => {
-    setTables((prev) => prev.filter((t) => t.id !== tableId));
-  }, []);
-
-  const handleSubmit = useCallback(
-    async (e) => {
-      e.preventDefault();
-      if (isViewMode) return;
-
-      if (!hasLock) {
-        setLockError(t("datasets.alerts.lockLost"));
-        return;
-      }
-
-      setIsSubmitting(true);
-
-      const payload = {
-        name: name.trim(),
-        description: description.trim(),
-        sharedUsernames,
-        tables: tables.map((tbl) => ({
-          id: tbl.id,
-          name: tbl.name,
-          attributes: tbl.attributes.map((a) => ({
-            id: typeof a.id === "string" ? null : a.id,
-            name: a.name,
-            dataType: a.dataType,
-            excluded: a.excluded,
-          })),
-        })),
-      };
-
-      try {
-        await dispatch(
-          updateDataset({ datasetId, updatedDataset: payload, token })
-        ).unwrap();
-        dispatch(fetchDatasets(token));
-        navigate("/datasets");
-      } catch (err) {
-        setLockError(err.message || t("datasets.alerts.saveFailed"));
-        setIsSubmitting(false);
-      }
-    },
-    [
-      datasetId,
+    const values = {
       name,
       description,
-      sharedUsernames,
+      sharedUsernames: sharedUsers.map(({ username }) => username),
       tables,
-      isViewMode,
-      hasLock,
-      dispatch,
-      token,
-      navigate,
-      t,
-    ]
-  );
+    };
 
-  const { columnsByTable, addAttr } = useDatasetFormTableConfig(
+    try {
+      const isSaved = await save(values, (version) =>
+        dispatch(
+          updateDataset({
+            datasetId,
+            updatedDataset: buildEditDatasetPayload(values, version),
+            token,
+          })
+        ).unwrap()
+      );
+      if (!isSaved) return;
+
+      markSaved();
+      navigate("/datasets");
+    } catch (err) {
+      setSubmitError(getErrorMessage(err, t("datasets.alerts.saveFailed")));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const { columns, rowsByTable } = useDatasetFormTableConfig({
     tables,
-    setTables,
-    isReadOnly,
-    t
-  );
+    setTables: changeTables,
+    incompatibleAttributes,
+    disabled: isReadOnly,
+    t,
+  });
+
+  if (!record) return <FormLoading error={loadError} />;
 
   return (
-    <>
+    <FieldSourcesProvider value={fieldSources}>
       <RABox px={4} py={8}>
         <RABox
           component="form"
           onSubmit={handleSubmit}
           sx={{
-            maxWidth: 1000,
+            maxWidth: 1100,
             mx: "auto",
             display: "flex",
             flexDirection: "column",
@@ -226,29 +191,42 @@ export default function EditDatasetForm({ isViewMode = false }) {
               : t("datasets.form.editDataset")}
           </RATypography>
 
-          <OnBlurRAInput
-            label={t("datasets.form.datasetNameLabel")}
-            value={name}
-            onCommit={setName}
-            fullWidth
-            disabled={isReadOnly}
-          />
-          <OnBlurRAInput
-            label={t("datasets.form.datasetDescriptionLabel")}
-            value={description}
-            onCommit={setDescription}
-            multiline
-            rows={3}
-            fullWidth
-            disabled={isReadOnly}
-          />
+          <HighlightedField fieldKey="name">
+            <OnBlurRAInput
+              label={t("datasets.form.datasetNameLabel")}
+              value={name}
+              onCommit={(newName) => {
+                markChanged();
+                setName(newName);
+              }}
+              fullWidth
+              disabled={isReadOnly}
+            />
+          </HighlightedField>
+          <HighlightedField fieldKey="description">
+            <OnBlurRAInput
+              label={t("datasets.form.datasetDescriptionLabel")}
+              value={description}
+              onCommit={(newDescription) => {
+                markChanged();
+                setDescription(newDescription);
+              }}
+              multiline
+              rows={3}
+              fullWidth
+              disabled={isReadOnly}
+            />
+          </HighlightedField>
 
           <RAUserAutocomplete
-            multiple
             label={t("datasets.form.sharedUsers")}
             value={sharedUsers}
-            onChange={(_e, newUsers) => handleSharedChange(newUsers)}
-            disabled={isReadOnly}
+            onChange={(_e, newUsers) => {
+              markChanged();
+              setSharedUsers(newUsers);
+            }}
+            placeholder={t("datasets.form.searchUsersPlaceholder")}
+            readOnly={isReadOnly}
           />
 
           <RABox mt={6}>
@@ -257,28 +235,30 @@ export default function EditDatasetForm({ isViewMode = false }) {
                 {t("datasets.form.datasetTables")}
               </RATypography>
             )}
-            {tables.map((tbl) => (
-              <RABox key={tbl.id} mb={4}>
+            {tables.map((table) => (
+              <RABox key={table.id} mb={4}>
                 <RABox
                   display="flex"
                   justifyContent="space-between"
                   alignItems="center"
                   mb={1}
                 >
-                  <OnBlurRAInput
-                    label={t("datasets.form.tableName")}
-                    value={tbl.name}
-                    onCommit={(newName) =>
-                      handleTableNameChange(tbl.id, newName)
-                    }
-                    variant="standard"
-                    sx={{ maxWidth: 300 }}
-                    disabled={isReadOnly}
-                  />
+                  <HighlightedField fieldKey={tableNameKey(table.id)}>
+                    <OnBlurRAInput
+                      label={t("datasets.form.tableName")}
+                      value={table.name}
+                      onCommit={(newName) =>
+                        handleTableNameChange(table.id, newName)
+                      }
+                      variant="standard"
+                      sx={{ maxWidth: 300 }}
+                      disabled={isReadOnly}
+                    />
+                  </HighlightedField>
 
                   <IconButton
                     size="small"
-                    onClick={() => handleRemoveTable(tbl.id)}
+                    onClick={() => handleRemoveTable(table.id)}
                     disabled={isReadOnly}
                     sx={{
                       bgcolor: "error.main",
@@ -293,15 +273,12 @@ export default function EditDatasetForm({ isViewMode = false }) {
                 </RABox>
 
                 <DataTable
-                  table={{
-                    columns: columnsByTable[tbl.id],
-                    rows: tbl.attributes,
-                  }}
+                  table={{ columns, rows: rowsByTable[table.id] }}
                   canSearch
                   searchColumnKey="name"
                   searchPlaceholder={t("datasets.form.searchAttributes")}
                   pagination={{ enabled: true }}
-                  onAddRow={() => addAttr(tbl.id)}
+                  tableContainerSx={attributeTableContainerSx}
                 />
               </RABox>
             ))}
@@ -319,39 +296,27 @@ export default function EditDatasetForm({ isViewMode = false }) {
             </RAButton>
           )}
         </RABox>
-
-        {errors.tableName && (
-          <RABox
-            sx={{
-              position: "fixed",
-              bottom: 16,
-              right: 16,
-              width: 300,
-              zIndex: theme.zIndex.snackbar,
-            }}
-          >
-            <RATypography color="error">{errors.tableName}</RATypography>
-          </RABox>
-        )}
       </RABox>
 
-      {lockError && (
-        <RABox
-          sx={{
-            position: "fixed",
-            bottom: theme.spacing(2),
-            right: theme.spacing(2),
-            width: 300,
-            zIndex: theme.zIndex.snackbar,
-          }}
-        >
-          <RAAlert color="error" dismissible onClose={() => setLockError(null)}>
-            <RATypography variant="body2" color="white">
-              {lockError}
-            </RATypography>
-          </RAAlert>
-        </RABox>
-      )}
-    </>
+      <VersionConflictDialog recordType="dataset" {...conflictDialog} />
+      <UnsavedChangesGuard hasUnsavedChanges={hasUnsavedChanges} />
+
+      <RAFloatingAlertStack
+        alerts={[
+          {
+            id: "submitError",
+            color: "error",
+            message: submitError,
+            onClose: () => setSubmitError(""),
+          },
+          {
+            id: "tableName",
+            color: "error",
+            message: tableNameError,
+            onClose: () => setTableNameError(""),
+          },
+        ]}
+      />
+    </FieldSourcesProvider>
   );
 }

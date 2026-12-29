@@ -7,10 +7,10 @@ import RABox from "components/layout/RABox";
 import { getErrorMessage } from "utils/errors";
 
 /**
- * Shown instead of a form until its data is loaded, or instead of the part of a form
- * that is still being processed. The message appears below the circle.
+ * Common loading indicator of all pages: shown instead of a page or a part of it until its
+ * data is loaded or processed. The message appears below the circle.
  */
-export default function FormLoading({ error, message }) {
+export default function FormLoading({ error, message, minHeight }) {
   if (error) {
     return (
       <RAFloatingAlertStack
@@ -29,10 +29,12 @@ export default function FormLoading({ error, message }) {
   }
 
   // Fills the free height of its parent, which must be a flex column. For a page, this is
-  // the space between the navigation bar and the footer, see DashboardLayout.
+  // the space between the navigation bar and the footer, see DashboardLayout. A parent
+  // without free height, for example a dialog, needs the minimum height.
   return (
     <RABox
       flexGrow={1}
+      minHeight={minHeight}
       display="flex"
       flexDirection="column"
       justifyContent="center"
@@ -65,9 +67,11 @@ export default function FormLoading({ error, message }) {
 FormLoading.propTypes = {
   error: PropTypes.shape({ message: PropTypes.string }),
   message: PropTypes.string,
+  minHeight: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
 };
 
 FormLoading.defaultProps = {
   error: null,
   message: null,
+  minHeight: null,
 };

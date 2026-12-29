@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "react-oidc-context";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
 import DeletionDialog from "components/feedback/DeletionDialog";
+import FormLoading from "components/feedback/FormLoading";
 import RABox from "components/layout/RABox";
 import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
 
@@ -31,10 +32,11 @@ export default function DataSharingActivities() {
     status,
     error,
   } = useSelector((state) => state.dataSharingActivities);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     if (!token) return;
-    dispatch(fetchDataSharingActivities(token));
+    dispatch(fetchDataSharingActivities(token)).then(() => setIsLoaded(true));
   }, [dispatch, token]);
 
   const activities = useMemo(() => {
@@ -79,6 +81,9 @@ export default function DataSharingActivities() {
     [activities, handleEdit, requestDeletion, handleViewReport, t]
   );
 
+  // Rows from an earlier visit are shown at once and updated in the background.
+  if (!isLoaded && activities.length === 0) return <FormLoading />;
+
   return (
     <RABox>
       <RABox
@@ -112,15 +117,6 @@ export default function DataSharingActivities() {
       <RAFloatingAlertStack
         alerts={[
           deletionAlert,
-          {
-            id: "loading",
-            color: "info",
-            dismissible: false,
-            message:
-              status === "loading"
-                ? t("dataSharingActivities.list.loading")
-                : "",
-          },
           {
             id: "failed",
             color: "error",

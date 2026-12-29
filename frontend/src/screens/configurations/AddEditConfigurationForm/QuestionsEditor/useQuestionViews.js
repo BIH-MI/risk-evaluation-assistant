@@ -21,9 +21,9 @@ const getOpenView = (question, editingLanguage, sourceLanguage) =>
     : QUESTION_VIEW.DETAILS;
 
 /**
- * Remembers which questions are open. The form keeps this state, because the question
- * editor is not mounted while saving: after a failed save, the same questions are open
- * again. A successful save creates new question IDs and closes all questions.
+ * Remembers which questions are open. The form keeps this state, because it opens the
+ * questions with missing texts when the configuration is published. A successful save
+ * creates new question IDs and closes all questions.
  */
 export default function useQuestionViews({ editingLanguage, sourceLanguage }) {
   const [questionViews, setQuestionViews] = useState({});

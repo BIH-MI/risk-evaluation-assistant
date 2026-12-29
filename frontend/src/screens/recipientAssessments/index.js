@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useCallback } from "react";
+import React, { useEffect, useMemo, useCallback, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "react-oidc-context";
 import { useDispatch, useSelector } from "react-redux";
@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
 import DeletionDialog from "components/feedback/DeletionDialog";
+import FormLoading from "components/feedback/FormLoading";
 import RABox from "components/layout/RABox";
 import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
 import { fetchRecipientAssessmentDeletionImpactApi } from "api/recipientAssessments";
@@ -35,17 +36,26 @@ export default function RecipientAssessments() {
     status,
     error: errorMsg,
   } = useSelector((state) => state.recipientAssessments);
+  const [isLoaded, setIsLoaded] = useState(false);
 
-  const loadAssessments = useCallback(() => {
+  const loadAssessments = useCallback(async () => {
     if (!token) return;
     if (recipientId != null) {
-      dispatch(fetchRecipientAssessmentsByRecipientId({ recipientId, token }));
+      await dispatch(
+        fetchRecipientAssessmentsByRecipientId({ recipientId, token })
+      );
     } else {
-      dispatch(fetchRecipientAssessments(token));
+      await dispatch(fetchRecipientAssessments(token));
     }
+    setIsLoaded(true);
   }, [dispatch, token, recipientId]);
 
-  useEffect(loadAssessments, [loadAssessments]);
+  // Until the new list is loaded, the store still contains the previous one.
+  useEffect(() => setIsLoaded(false), [recipientId]);
+
+  useEffect(() => {
+    loadAssessments();
+  }, [loadAssessments]);
 
   const sortedAssessments = useMemo(() => {
     if (!Array.isArray(items)) return [];
@@ -92,6 +102,8 @@ export default function RecipientAssessments() {
     [sortedAssessments, handleEdit, requestDeletion, t]
   );
 
+  if (!isLoaded) return <FormLoading />;
+
   return (
     <RABox>
       <RABox py={3} sx={{ "& .MuiTableRow-root": { height: 65 } }}>
@@ -116,13 +128,6 @@ export default function RecipientAssessments() {
       <RAFloatingAlertStack
         alerts={[
           deletionAlert,
-          {
-            id: "loading",
-            color: "info",
-            dismissible: false,
-            message:
-              status === "loading" ? t("recipientAssessments.list.loading") : "",
-          },
           {
             id: "failed",
             color: "error",

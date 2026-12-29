@@ -152,7 +152,6 @@
       "deleteWarning": "Wenn Sie diesen Datensatz löschen, werden auch seine Tabellen, seine Bewertungen und Ihre abhängigen Datenfreigabe-Aktivitäten mit ihrem Prüfverlauf endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden."
     },
     "alerts": {
-      "loading": "Datensätze werden geladen…",
       "error": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu.",
       "saveFailed": "Fehler beim Speichern des Datensatzes",
       "duplicateTable": "Name \"{{name}}\" wird bereits verwendet.",
@@ -293,7 +292,6 @@
       "keepIt": "Nein, behalten",
       "delete": "Ja, löschen",
       "deleteWarning": "Wenn Sie diese Datensatz-Bewertung löschen, werden auch Ihre Datenfreigabe-Aktivitäten, die sie verwenden, mit ihrem Prüfverlauf endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
-      "loading": "Bewertungen werden geladen...",
       "error": "Fehler beim Laden der Bewertungen. Bitte laden Sie die Seite neu."
     },
     "form": {
@@ -335,7 +333,6 @@
       "deleteWarning": "Wenn Sie diesen Empfänger löschen, werden auch seine Bewertungen und Ihre abhängigen Datenfreigabe-Aktivitäten mit ihrem Prüfverlauf endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "cancel": "Abbrechen",
       "delete": "Löschen",
-      "loading": "Empfänger werden geladen…",
       "error": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu."
     },
     "form": {
@@ -362,7 +359,6 @@
       "keepIt": "Nein, behalten",
       "delete": "Ja, löschen",
       "deleteWarning": "Wenn Sie diese Empfänger-Bewertung löschen, werden auch Ihre Datenfreigabe-Aktivitäten, die sie verwenden, mit ihrem Prüfverlauf endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
-      "loading": "Bewertungen werden geladen…",
       "error": "Fehler beim Laden der Daten. Bitte aktualisieren."
     },
     "table": {
@@ -400,7 +396,6 @@
       "keepIt": "Nein, behalten",
       "delete": "Ja, löschen",
       "deleteWarning": "Wenn Sie diese Datenfreigabe-Aktivität löschen, werden auch ihr Prüfverlauf und ihre akzeptierten Stände endgültig gelöscht. Der Datensatz, der Empfänger und deren Bewertungen bleiben erhalten. Diese Aktion kann nicht rückgängig gemacht werden.",
-      "loading": "Datenfreigabe-Aktivitäten werden geladen…",
       "error": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu."
     },
     "table": {
@@ -488,7 +483,6 @@
       "editDraft": "Entwurf bearbeiten"
     },
     "alerts": {
-      "loading": "Konfigurationen werden geladen...",
       "forkError": "Fehler beim Duplizieren der Konfiguration."
     },
     "editor": {

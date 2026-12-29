@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useMemo } from "react";
+import React, { useEffect, useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "react-oidc-context";
 import { useDispatch, useSelector } from "react-redux";
@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
 import DeletionDialog from "components/feedback/DeletionDialog";
+import FormLoading from "components/feedback/FormLoading";
 import RABox from "components/layout/RABox";
 import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
 import { fetchRecipientDeletionImpactApi } from "api/recipients";
@@ -34,10 +35,11 @@ export default function Recipients() {
     status,
     error,
   } = useSelector((state) => state.recipients);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     if (!token) return;
-    dispatch(fetchRecipients(token));
+    dispatch(fetchRecipients(token)).then(() => setIsLoaded(true));
     dispatch(fetchRecipientAssessments(token));
   }, [dispatch, token]);
 
@@ -94,6 +96,9 @@ export default function Recipients() {
     ]
   );
 
+  // Rows from an earlier visit are shown at once and updated in the background.
+  if (!isLoaded && recipients.length === 0) return <FormLoading />;
+
   return (
     <RABox>
       <RABox py={3}>
@@ -118,12 +123,6 @@ export default function Recipients() {
       <RAFloatingAlertStack
         alerts={[
           deletionAlert,
-          {
-            id: "loading",
-            color: "info",
-            dismissible: false,
-            message: status === "loading" ? t("recipients.list.loading") : "",
-          },
           {
             id: "failed",
             color: "error",

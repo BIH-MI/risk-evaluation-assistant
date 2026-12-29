@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
+import FormLoading from "components/feedback/FormLoading";
 import RADialog from "components/feedback/RADialog";
 import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
 import RABox from "components/layout/RABox";
@@ -30,8 +31,8 @@ export default function Configurations() {
   const isAdmin = isAdminUser(user);
   const token = user?.access_token;
 
-  const status = useSelector((state) => state.configurations.status);
   const rawItems = useSelector((state) => state.configurations.items);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   const [forkDialogOpen, setForkDialogOpen] = useState(false);
   const [toForkId, setToForkId] = useState(null);
@@ -46,7 +47,8 @@ export default function Configurations() {
     if (!token) return;
     dispatch(fetchConfigurations(token))
       .unwrap()
-      .catch((err) => setErrorMsg(getErrorMessage(err)));
+      .catch((err) => setErrorMsg(getErrorMessage(err)))
+      .finally(() => setIsLoaded(true));
   }, [dispatch, token]);
 
   // Sort by newest
@@ -138,6 +140,9 @@ export default function Configurations() {
     t
   );
 
+  // Rows from an earlier visit are shown at once and updated in the background.
+  if (!isLoaded && sortedConfigurations.length === 0) return <FormLoading />;
+
   return (
     <RABox>
       <RABox py={3} sx={{ "& .MuiTableRow-root": { height: 56 } }}>
@@ -210,15 +215,6 @@ export default function Configurations() {
             color: "error",
             message: errorMsg,
             onClose: () => setErrorMsg(null),
-          },
-          {
-            id: "loading",
-            color: "info",
-            dismissible: false,
-            message:
-              status === "loading"
-                ? t("configurations.alerts.loading", "Loading configurations...")
-                : "",
           },
         ]}
       />

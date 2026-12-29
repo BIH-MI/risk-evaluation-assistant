@@ -3,6 +3,7 @@ import { useAuth } from "react-oidc-context";
 import { useNavigate } from "react-router-dom";
 
 import DataTable from "components/display/Tables/DataTable";
+import FormLoading from "components/feedback/FormLoading";
 import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
 import RADialog from "components/feedback/RADialog";
 import RABox from "components/layout/RABox";
@@ -24,13 +25,12 @@ export default function AttributeScoringSystems() {
   const isAdmin = isAdminUser(user);
 
   const [systems, setSystems] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [archiveTarget, setArchiveTarget] = useState(null);
 
   const loadSystems = useCallback(async () => {
     if (!token) return;
-    setLoading(true);
     setErrorMsg("");
     try {
       const data = await fetchAttributeScoringSystemsApi(token);
@@ -38,7 +38,7 @@ export default function AttributeScoringSystems() {
     } catch (err) {
       setErrorMsg(err.message || "Failed to load scoring systems.");
     } finally {
-      setLoading(false);
+      setIsLoaded(true);
     }
   }, [token]);
 
@@ -113,6 +113,8 @@ export default function AttributeScoringSystems() {
     [handleDuplicate, handleSetDefault, isAdmin, openEditDialog, sortedSystems]
   );
 
+  if (!isLoaded) return <FormLoading />;
+
   return (
     <RABox>
       <RABox py={3} sx={{ "& .MuiTableRow-root": { height: 56 } }}>
@@ -143,12 +145,6 @@ export default function AttributeScoringSystems() {
 
       <RAFloatingAlertStack
         alerts={[
-          {
-            id: "loading",
-            color: "info",
-            dismissible: false,
-            message: loading ? "Loading scoring systems..." : "",
-          },
           {
             id: "errorMsg",
             color: "error",

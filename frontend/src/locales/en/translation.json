@@ -150,7 +150,6 @@
       "deleteWarning": "Deleting this dataset will permanently remove its tables, its assessments and your dependent data sharing activities with their review history. This action cannot be undone."
     },
     "alerts": {
-      "loading": "Loading datasets…",
       "error": "Something went wrong. Please refresh page.",
       "saveFailed": "Failed to save dataset",
       "duplicateTable": "Name \"{{name}}\" already in use.",
@@ -291,7 +290,6 @@
       "keepIt": "No, keep it",
       "delete": "Yes, delete",
       "deleteWarning": "Deleting this dataset assessment will permanently remove your data sharing activities that use it, with their review history. This action cannot be undone.",
-      "loading": "Loading assessments...",
       "error": "Error loading assessments. Please refresh page."
     },
     "form": {
@@ -333,7 +331,6 @@
       "deleteWarning": "Deleting this recipient will permanently remove its assessments and your dependent data sharing activities with their review history. This action cannot be undone.",
       "cancel": "Cancel",
       "delete": "Delete",
-      "loading": "Loading recipients…",
       "error": "Something went wrong. Please refresh page."
     },
     "form": {
@@ -360,7 +357,6 @@
       "keepIt": "No, keep it",
       "delete": "Yes, delete",
       "deleteWarning": "Deleting this recipient assessment will permanently remove your data sharing activities that use it, with their review history. This action cannot be undone.",
-      "loading": "Loading assessments…",
       "error": "Error loading data. Please refresh."
     },
     "table": {
@@ -398,7 +394,6 @@
       "keepIt": "No, keep it",
       "delete": "Yes, delete",
       "deleteWarning": "Deleting this data sharing activity will permanently remove its review history and accepted states. The dataset, the recipient and their assessments are kept. This action cannot be undone.",
-      "loading": "Loading data sharing activities…",
       "error": "Something went wrong. Please refresh page."
     },
     "table": {
@@ -486,7 +481,6 @@
       "editDraft": "Edit draft"
     },
     "alerts": {
-      "loading": "Loading configurations...",
       "forkError": "Failed to fork configuration."
     },
     "editor": {

@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { fetchAcceptedStateApi } from "api/dataSharingActivities";
 import RATypography from "components/display/RATypography";
 import UnavailableRecord from "components/display/UnavailableRecord";
+import FormLoading from "components/feedback/FormLoading";
 import RADialog from "components/feedback/RADialog";
 import RAButton from "components/input/RAButton";
 import RABox from "components/layout/RABox";
@@ -262,10 +263,12 @@ export default function AcceptedStateDialog({
     >
       {state ? (
         <AcceptedState state={state} />
-      ) : (
-        <RATypography variant="body2" color={error ? "error" : "text"}>
-          {error ? getErrorMessage(error) : t("common.loading")}
+      ) : error ? (
+        <RATypography variant="body2" color="error">
+          {getErrorMessage(error)}
         </RATypography>
+      ) : (
+        <FormLoading minHeight={150} />
       )}
     </RADialog>
   );

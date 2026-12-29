@@ -2,15 +2,7 @@ import React, { useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { useTranslation } from "react-i18next";
-import {
-  CircularProgress,
-  Stack,
-  Card,
-  MenuItem,
-  Box,
-  Divider,
-  Grid,
-} from "@mui/material";
+import { Stack, Card, MenuItem, Box, Divider, Grid } from "@mui/material";
 
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
@@ -300,143 +292,116 @@ export default function AddEditConfigurationForm() {
           p: 2,
         }}
       >
-        {isSaving ? (
-          <RABox
-            display="flex"
-            justifyContent="center"
-            alignItems="center"
-            minHeight={300}
-          >
-            {/* Fixed Spinner inside card */}
-            <CircularProgress
-              size={50}
-              thickness={4}
+        {/* The saved version replaces the entries, so they are locked while saving. Unlike the
+            view mode, "inert" keeps all buttons, and the page does not move. React 18 passes
+            it on only as a text. */}
+        <RABox inert={isSaving ? "" : undefined}>
+          <Box display="flex" justifyContent="space-between" mb={2}>
+            <RAButton
+              variant="outlined"
+              color="secondary"
+              disabled={currentStep === 0}
+              onClick={() => setCurrentStep((p) => p - 1)}
+              startIcon={<ArrowBackIcon />}
+            >
+              {t("common.previous", "Previous")}
+            </RAButton>
+            <RAButton
+              variant="outlined"
               color="primary"
-              disableShrink
+              disabled={currentStep === WIZARD_STEPS.length - 1}
+              onClick={() => setCurrentStep((p) => p + 1)}
+              endIcon={<ArrowForwardIcon />}
+            >
+              {t("common.next", "Next")}
+            </RAButton>
+          </Box>
+
+          <RABox mb={2}>
+            <RATypography variant="h6" fontWeight="bold" align="center" mb={1}>
+              {t("configurations.categories.riskBandsFor", {
+                name: t(
+                  `configurations.categories.${activeWizardStep.code.toLowerCase()}`,
+                  activeWizardStep.name
+                ),
+              })}
+            </RATypography>
+            <RiskBandsEditor
+              categoryCode={activeWizardStep.code}
+              isReadOnly={isViewMode}
+              onError={showError}
             />
           </RABox>
-        ) : (
-          <RABox>
-            <Box display="flex" justifyContent="space-between" mb={2}>
-              <RAButton
-                variant="outlined"
-                color="secondary"
-                disabled={currentStep === 0}
-                onClick={() => setCurrentStep((p) => p - 1)}
-                startIcon={<ArrowBackIcon />}
-              >
-                {t("common.previous", "Previous")}
-              </RAButton>
-              <RAButton
-                variant="outlined"
-                color="primary"
-                disabled={currentStep === WIZARD_STEPS.length - 1}
-                onClick={() => setCurrentStep((p) => p + 1)}
-                endIcon={<ArrowForwardIcon />}
-              >
-                {t("common.next", "Next")}
-              </RAButton>
-            </Box>
 
-            <RABox mb={2}>
-              <RATypography
-                variant="h6"
-                fontWeight="bold"
-                align="center"
-                mb={1}
-              >
-                {t("configurations.categories.riskBandsFor", {
-                  name: t(
-                    `configurations.categories.${activeWizardStep.code.toLowerCase()}`,
-                    activeWizardStep.name
-                  ),
-                })}
-              </RATypography>
-              <RiskBandsEditor
-                categoryCode={activeWizardStep.code}
-                isReadOnly={isViewMode}
-                onError={showError}
-              />
-            </RABox>
+          <Divider sx={{ my: 2 }} />
 
-            <Divider sx={{ my: 2 }} />
-
-            <RABox mb={2}>
-              <RATypography
-                variant="h6"
-                fontWeight="bold"
-                align="center"
-                mb={1}
-              >
-                {t("configurations.categories.questionsFor", {
-                  name: t(
-                    `configurations.categories.${activeWizardStep.code.toLowerCase()}`,
-                    activeWizardStep.name
-                  ),
-                })}
-              </RATypography>
-              <QuestionsEditor
-                categoryCode={activeWizardStep.code}
-                editingLanguage={editingLanguage}
-                questionViews={questionViews}
-                areMissingTextsMarked={areMissingTextsMarked}
-                isReadOnly={isViewMode}
-                onViewChange={setQuestionView}
-                onOpenQuestions={openQuestions}
-              />
-            </RABox>
-
-            {/* Step 1: Re-identification Thresholds */}
-            {activeWizardStep.code === "IMPACT" && (
-              <>
-                <Divider sx={{ my: 2 }} />
-                <RABox
-                  mt={2}
-                  p={2}
-                  sx={{ bgcolor: ({ palette }) => palette.background.default }}
-                >
-                  <RATypography
-                    variant="h6"
-                    fontWeight="bold"
-                    align="center"
-                    mb={1}
-                  >
-                    {t(
-                      "configurations.reidThresholds.title",
-                      "Re-identification Risk Thresholds"
-                    )}
-                  </RATypography>
-                  <ReidentificationEditor isReadOnly={isViewMode} />
-                </RABox>
-              </>
-            )}
-
-            {/* Step 3: Context Risk Matrix */}
-            {activeWizardStep.code === "LIKELIHOOD" && (
-              <>
-                <Divider sx={{ my: 2 }} />
-                <RABox
-                  mt={2}
-                  p={2}
-                  sx={{ bgcolor: ({ palette }) => palette.background.default }}
-                >
-                  <RATypography
-                    variant="h6"
-                    fontWeight="bold"
-                    align="center"
-                    mb={1}
-                  >
-                    {t(
-                      "configurations.riskMatrix.title",
-                      "Context Risk Matrix"
-                    )}
-                  </RATypography>
-                  <RiskMatrixEditor isReadOnly={isViewMode} />
-                </RABox>
-              </>
-            )}
+          <RABox mb={2}>
+            <RATypography variant="h6" fontWeight="bold" align="center" mb={1}>
+              {t("configurations.categories.questionsFor", {
+                name: t(
+                  `configurations.categories.${activeWizardStep.code.toLowerCase()}`,
+                  activeWizardStep.name
+                ),
+              })}
+            </RATypography>
+            <QuestionsEditor
+              categoryCode={activeWizardStep.code}
+              editingLanguage={editingLanguage}
+              questionViews={questionViews}
+              areMissingTextsMarked={areMissingTextsMarked}
+              isReadOnly={isViewMode}
+              onViewChange={setQuestionView}
+              onOpenQuestions={openQuestions}
+            />
           </RABox>
-        )}
+
+          {/* Step 1: Re-identification Thresholds */}
+          {activeWizardStep.code === "IMPACT" && (
+            <>
+              <Divider sx={{ my: 2 }} />
+              <RABox
+                mt={2}
+                p={2}
+                sx={{ bgcolor: ({ palette }) => palette.background.default }}
+              >
+                <RATypography
+                  variant="h6"
+                  fontWeight="bold"
+                  align="center"
+                  mb={1}
+                >
+                  {t(
+                    "configurations.reidThresholds.title",
+                    "Re-identification Risk Thresholds"
+                  )}
+                </RATypography>
+                <ReidentificationEditor isReadOnly={isViewMode} />
+              </RABox>
+            </>
+          )}
+
+          {/* Step 3: Context Risk Matrix */}
+          {activeWizardStep.code === "LIKELIHOOD" && (
+            <>
+              <Divider sx={{ my: 2 }} />
+              <RABox
+                mt={2}
+                p={2}
+                sx={{ bgcolor: ({ palette }) => palette.background.default }}
+              >
+                <RATypography
+                  variant="h6"
+                  fontWeight="bold"
+                  align="center"
+                  mb={1}
+                >
+                  {t("configurations.riskMatrix.title", "Context Risk Matrix")}
+                </RATypography>
+                <RiskMatrixEditor isReadOnly={isViewMode} />
+              </RABox>
+            </>
+          )}
+        </RABox>
       </Card>
 
       <OutcomePreview isReadOnly={isViewMode} />

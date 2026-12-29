@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useCallback } from "react";
+import React, { useEffect, useMemo, useCallback, useState } from "react";
 import { useAuth } from "react-oidc-context";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
 import DeletionDialog from "components/feedback/DeletionDialog";
+import FormLoading from "components/feedback/FormLoading";
 import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
 import RABox from "components/layout/RABox";
 import { fetchDatasetDeletionImpactApi } from "api/datasets";
@@ -29,6 +30,7 @@ export default function Datasets() {
   const status = useSelector((state) => state.datasets.status);
   const rawItems = useSelector((state) => state.datasets.items);
   const errorMsg = useSelector((state) => state.datasets.error);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   const datasets = useMemo(() => {
     if (!Array.isArray(rawItems)) return [];
@@ -41,7 +43,7 @@ export default function Datasets() {
 
   useEffect(() => {
     if (!token) return;
-    dispatch(fetchDatasets(token));
+    dispatch(fetchDatasets(token)).then(() => setIsLoaded(true));
   }, [dispatch, token]);
 
   const { requestDeletion, deletionDialog, deletionAlert } = useRecordDeletion({
@@ -92,6 +94,9 @@ export default function Datasets() {
     ]
   );
 
+  // Rows from an earlier visit are shown at once and updated in the background.
+  if (!isLoaded && datasets.length === 0) return <FormLoading />;
+
   return (
     <RABox>
       <RABox py={3} sx={{ "& .MuiTableRow-root": { height: 56 } }}>
@@ -118,12 +123,6 @@ export default function Datasets() {
       <RAFloatingAlertStack
         alerts={[
           deletionAlert,
-          {
-            id: "loading",
-            color: "info",
-            dismissible: false,
-            message: status === "loading" ? t("datasets.alerts.loading") : "",
-          },
           {
             id: "failed",
             color: "error",

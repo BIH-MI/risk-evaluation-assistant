@@ -4,13 +4,13 @@ import { useTranslation } from "react-i18next";
 
 import RABox from "components/layout/RABox";
 import RATypography from "components/display/RATypography";
+import FormLoading from "components/feedback/FormLoading";
 import AttributeLevelAssessment from "./AttributeLevelAssessment";
 import AttributeThresholdControls from "./AttributeThresholdControls";
 import GeneralInfo from "./GeneralInfo";
 import RiskAnalysisSummary from "./RiskAnalysisSummary";
 import RiskFactors from "./RiskFactors";
 import ReportResultSection from "./shared/ReportResultSection";
-import ReportSectionLoading from "./shared/ReportSectionLoading";
 import ReportSectionTitle from "./shared/ReportSectionTitle";
 
 /** Lays out the report sections, also for the PDF with its page breaks. */
@@ -71,8 +71,9 @@ export default function ReportDocument({
         </RATypography>
 
         {isLoadingReportData ? (
-          <ReportSectionLoading
-            label={t("report.loading", "Loading report...")}
+          <FormLoading
+            message={t("report.loading", "Loading report...")}
+            minHeight={150}
           />
         ) : (
           activity && (

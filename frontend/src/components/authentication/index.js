@@ -2,11 +2,10 @@ import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { useAuth, hasAuthParams } from "react-oidc-context";
 import { useLocation, Navigate } from "react-router-dom";
-import Box from "@mui/material/Box";
-import CircularProgress from "@mui/material/CircularProgress";
 
 import { sessionState } from "api/httpClient";
 import SessionEndedDialog from "components/authentication/SessionEndedDialog";
+import FormLoading from "components/feedback/FormLoading";
 import { useSessionExpired } from "hooks/session/useSessionExpired";
 
 /**
@@ -68,18 +67,7 @@ export default function AuthenticationGuard({ children }) {
     return <Navigate to="/init" replace state={{ from: pathname }} />;
   }
 
-  if (!isOpen || isOtherUser) {
-    return (
-      <Box
-        display="flex"
-        justifyContent="center"
-        alignItems="center"
-        minHeight="100vh"
-      >
-        <CircularProgress />
-      </Box>
-    );
-  }
+  if (!isOpen || isOtherUser) return <FormLoading minHeight="100vh" />;
 
   return (
     <>

@@ -9,6 +9,5 @@ import java.util.List;
 public interface RecipientAssessmentRepository extends JpaRepository<RecipientAssessment, Long> {
 
     List<RecipientAssessment> findByRecipient(Recipient recipient);
-    boolean existsByConfigurationId(Long configurationId);
     long countByConfigurationId(Long configurationId);
 }

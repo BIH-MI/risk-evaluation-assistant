@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import PdfReportDocument from "./components/PdfReportDocument";
 import ReportDocument from "./components/ReportDocument";
 import ReportExportActions from "./components/ReportExportActions";
+import FormLoading from "components/feedback/FormLoading";
 import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
 import { getErrorMessage } from "utils/errors";
 import {
@@ -28,8 +29,10 @@ export default function DataSharingReportPage() {
     activityId,
     activity,
     isComputing,
+    isInitialLoading,
     isLoadingReportData,
     isLoadingStatistics,
+    loadingError,
     errorMessage,
     clearError,
   } = report;
@@ -82,6 +85,16 @@ export default function DataSharingReportPage() {
       );
     }
   };
+
+  // Without its activity, there is no report. The error message then takes its place.
+  if (isInitialLoading) {
+    return (
+      <FormLoading
+        error={loadingError}
+        message={t("report.loading", "Loading report...")}
+      />
+    );
+  }
 
   return (
     <>

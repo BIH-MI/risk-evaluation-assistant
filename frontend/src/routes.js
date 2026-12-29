@@ -17,8 +17,9 @@
  9. The `title` key is only for the item with the type of `title` and its used for the title text on the Sidenav.
  10. The `component` key is used to store the component of its route.
  11. The `adminOnly` key is used for pages that only administrators can open.
- 12. The `isRecordForm` key is used for forms that load their record only once. They start again for every
- address, for example that of another record. The configuration editor switches to another record by itself.
+ 12. The `isRecordForm` key is used for forms that load their record only once, and for the report. They start
+ again for every address, for example that of another record. The configuration editor switches to another
+ record by itself.
  */
 
 import Icon from "@mui/material/Icon";
@@ -223,6 +224,7 @@ const routes = [
     key: "data-sharing-activities-report",
     route: "/data-sharing-activities/:id/report",
     component: <DataSharingReport />,
+    isRecordForm: true,
   },
   {
     type: "divider",

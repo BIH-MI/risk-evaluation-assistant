@@ -43,24 +43,29 @@ function useReportSourceData(activityId, token) {
   );
   const datasets = useSelector((state) => state.datasets);
   const [loadingError, setLoadingError] = useState(null);
+  const [isLoaded, setIsLoaded] = useState(false);
 
-  const loadSourceData = useCallback(() => {
+  const loadSourceData = useCallback(async () => {
     setLoadingError(null);
-    dispatch(fetchDataSharingActivityById({ id: activityId, token }))
-      .unwrap()
-      .catch(setLoadingError);
-
-    // Without these records, the report leaves out the respective details.
-    dispatch(fetchDatasetAssessments(token));
-    dispatch(fetchRecipientAssessments(token));
+    // Only the Excel export needs the datasets, so the report does not wait for them.
     dispatch(fetchDatasets(token));
+
+    await Promise.all([
+      dispatch(fetchDataSharingActivityById({ id: activityId, token }))
+        .unwrap()
+        .catch(setLoadingError),
+      // Without these records, the report leaves out the respective details.
+      dispatch(fetchDatasetAssessments(token)),
+      dispatch(fetchRecipientAssessments(token)),
+    ]);
+    setIsLoaded(true);
   }, [activityId, dispatch, token]);
 
   useEffect(() => {
-    if (activityId && token) loadSourceData();
-  }, [activityId, loadSourceData, token]);
+    if (token) loadSourceData();
+  }, [loadSourceData, token]);
 
-  // The overview may already have loaded the activity, so it is shown at once.
+  // The overview may already have loaded the activity, so the calculation can start at once.
   const activity =
     activities.current?.id === activityId
       ? activities.current
@@ -80,6 +85,7 @@ function useReportSourceData(activityId, token) {
     datasetAssessment,
     recipientAssessment,
     dataset,
+    isLoaded,
     isLoadingReportData:
       isRecordLoading(activities, activityId, activity) ||
       isRecordLoading(
@@ -124,6 +130,7 @@ export default function useDataSharingReport() {
     datasetAssessment,
     recipientAssessment,
     dataset,
+    isLoaded,
     isLoadingReportData,
     isLoadingStatistics,
     loadingError,
@@ -179,6 +186,8 @@ export default function useDataSharingReport() {
   const [temporaryThreshold, setTemporaryThreshold] = useState(null);
   const [totalRiskResult, setTotalRiskResult] = useState(null);
   const [isComputing, setIsComputing] = useState(false);
+  // True after the first calculation, also if it failed.
+  const [isCalculated, setIsCalculated] = useState(false);
   const [calculationError, setCalculationError] = useState(null);
 
   const isActivityLoaded = Boolean(activity);
@@ -208,7 +217,9 @@ export default function useDataSharingReport() {
         setCalculationError(error);
       })
       .finally(() => {
-        if (isLatestRequest) setIsComputing(false);
+        if (!isLatestRequest) return;
+        setIsComputing(false);
+        setIsCalculated(true);
       });
 
     return () => {
@@ -291,8 +302,12 @@ export default function useDataSharingReport() {
 
     totalRiskResult,
     isComputing,
+    // The report appears when it is complete. Records from an earlier visit are shown at
+    // once, and later requests do not replace the whole report.
+    isInitialLoading: !isCalculated || (!isLoaded && isLoadingReportData),
     isLoadingReportData,
     isLoadingStatistics,
+    loadingError,
     errorMessage: getReportErrorMessage(),
 
     temporaryThreshold,

@@ -8,7 +8,7 @@ import RABox from "components/layout/RABox";
 import RATypography from "components/display/RATypography";
 import OnBlurRAInput from "components/input/RAInput/OnBlurRAInput";
 import DataTable from "components/display/Tables/DataTable";
-import { LabeledLinearProgress } from "components/feedback/LabeledLinearProgress";
+import FormLoading from "components/feedback/FormLoading";
 import {
   getAttributeStatistics,
   getCountsForDataType,
@@ -79,6 +79,7 @@ export const DatasetPreviewTable = React.memo(function DatasetPreviewTable({
     [columnMeta]
   );
 
+  // Every file has its own area, because several files can be processed at the same time.
   if (file.isParsing) {
     return (
       <RABox
@@ -90,14 +91,11 @@ export const DatasetPreviewTable = React.memo(function DatasetPreviewTable({
           borderRadius: 2,
           display: "flex",
           flexDirection: "column",
-          justifyContent: "center",
           minHeight: 150,
           bgcolor: "action.hover",
         }}
       >
-        <LabeledLinearProgress
-          label={t("datasets.add.parsing", { name: file.name })}
-        />
+        <FormLoading message={t("datasets.add.parsing", { name: file.name })} />
       </RABox>
     );
   }

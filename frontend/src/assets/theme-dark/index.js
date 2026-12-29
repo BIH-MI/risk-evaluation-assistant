@@ -41,7 +41,6 @@ import switchButton from "assets/theme-dark/components/form/switchButton";
 import textField from "assets/theme-dark/components/form/textField";
 import icon from "assets/theme-dark/components/icon";
 import iconButton from "assets/theme-dark/components/iconButton";
-import linearProgress from "assets/theme-dark/components/linearProgress";
 import link from "assets/theme-dark/components/link";
 import list from "assets/theme-dark/components/list";
 import listItem from "assets/theme-dark/components/list/listItem";
@@ -105,7 +104,6 @@ export default createTheme({
     MuiTableContainer: { ...tableContainer },
     MuiTableHead: { ...tableHead },
     MuiTableCell: { ...tableCell },
-    MuiLinearProgress: { ...linearProgress },
     MuiBreadcrumbs: { ...breadcrumbs },
     MuiSlider: { ...slider },
     MuiAvatar: { ...avatar },

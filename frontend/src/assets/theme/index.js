@@ -42,7 +42,6 @@ import switchButton from "assets/theme/components/form/switchButton";
 import textField from "assets/theme/components/form/textField";
 import icon from "assets/theme/components/icon";
 import iconButton from "assets/theme/components/iconButton";
-import linearProgress from "assets/theme/components/linearProgress";
 import link from "assets/theme/components/link";
 import list from "assets/theme/components/list";
 import listItem from "assets/theme/components/list/listItem";
@@ -106,7 +105,6 @@ export default createTheme({
     MuiTableContainer: { ...tableContainer },
     MuiTableHead: { ...tableHead },
     MuiTableCell: { ...tableCell },
-    MuiLinearProgress: { ...linearProgress },
     MuiBreadcrumbs: { ...breadcrumbs },
     MuiSlider: { ...slider },
     MuiAvatar: { ...avatar },

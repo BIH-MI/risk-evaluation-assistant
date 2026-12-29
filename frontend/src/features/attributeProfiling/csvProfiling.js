@@ -5,6 +5,7 @@ import {
   isMissingValueMarker,
 } from "utils/detectMeasurement";
 import { countsMarkersAsMissing } from "./attributeStatistics";
+import { createCsvFileSource } from "./csvFileSource";
 
 // The file is read in chunks, so only the distinct values are kept in memory.
 const CHUNK_SIZE = 1024 * 1024;
@@ -118,7 +119,7 @@ const countMalformedRecords = (errors) =>
   ).size;
 
 /**
- * Reads a CSV file once and describes every column.
+ * Reads a CSV file and describes every column.
  *
  * Values are compared as trimmed text: " A" and "A" are the same value, but 1
  * and 1.0 are not. Empty cells are always missing; see countsMarkersAsMissing
@@ -128,7 +129,15 @@ const countMalformedRecords = (errors) =>
  * @param {File} file CSV file with a header row; it is only read locally.
  * @returns {Promise<{columns: Object[], warnings: Object[]}>}
  */
-export function profileCsvFile(file) {
+export async function profileCsvFile(file) {
+  // Fails if the file was moved or deleted after its selection.
+  const { source, encoding } = await createCsvFileSource(
+    file,
+    CHUNK_SIZE
+  ).catch(() => {
+    throw new CsvProfilingError(CSV_ERROR.UNREADABLE);
+  });
+
   return new Promise((resolve, reject) => {
     let columns = null;
     let delimiter = null;
@@ -178,10 +187,11 @@ export function profileCsvFile(file) {
       });
     };
 
-    Papa.parse(file, {
+    Papa.parse(source, {
       header: true,
       skipEmptyLines: true,
       chunkSize: CHUNK_SIZE,
+      encoding,
       chunk: ({ data, errors, meta }, parser) => {
         if (!columns && meta.fields?.length) {
           columns = meta.fields.map((name) => ({

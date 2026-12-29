@@ -31,9 +31,10 @@ public class LeossDatasetSeeder {
 
     private static final String LEOSS_DATASET_NAME = "LEOSS Public Use File";
 
-    // Counts of LEOSS_dataset_v3, which has no missing values: "n/a" means that a
-    // patient did not reach the phase, and "None" is an answer. The order is the
-    // display order of the attributes.
+    // Counts of LEOSS_dataset_v3. It has no empty cells, so no value counts as missing:
+    // "n/a" (the patient did not reach the phase), "None" and "unknown/missing" are
+    // answers. Attributes with such answers are texts; the Boolean attributes only
+    // contain "yes" and "no". The order is the display order of the attributes.
     private static final long LEOSS_RECORD_COUNT = 10_020;
     private static final List<DemoColumn> LEOSS_COLUMNS = List.of(
             new DemoColumn("insurance_number", DataType.STRING, MeasurementScale.NOMINAL, 0, 10_020, 10_020),
@@ -44,12 +45,12 @@ public class LeossDatasetSeeder {
             new DemoColumn("complicated_phase", DataType.BOOLEAN, MeasurementScale.NOMINAL, 0, 2, 0),
             new DemoColumn("critical_phase", DataType.BOOLEAN, MeasurementScale.NOMINAL, 0, 2, 0),
             new DemoColumn("recovery_phase", DataType.BOOLEAN, MeasurementScale.NOMINAL, 0, 2, 0),
-            new DemoColumn("vasopressors_in_complicated_phase", DataType.BOOLEAN, MeasurementScale.NOMINAL, 0, 7, 0),
-            new DemoColumn("vasopressors_in_critical_phase", DataType.BOOLEAN, MeasurementScale.NOMINAL, 0, 7, 0),
-            new DemoColumn("invasive_ventilation_in_critical_phase", DataType.BOOLEAN, MeasurementScale.NOMINAL, 0, 4, 0),
-            new DemoColumn("superinfection_uncomplicated_phase", DataType.BOOLEAN, MeasurementScale.NOMINAL, 0, 6, 0),
-            new DemoColumn("superinfection_complicated_phase", DataType.BOOLEAN, MeasurementScale.NOMINAL, 0, 6, 0),
-            new DemoColumn("superinfection_critical_phase", DataType.BOOLEAN, MeasurementScale.NOMINAL, 0, 6, 0),
+            new DemoColumn("vasopressors_in_complicated_phase", DataType.STRING, MeasurementScale.NOMINAL, 0, 7, 0),
+            new DemoColumn("vasopressors_in_critical_phase", DataType.STRING, MeasurementScale.NOMINAL, 0, 7, 0),
+            new DemoColumn("invasive_ventilation_in_critical_phase", DataType.STRING, MeasurementScale.NOMINAL, 0, 4, 0),
+            new DemoColumn("superinfection_uncomplicated_phase", DataType.STRING, MeasurementScale.NOMINAL, 0, 6, 0),
+            new DemoColumn("superinfection_complicated_phase", DataType.STRING, MeasurementScale.NOMINAL, 0, 6, 0),
+            new DemoColumn("superinfection_critical_phase", DataType.STRING, MeasurementScale.NOMINAL, 0, 6, 0),
             new DemoColumn("symptoms_in_recovery_phase", DataType.STRING, MeasurementScale.NOMINAL, 0, 4, 0),
             new DemoColumn("last_known_patient_status", DataType.STRING, MeasurementScale.NOMINAL, 0, 5, 0)
     );

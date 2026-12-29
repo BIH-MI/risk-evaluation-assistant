@@ -53,8 +53,8 @@ export function isCompatibleScale(dataType, measurementScale) {
   );
 }
 
-// Patterns for names as written by normalizeName. IDENTIFIER_NAME and GROUP_NAME match the
-// end of a name, the others the complete name.
+// Patterns for names as written by normalizeName. IDENTIFIER_NAME, UNIT_NAME, RATE_NAME, and
+// GROUP_NAME match the end of a name, YEAR_NAME a part of it, the others the complete name.
 
 // patient_id, Insurance.number
 const IDENTIFIER_NAME =
@@ -64,7 +64,7 @@ const IDENTIFIER_NAME =
 const SEX_NAME = /^(?:\w+ )?(?:sex|gender)(?: at birth)?$/;
 
 // age, therapy_duration; followed by a unit, a reference point, or the code of a
-// visit: age_years, Age.at.diagnosis, age_f3
+// visit: age_years, Age.at.diagnosis, age_v2
 const AGE_OR_DURATION_NAME =
   /^(?:\w+ )*(?:age|duration)(?: (?:years|months|weeks|days|hours|minutes|[a-z]{1,2}\d|(?:at|in|of) .+))?$/;
 
@@ -72,11 +72,40 @@ const AGE_OR_DURATION_NAME =
 const TIME_SPAN_NAME =
   /^(?:length of stay|(?:time|years|months|weeks|days|hours|minutes) (?:since|until|to|from) .+)$/;
 
+// number_of_children
+const COUNT_NAME = /^number of .+$/;
+
+// A unit states that the numbers are measurements: height_cm, follow_up_time_years,
+// systolic_pressure_mmHg, glucose_mg_dL. A unit after a number does not describe the values:
+// pain_score_90_days, tumor_over_2_cm. Temperatures are left out, because the zero of °C and
+// °F is a convention.
+const UNIT_NAME =
+  /\b[a-z]\w* (?:mm|cm|km|mg|kg|m ?l|(?:[mun]?g|[mun]?mol) d? ?l|mm ?hg|kcal|percent|years|months|weeks|days|hours|minutes)$/;
+
+// activity_hours_per_week, cholesterol_mmol_per_l, kg_per_m2, but not per_protocol or
+// over_20_per_day
+const RATE_NAME =
+  /\b[a-z]\w* per (?:year|month|week|day|hour|minute|min|d ?l|[a-z]{1,2}\d?)$/;
+
+const QUANTITY_NAMES = [
+  AGE_OR_DURATION_NAME,
+  TIME_SPAN_NAME,
+  COUNT_NAME,
+  UNIT_NAME,
+  RATE_NAME,
+];
+
+// year_of_birth, diagnosis_year
+const YEAR_NAME = /\byear\b/;
+
 // Numbers that stand for groups although the name describes a quantity, e.g.
 // age_at_diagnosis_group
 const GROUP_NAME = /\b(?:groups?|category|categories|class|range|code)$/;
 
-/** Writes Age.at.diagnosis, age_at_diagnosis and ageAtDiagnosis as "age at diagnosis". */
+/**
+ * Writes Age.at.diagnosis, age_at_diagnosis and ageAtDiagnosis as "age at diagnosis". This
+ * also separates the letters of a unit: mmHg becomes "mm hg".
+ */
 const normalizeName = (name) =>
   String(name ?? "")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -107,10 +136,19 @@ export function suggestMeasurementScale({ dataType, name, categoryKind }) {
 
   const isNumeric =
     dataType === DataType.INTEGER || dataType === DataType.DECIMAL;
-  const isQuantity =
-    (AGE_OR_DURATION_NAME.test(words) || TIME_SPAN_NAME.test(words)) &&
-    !GROUP_NAME.test(words);
-  if (isNumeric && isQuantity) return MeasurementScale.RATIO;
+  // Numbers can also be codes, whatever else the name says: groups, or 0 for no and 1 for yes.
+  const isCode =
+    GROUP_NAME.test(words) || categoryKind === CATEGORY_KIND.YES_NO;
+  if (isNumeric && !isCode) {
+    if (QUANTITY_NAMES.some((pattern) => pattern.test(words))) {
+      return MeasurementScale.RATIO;
+    }
+    // The calendar has no natural zero. The values are checked as well, because the numbers
+    // of a study_year can also be 1, 2, and 3.
+    if (YEAR_NAME.test(words) && categoryKind === CATEGORY_KIND.CALENDAR_YEAR) {
+      return MeasurementScale.INTERVAL;
+    }
+  }
 
   if (dataType === DataType.STRING) {
     if (categoryKind === CATEGORY_KIND.YES_NO) return MeasurementScale.NOMINAL;

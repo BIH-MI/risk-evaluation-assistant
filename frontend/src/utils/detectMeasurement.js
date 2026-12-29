@@ -3,9 +3,12 @@
 import { DataType } from "./DataType";
 
 const ISO_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
-const ISO_DATETIME_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?$/;
 // 6.4.2020 or 26.11.2020
 const DAY_MONTH_YEAR_REGEX = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/;
+// 14:30 or 14:30:15.250, also with a time zone: 14:30:15Z or 14:30:15+02:00
+const TIME_REGEX = /^(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(?:Z|[+-]\d{2}(?::?\d{2})?)?$/;
+// 52, 13 or (52 13)
+const WHOLE_NUMBER_PAIR_REGEX = /^[([]?-?\d+\s*[,;\s]\s*-?\d+[)\]]?$/;
 const WKT_GEOMETRY_REGEX =
     /^(?:SRID=\d+;)?(?:POINT|LINESTRING|POLYGON|MULTIPOINT|MULTILINESTRING|MULTIPOLYGON|GEOMETRYCOLLECTION)\s*(?:Z|M|ZM)?\s*\(.+\)$/i;
 const GEOJSON_GEOMETRY_TYPES = new Set([
@@ -35,16 +38,25 @@ function isISODate(val) {
     return Boolean(match) && isCalendarDate(year, month, day);
 }
 
-function isISODateTime(val) {
-    if (typeof val !== 'string') return false;
-    const s = val.trim();
-    return ISO_DATETIME_REGEX.test(s) && isISODate(s.slice(0, 10)) && !isNaN(Date.parse(s));
-}
-
 function isDayMonthYearDate(val) {
     if (typeof val !== 'string') return false;
     const [match, day, month, year] = val.trim().match(DAY_MONTH_YEAR_REGEX) || [];
     return Boolean(match) && isCalendarDate(year, month, day);
+}
+
+function isTime(val) {
+    const [, time] = val.match(TIME_REGEX) || [];
+    // Browsers agree on how to read ISO timestamps. Times such as 25:30 are invalid.
+    return Boolean(time) && !isNaN(Date.parse(`2000-01-01T${time}`));
+}
+
+// A date, alone or with a time. ISO 8601 writes a "T" between them; R, pandas, databases,
+// and REDCap write a space: 2020-04-06 14:30:00.
+function isDateOrDateTime(val) {
+    if (typeof val !== 'string') return false;
+    const [date, time, ...rest] = val.trim().split(/[T ]/);
+    const isDate = isISODate(date) || isDayMonthYearDate(date);
+    return isDate && (time === undefined || (isTime(time) && rest.length === 0));
 }
 
 // Spellings of "no value" written by R, pandas, SAS/Stata/SPSS and Excel.
@@ -142,6 +154,9 @@ function isCoordinatePair(val, options) {
     if (Number.isFinite(parseNumber(val, options))) return false;
     const matches = val.match(/-?\d+(?:\.\d+)?/g);
     if (!matches || matches.length !== 2) return false;
+    // Two whole numbers also occur in other texts, such as C1D1 (cycle 1, day 1) or 0-3.
+    const hasDecimals = matches.some((number) => number.includes('.'));
+    if (!hasDecimals && !WHOLE_NUMBER_PAIR_REGEX.test(val.trim())) return false;
 
     const first = Number(matches[0]);
     const second = Number(matches[1]);
@@ -293,13 +308,20 @@ function detectNumericType(values, { allowDecimalComma }) {
     return { dataType: hasDecimal ? DataType.DECIMAL : DataType.INTEGER, typeNote: null };
 }
 
-// Kinds of text categories that reveal their measurement scale.
+// Kinds of values that help to find the measurement scale.
 export const CATEGORY_KIND = {
     YES_NO: 'yesNo',
     ORDERED: 'ordered',
+    CALENDAR_YEAR: 'calendarYear',
 };
 
-const YES_NO_VALUES = ['yes', 'no'];
+// As text, or with the usual codes for no and yes.
+const YES_NO_VALUES = [['yes', 'no'], ['0', '1']];
+
+// These answers do not tell whether the other ones have an order.
+const UNKNOWN_ANSWERS = ['unknown', 'missing', 'unknown/missing'];
+
+const CALENDAR_YEAR_REGEX = /^(?:18|19|20)\d{2}$/;
 
 const ORDERED_VALUES = [
     ['very low', 'low', 'medium', 'moderate', 'high', 'very high'],
@@ -341,22 +363,26 @@ function areOrderedNumberGroups(values) {
 }
 
 /**
- * Recognizes text categories whose measurement scale is clear. Returns null for all
- * others, because categories are not ordered or unordered per se.
+ * Recognizes values that reveal their measurement scale, some of them only together with
+ * the attribute name (see suggestMeasurementScale). Returns null for all others, because
+ * categories are not ordered or unordered per se.
  */
 export function detectCategoryKind(values = []) {
     const categories = [...new Set(
         values
             .filter(value => value && !isMissingValueMarker(value))
             .map(value => value.trim().toLowerCase().replace(/\s+/g, ' '))
+            .filter(value => !UNKNOWN_ANSWERS.includes(value))
     )];
+    const areAllIn = (knownValues) => categories.every(value => knownValues.includes(value));
 
     if (categories.length === 0) return null;
-    if (categories.every(value => YES_NO_VALUES.includes(value))) return CATEGORY_KIND.YES_NO;
+    if (YES_NO_VALUES.some(areAllIn)) return CATEGORY_KIND.YES_NO;
+    if (categories.every(value => CALENDAR_YEAR_REGEX.test(value))) return CATEGORY_KIND.CALENDAR_YEAR;
     if (categories.length === 1) return null;
 
     const isOrdered =
-        ORDERED_VALUES.some(orderedValues => categories.every(value => orderedValues.includes(value))) ||
+        ORDERED_VALUES.some(areAllIn) ||
         categories.every(value => RANK_REGEX.test(value)) ||
         areOrderedNumberGroups(categories);
     return isOrdered ? CATEGORY_KIND.ORDERED : null;
@@ -392,7 +418,7 @@ export function detectMeasurement(values = [], columnName = '', { allowDecimalCo
     }
 
     // date or datetime -> unify both as DATETIME
-    if (nonEmptyVals.every(v => isISODateTime(v) || isISODate(v) || isDayMonthYearDate(v))) {
+    if (nonEmptyVals.every(isDateOrDateTime)) {
         return { dataType: DataType.DATETIME, typeNote: null };
     }
 

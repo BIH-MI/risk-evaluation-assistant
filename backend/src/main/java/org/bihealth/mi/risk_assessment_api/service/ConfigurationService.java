@@ -475,14 +475,6 @@ public class ConfigurationService {
         return response;
     }
 
-    public ConfigurationResponseDTO toSnapshotResponse(ConfigurationVersion version) {
-        return new ConfigurationResponseDTO(
-                version.getConfiguration(),
-                version,
-                getAssessmentCount(version.getConfiguration().getId())
-        );
-    }
-
     // The versions are queried one by one, because reading the version list of a
     // configuration would load its entire history.
 

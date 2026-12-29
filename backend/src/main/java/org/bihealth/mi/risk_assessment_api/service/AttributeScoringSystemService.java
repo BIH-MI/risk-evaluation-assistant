@@ -275,10 +275,6 @@ public class AttributeScoringSystemService {
         }
     }
 
-    public AttributeScoringSystemResponseDTO toSnapshotResponse(AttributeScoringSystemVersion version) {
-        return new AttributeScoringSystemResponseDTO(version);
-    }
-
     private AttributeScoringSystem getDefaultActiveSystem() {
         // Fall back to the oldest active system so bootstrapping remains usable if no default flag is set.
         return scoringSystemRepository.findFirstByDefaultSystemTrueAndActiveTrueOrderByIdAsc()

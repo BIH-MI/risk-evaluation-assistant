@@ -29,9 +29,6 @@ public class RiskConfigurationUpdateRequest {
     // Description/source notes shown to users selecting a framework.
     private String description;
 
-    // Human-readable formula text displayed for this framework.
-    private String riskFormula;
-
     // Default language used when translations are available.
     private String defaultLanguage;
 

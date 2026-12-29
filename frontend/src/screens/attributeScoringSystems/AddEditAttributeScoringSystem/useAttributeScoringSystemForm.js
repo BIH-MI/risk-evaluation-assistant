@@ -45,8 +45,8 @@ export default function useAttributeScoringSystemForm({
   systems,
 }) {
   const navigate = useNavigate();
-  // Renders the form again after a language change, so the messages are translated.
-  useTranslation();
+  // Also renders the form again after a language change, so the messages are translated.
+  const { t } = useTranslation();
   const { user } = useAuth();
   const token = user?.access_token;
 
@@ -213,7 +213,7 @@ export default function useAttributeScoringSystemForm({
         Boolean(scoringSystem) && (await checkForConflict(error));
       if (!hasConflict) {
         setErrorMessage(
-          getErrorMessage(error, "Failed to save scoring system.")
+          getErrorMessage(error, t("attributeScoringSystems.alerts.saveError"))
         );
       }
     } finally {

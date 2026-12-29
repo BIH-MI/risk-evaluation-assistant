@@ -45,7 +45,9 @@ function AttributeScoringSystemForm({ scoringSystem, systems }) {
       p={2}
     >
       <RATypography variant="h4" fontWeight="bold" align="center">
-        {scoringSystem ? "Edit Scoring System" : "Create Scoring System"}
+        {scoringSystem
+          ? t("attributeScoringSystems.form.editTitle")
+          : t("attributeScoringSystems.form.createTitle")}
       </RATypography>
 
       <RABox display="flex" flexDirection="column" gap={2}>
@@ -93,8 +95,8 @@ function AttributeScoringSystemForm({ scoringSystem, systems }) {
           {formController.saving
             ? t("common.saving")
             : scoringSystem
-            ? "Update Scoring System"
-            : "Create Scoring System"}
+            ? t("attributeScoringSystems.form.updateButton")
+            : t("attributeScoringSystems.form.createButton")}
         </RAButton>
       </RABox>
 

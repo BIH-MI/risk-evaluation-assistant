@@ -25,7 +25,7 @@ export default function getConfigurationsTableData(
 ) {
   const columns = [
     {
-      Header: "Display Name",
+      Header: t("configurations.table.displayName"),
       accessor: "displayName",
       width: "35%",
       align: "left",
@@ -34,7 +34,7 @@ export default function getConfigurationsTableData(
       ),
     },
     {
-      Header: "Status",
+      Header: t("configurations.table.status"),
       accessor: "status",
       width: "22%",
       align: "center",
@@ -51,13 +51,17 @@ export default function getConfigurationsTableData(
             draftVersion={row.original.config.draftVersion}
           />
           {row.original.defaultConfiguration && (
-            <Chip size="small" label="Default" color="primary" />
+            <Chip
+              size="small"
+              label={t("configurations.table.default")}
+              color="primary"
+            />
           )}
         </RABox>
       ),
     },
     {
-      Header: "Last Updated",
+      Header: t("configurations.table.lastUpdated"),
       accessor: "lastModifiedDate",
       width: "22%",
       align: "center",
@@ -71,7 +75,7 @@ export default function getConfigurationsTableData(
 
   if (isAdmin) {
     columns.push({
-      Header: "Actions",
+      Header: t("configurations.table.actions"),
       accessor: "actions",
       width: "21%",
       align: "center",
@@ -90,28 +94,38 @@ export default function getConfigurationsTableData(
             ) : (
               <Tooltip title={t("configurations.table.editDraft")} arrow>
                 <span>
-                  <EditIconButton size="small" onClick={() => onEdit(config)} />
+                  <EditIconButton
+                    size="small"
+                    aria-label={t("configurations.table.editDraft")}
+                    onClick={() => onEdit(config)}
+                  />
                 </span>
               </Tooltip>
             )}
-            <Tooltip title="Fork Configuration" arrow>
+            <Tooltip title={t("configurations.dialogs.forkTitle")} arrow>
               <span>
-                <ForkIconButton size="small" onClick={() => onFork(config)} />
+                <ForkIconButton
+                  size="small"
+                  aria-label={t("configurations.dialogs.forkTitle")}
+                  onClick={() => onFork(config)}
+                />
               </span>
             </Tooltip>
-            <Tooltip title="Set as Default" arrow>
+            <Tooltip title={t("configurations.table.setDefault")} arrow>
               <span>
                 <DefaultIconButton
                   size="small"
+                  aria-label={t("configurations.table.setDefault")}
                   disabled={config.status !== "PUBLISHED" || config.isDefault}
                   onClick={() => onSetDefault(config)}
                 />
               </span>
             </Tooltip>
-            <Tooltip title="Archive Configuration" arrow>
+            <Tooltip title={t("configurations.dialogs.archiveTitle")} arrow>
               <span>
                 <ArchiveIconButton
                   size="small"
+                  aria-label={t("configurations.dialogs.archiveTitle")}
                   disabled={isArchived}
                   onClick={() => onArchive(config)}
                 />

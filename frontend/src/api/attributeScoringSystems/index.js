@@ -1,4 +1,5 @@
 import { apiUrl, handleApiError } from "api/httpClient";
+import i18n from "i18n";
 
 export async function fetchAttributeScoringSystemsApi(token, { activeOnly = false } = {}) {
   const params = activeOnly ? "?activeOnly=true" : "";
@@ -7,7 +8,10 @@ export async function fetchAttributeScoringSystemsApi(token, { activeOnly = fals
   });
 
   if (!res.ok) {
-    await handleApiError(res, "Failed to load scoring systems");
+    await handleApiError(
+      res,
+      i18n.t("attributeScoringSystems.alerts.loadListError")
+    );
   }
 
   return res.json();
@@ -19,7 +23,10 @@ export async function fetchAttributeScoringSystemApi(id, token) {
   });
 
   if (!res.ok) {
-    await handleApiError(res, "Failed to load scoring system");
+    await handleApiError(
+      res,
+      i18n.t("attributeScoringSystems.alerts.loadError")
+    );
   }
 
   return res.json();
@@ -36,7 +43,10 @@ export async function createAttributeScoringSystemApi(payload, token) {
   });
 
   if (!res.ok) {
-    await handleApiError(res, "Failed to create scoring system");
+    await handleApiError(
+      res,
+      i18n.t("attributeScoringSystems.alerts.saveError")
+    );
   }
 
   return res.json();
@@ -53,7 +63,10 @@ export async function updateAttributeScoringSystemApi(id, payload, token) {
   });
 
   if (!res.ok) {
-    await handleApiError(res, "Failed to update scoring system");
+    await handleApiError(
+      res,
+      i18n.t("attributeScoringSystems.alerts.saveError")
+    );
   }
 
   return res.json();
@@ -73,7 +86,10 @@ export async function duplicateAttributeScoringSystemApi(id, token, name) {
   );
 
   if (!res.ok) {
-    await handleApiError(res, "Failed to duplicate scoring system");
+    await handleApiError(
+      res,
+      i18n.t("attributeScoringSystems.alerts.duplicateError")
+    );
   }
 
   return res.json();
@@ -86,7 +102,10 @@ export async function archiveAttributeScoringSystemApi(id, token) {
   });
 
   if (!res.ok) {
-    await handleApiError(res, "Failed to archive scoring system");
+    await handleApiError(
+      res,
+      i18n.t("attributeScoringSystems.alerts.archiveError")
+    );
   }
 
   return res.json();
@@ -99,7 +118,10 @@ export async function setDefaultAttributeScoringSystemApi(id, token) {
   });
 
   if (!res.ok) {
-    await handleApiError(res, "Failed to set default scoring system");
+    await handleApiError(
+      res,
+      i18n.t("attributeScoringSystems.alerts.setDefaultError")
+    );
   }
 
   return res.json();

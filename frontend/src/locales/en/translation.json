@@ -1,6 +1,9 @@
 {
   "common": {
     "all": "All",
+    "add": "Add",
+    "open": "Open",
+    "toggleSorting": "Toggle sorting",
     "cancel": "Cancel",
     "loading": "Loading...",
     "saving": "Saving...",
@@ -478,10 +481,19 @@
   "configurations": {
     "searchPlaceholder": "Search configurations",
     "table": {
-      "editDraft": "Edit draft"
+      "displayName": "Display Name",
+      "status": "Status",
+      "lastUpdated": "Last Updated",
+      "actions": "Actions",
+      "default": "Default",
+      "editDraft": "Edit draft",
+      "setDefault": "Set as Default"
     },
     "alerts": {
-      "forkError": "Failed to fork configuration."
+      "loadError": "Failed to load configurations.",
+      "forkError": "Failed to fork configuration.",
+      "setDefaultError": "Failed to set default configuration.",
+      "archiveError": "Failed to archive configuration."
     },
     "editor": {
       "configName": "Configuration Name",
@@ -540,7 +552,11 @@
       "forkTitle": "Fork Configuration",
       "forkDesc": "Create a new standalone copy of <strong>{{name}}</strong>.",
       "forkNewName": "New Configuration Name",
+      "forkDefaultName": "{{name}} Fork",
       "createFork": "Create Fork",
+      "archiveTitle": "Archive Configuration",
+      "archiveDesc": "Archive {{name}}? Existing assessments will keep using their saved configuration version, but this configuration will no longer be selectable for new assessments.",
+      "archive": "Archive",
       "delete": "Delete"
     },
     "minimumClassSize": {
@@ -751,6 +767,45 @@
     }
   },
   "attributeScoringSystems": {
+    "searchPlaceholder": "Search scoring systems",
+    "table": {
+      "displayName": "Display Name",
+      "status": "Status",
+      "lastUpdated": "Last Updated",
+      "actions": "Actions",
+      "duplicate": "Duplicate Scoring System",
+      "setDefault": "Set as Default"
+    },
+    "status": {
+      "active": "Active",
+      "archived": "Archived",
+      "default": "Default"
+    },
+    "alerts": {
+      "loadListError": "Failed to load scoring systems.",
+      "loadError": "Failed to load scoring system.",
+      "saveError": "Failed to save scoring system.",
+      "duplicateError": "Failed to duplicate scoring system.",
+      "setDefaultError": "Failed to set default scoring system.",
+      "archiveError": "Failed to archive scoring system."
+    },
+    "dialogs": {
+      "archiveTitle": "Archive Scoring System",
+      "archiveDesc": "Archive {{name}}? Existing assessments will keep using their saved scoring-system version, but this system will no longer be selectable for new assessments.",
+      "archive": "Archive"
+    },
+    "form": {
+      "createTitle": "Create Scoring System",
+      "editTitle": "Edit Scoring System",
+      "createButton": "Create Scoring System",
+      "updateButton": "Update Scoring System",
+      "nameLabel": "Name",
+      "descriptionLabel": "Description",
+      "thresholds": "Thresholds",
+      "attainableRanges": "Attainable identifiability range: {{identifiability}}. Attainable sensitivity range: {{sensitivity}}.",
+      "identifiabilityThresholdLabel": "Default identifiability threshold",
+      "sensitivityThresholdLabel": "Default sensitivity threshold"
+    },
     "scoreOptions": {
       "displayLabel": "Display label",
       "addOption": "Add Option",

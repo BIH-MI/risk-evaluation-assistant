@@ -1,5 +1,6 @@
 import React from "react";
 import PropTypes from "prop-types";
+import { useTranslation } from "react-i18next";
 import { Grid } from "@mui/material";
 
 import RABox from "components/layout/RABox";
@@ -18,19 +19,25 @@ export default function ThresholdsSection({
   ranges,
   onChange,
 }) {
+  const { t } = useTranslation();
+
   return (
     <RABox>
       <RATypography variant="h6" mb={1}>
-        Thresholds
+        {t("attributeScoringSystems.form.thresholds")}
       </RATypography>
       <RATypography variant="caption" color="text" display="block" mb={2}>
-        Attainable identifiability range: {formatRange(ranges.identifiability)}.
-        Attainable sensitivity range: {formatRange(ranges.sensitivity)}.
+        {t("attributeScoringSystems.form.attainableRanges", {
+          identifiability: formatRange(ranges.identifiability),
+          sensitivity: formatRange(ranges.sensitivity),
+        })}
       </RATypography>
       <Grid container spacing={2}>
         <Grid item xs={12} md={6}>
           <RAInput
-            label="Default identifiability threshold"
+            label={t(
+              "attributeScoringSystems.form.identifiabilityThresholdLabel"
+            )}
             type="number"
             value={form.defaultIdentifiabilityThreshold}
             onChange={(event) =>
@@ -48,7 +55,7 @@ export default function ThresholdsSection({
         </Grid>
         <Grid item xs={12} md={6}>
           <RAInput
-            label="Default sensitivity threshold"
+            label={t("attributeScoringSystems.form.sensitivityThresholdLabel")}
             type="number"
             value={form.defaultSensitivityThreshold}
             onChange={(event) =>

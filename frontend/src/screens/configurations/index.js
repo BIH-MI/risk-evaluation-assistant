@@ -72,7 +72,9 @@ export default function Configurations() {
   const handleForkClick = (config) => {
     setToForkId(config.id);
     setToForkBaseName(config.name);
-    setNewConfigName(`${config.name} Fork`);
+    setNewConfigName(
+      t("configurations.dialogs.forkDefaultName", { name: config.name })
+    );
     setForkDialogOpen(true);
   };
 
@@ -109,7 +111,7 @@ export default function Configurations() {
       .then(() => dispatch(fetchConfigurations(token)))
       .catch((err) => {
         setErrorMsg(
-          getErrorMessage(err, "Failed to set default configuration.")
+          getErrorMessage(err, t("configurations.alerts.setDefaultError"))
         );
       });
   };
@@ -124,7 +126,7 @@ export default function Configurations() {
       })
       .catch((err) => {
         setErrorMsg(
-          getErrorMessage(err, "Failed to archive configuration.")
+          getErrorMessage(err, t("configurations.alerts.archiveError"))
         );
         setArchiveTarget(null);
       });
@@ -195,16 +197,16 @@ export default function Configurations() {
 
       <RADialog
         open={Boolean(archiveTarget)}
-        title="Archive Configuration"
+        title={t("configurations.dialogs.archiveTitle")}
         onClose={() => setArchiveTarget(null)}
         onConfirm={handleArchiveConfirm}
         cancelText={t("common.cancel", "Cancel")}
-        confirmText="Archive"
+        confirmText={t("configurations.dialogs.archive")}
       >
         <RATypography variant="body2">
-          Archive {archiveTarget?.name}? Existing assessments will keep using
-          their saved configuration version, but this configuration will no
-          longer be selectable for new assessments.
+          {t("configurations.dialogs.archiveDesc", {
+            name: archiveTarget?.name,
+          })}
         </RATypography>
       </RADialog>
 

@@ -18,11 +18,12 @@ export default function getScoringSystemTableData(
   onDuplicate,
   onSetDefault,
   onArchive,
-  isAdmin
+  isAdmin,
+  t
 ) {
   const columns = [
     {
-      Header: "Display Name",
+      Header: t("attributeScoringSystems.table.displayName"),
       accessor: "displayName",
       width: "35%",
       align: "left",
@@ -31,7 +32,7 @@ export default function getScoringSystemTableData(
       ),
     },
     {
-      Header: "Status",
+      Header: t("attributeScoringSystems.table.status"),
       accessor: "active",
       width: "22%",
       align: "center",
@@ -39,18 +40,26 @@ export default function getScoringSystemTableData(
         <RABox display="flex" justifyContent="center" gap={0.75}>
           <Chip
             size="small"
-            label={row.original.active ? "Active" : "Archived"}
+            label={
+              row.original.active
+                ? t("attributeScoringSystems.status.active")
+                : t("attributeScoringSystems.status.archived")
+            }
             color={row.original.active ? "success" : "default"}
             variant={row.original.active ? "filled" : "outlined"}
           />
           {row.original.defaultSystem && (
-            <Chip size="small" label="Default" color="primary" />
+            <Chip
+              size="small"
+              label={t("attributeScoringSystems.status.default")}
+              color="primary"
+            />
           )}
         </RABox>
       ),
     },
     {
-      Header: "Last Updated",
+      Header: t("attributeScoringSystems.table.lastUpdated"),
       accessor: "lastModifiedDate",
       width: "22%",
       align: "center",
@@ -64,7 +73,7 @@ export default function getScoringSystemTableData(
 
   if (isAdmin) {
     columns.push({
-      Header: "Actions",
+      Header: t("attributeScoringSystems.table.actions"),
       accessor: "actions",
       width: "21%",
       align: "center",
@@ -74,33 +83,46 @@ export default function getScoringSystemTableData(
 
         return (
           <RABox display="flex" justifyContent="center" gap={1}>
-            <Tooltip title="Edit Scoring System" arrow>
+            <Tooltip title={t("attributeScoringSystems.form.editTitle")} arrow>
               <span>
-                <EditIconButton size="small" onClick={() => onEdit(system)} />
+                <EditIconButton
+                  size="small"
+                  aria-label={t("attributeScoringSystems.form.editTitle")}
+                  onClick={() => onEdit(system)}
+                />
               </span>
             </Tooltip>
-            <Tooltip title="Duplicate Scoring System" arrow>
+            <Tooltip title={t("attributeScoringSystems.table.duplicate")} arrow>
               <span>
                 <ForkIconButton
                   size="small"
+                  aria-label={t("attributeScoringSystems.table.duplicate")}
                   disabled={copyingIds.includes(system.id)}
                   onClick={() => onDuplicate(system)}
                 />
               </span>
             </Tooltip>
-            <Tooltip title="Set as Default" arrow>
+            <Tooltip
+              title={t("attributeScoringSystems.table.setDefault")}
+              arrow
+            >
               <span>
                 <DefaultIconButton
                   size="small"
+                  aria-label={t("attributeScoringSystems.table.setDefault")}
                   disabled={!system.active || system.defaultSystem}
                   onClick={() => onSetDefault(system)}
                 />
               </span>
             </Tooltip>
-            <Tooltip title="Archive Scoring System" arrow>
+            <Tooltip
+              title={t("attributeScoringSystems.dialogs.archiveTitle")}
+              arrow
+            >
               <span>
                 <ArchiveIconButton
                   size="small"
+                  aria-label={t("attributeScoringSystems.dialogs.archiveTitle")}
                   disabled={!system.active}
                   onClick={() => onArchive(system)}
                 />

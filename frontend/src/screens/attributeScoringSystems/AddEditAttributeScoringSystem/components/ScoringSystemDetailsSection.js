@@ -1,5 +1,6 @@
 import React from "react";
 import PropTypes from "prop-types";
+import { useTranslation } from "react-i18next";
 import { FormControlLabel, Grid, Switch } from "@mui/material";
 
 import RAInput from "components/input/RAInput";
@@ -11,11 +12,13 @@ export default function ScoringSystemDetailsSection({
   showErrors,
   onChange,
 }) {
+  const { t } = useTranslation();
+
   return (
     <Grid container spacing={2}>
       <Grid item xs={12}>
         <RAInput
-          label="Name"
+          label={t("attributeScoringSystems.form.nameLabel")}
           value={form.name}
           onChange={(event) => onChange("name", event.target.value)}
           fullWidth
@@ -26,7 +29,7 @@ export default function ScoringSystemDetailsSection({
       </Grid>
       <Grid item xs={12}>
         <RAInput
-          label="Description"
+          label={t("attributeScoringSystems.form.descriptionLabel")}
           value={form.description}
           onChange={(event) => onChange("description", event.target.value)}
           fullWidth
@@ -42,7 +45,7 @@ export default function ScoringSystemDetailsSection({
               onChange={(event) => onChange("active", event.target.checked)}
             />
           }
-          label="Active"
+          label={t("attributeScoringSystems.status.active")}
         />
       </Grid>
       <Grid item xs={12} md={6}>
@@ -55,7 +58,7 @@ export default function ScoringSystemDetailsSection({
               }
             />
           }
-          label="Default"
+          label={t("attributeScoringSystems.status.default")}
         />
         {showErrors && errors.defaultSystem && (
           <RATypography variant="caption" color="error">

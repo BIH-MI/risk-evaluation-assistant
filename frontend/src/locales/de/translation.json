@@ -3,6 +3,9 @@
     "previous": "Zurück",
     "next": "Weiter",
     "all": "Alle",
+    "add": "Hinzufügen",
+    "open": "Öffnen",
+    "toggleSorting": "Sortierung ändern",
     "cancel": "Abbrechen",
     "loading": "Wird geladen...",
     "saving": "Speichern...",
@@ -119,7 +122,15 @@
     "dataSharingActivities": "Datenfreigabe-Aktivitäten",
     "configurations": "Konfigurationen",
     "attributeScoringSystems": "Bewertungssysteme",
-    "documentation": "Dokumentation"
+    "documentation": "Dokumentation",
+    "configuration": "Konfiguration",
+    "attribute-scoring-systems": "Bewertungssysteme",
+    "new": "Neu",
+    "edit": "Bearbeiten",
+    "Configuration": "Konfiguration",
+    "ConfigurationAttributeScoringSystems": "Bewertungssysteme",
+    "ConfigurationAttributeScoringSystemsNew": "Bewertungssystem erstellen",
+    "ConfigurationAttributeScoringSystemsEdit": "Bewertungssystem bearbeiten"
   },
   "configurator": {
     "title": "Dashboard-Farbeinstellungen",
@@ -480,10 +491,19 @@
   "configurations": {
     "searchPlaceholder": "Konfigurationen durchsuchen",
     "table": {
-      "editDraft": "Entwurf bearbeiten"
+      "displayName": "Anzeigename",
+      "status": "Status",
+      "lastUpdated": "Letzte Änderung",
+      "actions": "Aktionen",
+      "default": "Standard",
+      "editDraft": "Entwurf bearbeiten",
+      "setDefault": "Als Standard festlegen"
     },
     "alerts": {
-      "forkError": "Fehler beim Duplizieren der Konfiguration."
+      "loadError": "Fehler beim Laden der Konfigurationen.",
+      "forkError": "Fehler beim Duplizieren der Konfiguration.",
+      "setDefaultError": "Fehler beim Festlegen der Standardkonfiguration.",
+      "archiveError": "Fehler beim Archivieren der Konfiguration."
     },
     "editor": {
       "configName": "Konfigurationsname",
@@ -547,7 +567,11 @@
       "forkTitle": "Konfiguration abspalten",
       "forkDesc": "Erstellen Sie eine neue eigenständige Kopie von <strong>{{name}}</strong>.",
       "forkNewName": "Neuer Konfigurationsname",
+      "forkDefaultName": "{{name}} (Kopie)",
       "createFork": "Kopie erstellen",
+      "archiveTitle": "Konfiguration archivieren",
+      "archiveDesc": "{{name}} archivieren? Bestehende Bewertungen verwenden weiterhin ihre gespeicherte Version der Konfiguration, für neue Bewertungen kann sie jedoch nicht mehr ausgewählt werden.",
+      "archive": "Archivieren",
       "delete": "Löschen"
     },
     "minimumClassSize": {
@@ -765,6 +789,45 @@
     }
   },
   "attributeScoringSystems": {
+    "searchPlaceholder": "Bewertungssysteme durchsuchen",
+    "table": {
+      "displayName": "Anzeigename",
+      "status": "Status",
+      "lastUpdated": "Letzte Änderung",
+      "actions": "Aktionen",
+      "duplicate": "Bewertungssystem duplizieren",
+      "setDefault": "Als Standard festlegen"
+    },
+    "status": {
+      "active": "Aktiv",
+      "archived": "Archiviert",
+      "default": "Standard"
+    },
+    "alerts": {
+      "loadListError": "Fehler beim Laden der Bewertungssysteme.",
+      "loadError": "Fehler beim Laden des Bewertungssystems.",
+      "saveError": "Fehler beim Speichern des Bewertungssystems.",
+      "duplicateError": "Fehler beim Duplizieren des Bewertungssystems.",
+      "setDefaultError": "Fehler beim Festlegen des Standard-Bewertungssystems.",
+      "archiveError": "Fehler beim Archivieren des Bewertungssystems."
+    },
+    "dialogs": {
+      "archiveTitle": "Bewertungssystem archivieren",
+      "archiveDesc": "{{name}} archivieren? Bestehende Bewertungen verwenden weiterhin ihre gespeicherte Version des Bewertungssystems, für neue Bewertungen kann es jedoch nicht mehr ausgewählt werden.",
+      "archive": "Archivieren"
+    },
+    "form": {
+      "createTitle": "Bewertungssystem erstellen",
+      "editTitle": "Bewertungssystem bearbeiten",
+      "createButton": "Bewertungssystem erstellen",
+      "updateButton": "Bewertungssystem aktualisieren",
+      "nameLabel": "Name",
+      "descriptionLabel": "Beschreibung",
+      "thresholds": "Schwellenwerte",
+      "attainableRanges": "Erreichbarer Wertebereich der Identifizierbarkeit: {{identifiability}}. Erreichbarer Wertebereich der Sensibilität: {{sensitivity}}.",
+      "identifiabilityThresholdLabel": "Standard-Schwellenwert für die Identifizierbarkeit",
+      "sensitivityThresholdLabel": "Standard-Schwellenwert für die Sensibilität"
+    },
     "scoreOptions": {
       "displayLabel": "Anzeigebezeichnung",
       "addOption": "Option hinzufügen",

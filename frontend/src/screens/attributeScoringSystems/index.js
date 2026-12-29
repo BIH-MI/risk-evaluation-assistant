@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "react-oidc-context";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
 import FormLoading from "components/feedback/FormLoading";
@@ -9,6 +10,7 @@ import RADialog from "components/feedback/RADialog";
 import RABox from "components/layout/RABox";
 import RATypography from "components/display/RATypography";
 import { isAdminUser } from "utils/auth";
+import { getErrorMessage } from "utils/errors";
 import {
   archiveAttributeScoringSystemApi,
   duplicateAttributeScoringSystemApi,
@@ -21,6 +23,7 @@ import getScoringSystemTableData from "./getScoringSystemTableData";
 export default function AttributeScoringSystems() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const token = user?.access_token;
   const isAdmin = isAdminUser(user);
 
@@ -38,7 +41,7 @@ export default function AttributeScoringSystems() {
       const data = await fetchAttributeScoringSystemsApi(token);
       setSystems(Array.isArray(data) ? data : []);
     } catch (err) {
-      setErrorMsg(err.message || "Failed to load scoring systems.");
+      setErrorMsg(getErrorMessage(err));
     } finally {
       setIsLoaded(true);
     }
@@ -75,12 +78,17 @@ export default function AttributeScoringSystems() {
         // The action stays disabled until the list shows the copy.
         await loadSystems();
       } catch (err) {
-        setErrorMsg(err.message || "Failed to duplicate scoring system.");
+        setErrorMsg(
+          getErrorMessage(
+            err,
+            t("attributeScoringSystems.alerts.duplicateError")
+          )
+        );
       } finally {
         setCopyingIds((ids) => ids.filter((id) => id !== system.id));
       }
     },
-    [copyingIds, loadSystems, token]
+    [copyingIds, loadSystems, t, token]
   );
 
   const handleSetDefault = useCallback(
@@ -90,10 +98,15 @@ export default function AttributeScoringSystems() {
         await setDefaultAttributeScoringSystemApi(system.id, token);
         await loadSystems();
       } catch (err) {
-        setErrorMsg(err.message || "Failed to set default scoring system.");
+        setErrorMsg(
+          getErrorMessage(
+            err,
+            t("attributeScoringSystems.alerts.setDefaultError")
+          )
+        );
       }
     },
-    [loadSystems, token]
+    [loadSystems, t, token]
   );
 
   const handleArchiveConfirm = useCallback(async () => {
@@ -103,10 +116,12 @@ export default function AttributeScoringSystems() {
       setArchiveTarget(null);
       await loadSystems();
     } catch (err) {
-      setErrorMsg(err.message || "Failed to archive scoring system.");
+      setErrorMsg(
+        getErrorMessage(err, t("attributeScoringSystems.alerts.archiveError"))
+      );
       setArchiveTarget(null);
     }
-  }, [archiveTarget, loadSystems, token]);
+  }, [archiveTarget, loadSystems, t, token]);
 
   const { columns, rows } = useMemo(
     () =>
@@ -117,7 +132,8 @@ export default function AttributeScoringSystems() {
         handleDuplicate,
         handleSetDefault,
         setArchiveTarget,
-        isAdmin
+        isAdmin,
+        t
       ),
     [
       copyingIds,
@@ -126,6 +142,7 @@ export default function AttributeScoringSystems() {
       isAdmin,
       openEditDialog,
       sortedSystems,
+      t,
     ]
   );
 
@@ -139,23 +156,23 @@ export default function AttributeScoringSystems() {
           canSearch
           canAdd={isAdmin}
           searchColumnKey="displayName"
-          searchPlaceholder="Search scoring systems"
+          searchPlaceholder={t("attributeScoringSystems.searchPlaceholder")}
           onAddClick={isAdmin ? openCreateDialog : undefined}
         />
       </RABox>
 
       <RADialog
         open={Boolean(archiveTarget)}
-        title="Archive Scoring System"
+        title={t("attributeScoringSystems.dialogs.archiveTitle")}
         onClose={() => setArchiveTarget(null)}
         onConfirm={handleArchiveConfirm}
-        cancelText="Cancel"
-        confirmText="Archive"
+        cancelText={t("common.cancel")}
+        confirmText={t("attributeScoringSystems.dialogs.archive")}
       >
         <RATypography variant="body2">
-          Archive {archiveTarget?.name}? Existing assessments will keep using
-          their saved scoring-system version, but this system will no longer be
-          selectable for new assessments.
+          {t("attributeScoringSystems.dialogs.archiveDesc", {
+            name: archiveTarget?.name,
+          })}
         </RATypography>
       </RADialog>
 

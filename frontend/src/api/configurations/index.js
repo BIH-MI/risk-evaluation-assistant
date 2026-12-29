@@ -1,10 +1,12 @@
 import { apiUrl, handleApiError } from "api/httpClient";
+import i18n from "i18n";
 
 export async function fetchConfigurationsApi(token) {
   const res = await fetch(`${apiUrl}/api/configurations`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (!res.ok) await handleApiError(res, "Failed to load configurations");
+  if (!res.ok)
+    await handleApiError(res, i18n.t("configurations.alerts.loadError"));
   return res.json();
 }
 
@@ -51,7 +53,8 @@ export async function forkConfigurationApi(id, newConfigName, token) {
       headers: { Authorization: `Bearer ${token}` },
     }
   );
-  if (!res.ok) await handleApiError(res, "Failed to fork configuration");
+  if (!res.ok)
+    await handleApiError(res, i18n.t("configurations.alerts.forkError"));
   return res.json();
 }
 
@@ -91,7 +94,8 @@ export async function archiveConfigurationApi(id, token) {
     headers: { Authorization: `Bearer ${token}` },
   });
 
-  if (!res.ok) await handleApiError(res, "Failed to archive configuration");
+  if (!res.ok)
+    await handleApiError(res, i18n.t("configurations.alerts.archiveError"));
   return res.json();
 }
 
@@ -101,7 +105,8 @@ export async function setDefaultConfigurationApi(id, token) {
     headers: { Authorization: `Bearer ${token}` },
   });
 
-  if (!res.ok) await handleApiError(res, "Failed to set default configuration");
+  if (!res.ok)
+    await handleApiError(res, i18n.t("configurations.alerts.setDefaultError"));
   return res.json();
 }
 

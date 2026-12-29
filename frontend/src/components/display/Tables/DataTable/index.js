@@ -192,7 +192,10 @@ function DataTable({
         {/* Top Right Button: Always visible here if canAdd is true */}
         {canAdd && (
           <RABox px={2} py={2}>
-            <FloatingAddButton onClick={onAddClick} />
+            <FloatingAddButton
+              aria-label={t("common.add")}
+              onClick={onAddClick}
+            />
           </RABox>
         )}
       </RABox>
@@ -208,6 +211,11 @@ function DataTable({
                   {...col.getHeaderProps(
                     isSorted && col.getSortByToggleProps()
                   )}
+                  title={
+                    isSorted && col.canSort
+                      ? t("common.toggleSorting")
+                      : undefined
+                  }
                   py={2}
                   width={col.width || "auto"}
                   align={col.align || "center"}
@@ -272,6 +280,8 @@ function DataTable({
             <RABox display="flex" alignItems="center" mb={{ xs: 2, sm: 0 }}>
               <Autocomplete
                 disableClearable
+                openText={t("common.open")}
+                closeText={t("common.close")}
                 value={entriesSelection}
                 options={entriesOptions}
                 getOptionLabel={getEntriesOptionLabel}

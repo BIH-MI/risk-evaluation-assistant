@@ -31,11 +31,8 @@ function RiskMatrixEditor({ isReadOnly }) {
   const { t } = useTranslation();
 
   const matrix =
-    useSelector(
-      (state) =>
-        state.configurations.configDetails?.riskMatrices ||
-        state.configurations.configDetails?.riskMatrix
-    ) || EMPTY_ARRAY;
+    useSelector((state) => state.configurations.configDetails?.riskMatrix) ||
+    EMPTY_ARRAY;
 
   const categories =
     useSelector((state) => state.configurations.configDetails?.categories) ||

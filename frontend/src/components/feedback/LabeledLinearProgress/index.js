@@ -8,7 +8,7 @@ import RATypography from "components/display/RATypography";
  * Linear progress bar with a text label. `value` null means indeterminate.
  * REA's theme pins LinearProgress bars with `transform` (see
  * assets/theme/components/linearProgress.js), so a determinate bar is sized
- * by width, as in RAProgress.
+ * by width.
  */
 export function LabeledLinearProgress({ label, value, color, ariaLabel }) {
   const determinate = typeof value === "number";

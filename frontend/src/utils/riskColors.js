@@ -1,16 +1,14 @@
-import colors from "assets/theme/base/colors"; // Adjust path to match your project
+import colors from "assets/theme/base/colors";
 
 /**
  * A universal color mapper for risk classifications, weights, and levels.
  * @param {string} label - The risk classification string (e.g., "COMPLIANT", "HIGH_RISK")
- * @param {Object} options - Optional parameters for dynamic or inverted mapping
- * @param {number} options.index - The index of the band in the array (for fallback)
- * @param {number} options.totalBands - Total number of bands (for fallback)
+ * @param {Object} options - Optional parameters for inverted mapping
  * @param {boolean} options.isProtection - If true, reverses the logic (High = Green, Low = Red)
  * @returns {string} The hex color code from the theme
  */
 export const getRiskColor = (label, options = {}) => {
-  const { index, totalBands, isProtection = false } = options;
+  const { isProtection = false } = options;
   const l = String(label || "").toUpperCase();
 
   // 0. Neutral / Zero weight/level is always neutral
@@ -18,7 +16,7 @@ export const getRiskColor = (label, options = {}) => {
     l.includes("ZERO") ||
     l.includes("INFORMATIONAL") ||
     l.includes("N/A")
-    // NOTE: "NONE" has been removed from here so it can be evaluated as Red below!
+    // "NONE" is not neutral: without any protection, the color is red (see below).
   ) {
     return "#9e9e9e"; // Grey
   }
@@ -115,17 +113,6 @@ export const getRiskColor = (label, options = {}) => {
     ) {
       return colors.error?.main || "#f44336"; // Red
     }
-  }
-
-  // 3. Dynamic Index Fallback
-  if (totalBands === 2) {
-    return index === 0
-      ? colors.success?.main || "#4caf50"
-      : colors.error?.main || "#f44336";
-  } else if (totalBands === 3) {
-    if (index === 0) return colors.success?.main || "#4caf50";
-    if (index === 1) return colors.warning?.main || "#ff9800";
-    return colors.error?.main || "#f44336";
   }
 
   return "#dddddd";

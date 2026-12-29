@@ -92,18 +92,6 @@ export const ATTRIBUTE_SCALE_MIN = SORTED_ATTRIBUTE_SCALE_VALUES[0];
 export const ATTRIBUTE_SCALE_MAX =
   SORTED_ATTRIBUTE_SCALE_VALUES[SORTED_ATTRIBUTE_SCALE_VALUES.length - 1];
 
-const ATTRIBUTE_SCALE_VALUES_ARE_CONSECUTIVE = SORTED_ATTRIBUTE_SCALE_VALUES.every(
-  (value, index, values) => index === 0 || value === values[index - 1] + 1
-);
-
-export const ATTRIBUTE_SCALE_RANGE_LABEL =
-  SORTED_ATTRIBUTE_SCALE_VALUES.length > 1 &&
-  ATTRIBUTE_SCALE_VALUES_ARE_CONSECUTIVE
-    ? `${ATTRIBUTE_SCALE_MIN}-${
-        SORTED_ATTRIBUTE_SCALE_VALUES[SORTED_ATTRIBUTE_SCALE_VALUES.length - 1]
-      }`
-    : SORTED_ATTRIBUTE_SCALE_VALUES.join(", ");
-
 export const LEGACY_ATTRIBUTE_SCORING_SYSTEM = Object.freeze({
   id: null,
   name: "REA Default Scoring System",
@@ -155,10 +143,6 @@ export function getAttributeScaleOption(value, field, scoringSystem) {
   return getOptionsForAttributeField(field, scoringSystem).find(
     (option) => option.value === numericValue
   );
-}
-
-export function isAttributeScaleValue(value, field, scoringSystem) {
-  return Boolean(getAttributeScaleOption(value, field, scoringSystem));
 }
 
 export function getAttributeScaleDefault(field, scoringSystem) {

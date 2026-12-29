@@ -27,11 +27,8 @@ function ReidentificationEditor({ isReadOnly }) {
 
   // Read thresholds and categories from configDetails
   const thresholds =
-    useSelector(
-      (state) =>
-        state.configurations.configDetails?.reidThresholds ||
-        state.configurations.configDetails?.thresholds
-    ) || [];
+    useSelector((state) => state.configurations.configDetails?.thresholds) ||
+    [];
   const categories =
     useSelector((state) => state.configurations.configDetails?.categories) ||
     [];

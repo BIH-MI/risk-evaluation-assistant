@@ -59,9 +59,6 @@ const configurationSlice = createSlice({
         [
           "name",
           "description",
-          "source",
-          "riskFormula",
-          "version",
           "defaultLanguage",
           "minimumEquivalenceClassSize",
         ].includes(field)
@@ -71,33 +68,6 @@ const configurationSlice = createSlice({
     },
 
     // Category Editors
-    addCategory: (state, action) => {
-      if (state.configDetails) {
-        if (!state.configDetails.categories)
-          state.configDetails.categories = [];
-        state.configDetails.categories.push(action.payload);
-      }
-    },
-    updateCategory: (state, action) => {
-      if (state.configDetails && state.configDetails.categories) {
-        const index = state.configDetails.categories.findIndex(
-          (c) => c.code === action.payload.code
-        );
-        if (index !== -1) {
-          state.configDetails.categories[index] = {
-            ...state.configDetails.categories[index],
-            ...action.payload,
-          };
-        }
-      }
-    },
-    deleteCategory: (state, action) => {
-      if (state.configDetails && state.configDetails.categories) {
-        state.configDetails.categories = state.configDetails.categories.filter(
-          (c) => c.code !== action.payload
-        );
-      }
-    },
     updateRiskBandsForCategory: (state, action) => {
       const { categoryCode, bands } = action.payload;
       if (state.configDetails && state.configDetails.categories) {
@@ -152,14 +122,6 @@ const configurationSlice = createSlice({
         if (idx !== -1) state.configDetails.riskMatrix[idx] = action.payload;
       }
     },
-    deleteRiskMatrixRow: (state, action) => {
-      const id = action.payload;
-      if (state.configDetails && state.configDetails.riskMatrix) {
-        state.configDetails.riskMatrix = state.configDetails.riskMatrix.filter(
-          (r) => r.id !== id && r._tempId !== id
-        );
-      }
-    },
 
     // Threshold Editors
     addThreshold: (state, action) => {
@@ -177,14 +139,6 @@ const configurationSlice = createSlice({
             (t._tempId && t._tempId === action.payload._tempId)
         );
         if (idx !== -1) state.configDetails.thresholds[idx] = action.payload;
-      }
-    },
-    deleteThreshold: (state, action) => {
-      const id = action.payload;
-      if (state.configDetails && state.configDetails.thresholds) {
-        state.configDetails.thresholds = state.configDetails.thresholds.filter(
-          (t) => t.id !== id && t._tempId !== id
-        );
       }
     },
   },
@@ -242,19 +196,14 @@ const configurationSlice = createSlice({
 export const {
   setFullConfig,
   updateConfigurationField,
-  addCategory,
-  updateCategory,
-  deleteCategory,
   updateRiskBandsForCategory,
   addQuestion,
   updateQuestion,
   deleteQuestion,
   addRiskMatrixRow,
   updateRiskMatrixRow,
-  deleteRiskMatrixRow,
   addThreshold,
   updateThreshold,
-  deleteThreshold,
 } = configurationSlice.actions;
 
 export default configurationSlice.reducer;

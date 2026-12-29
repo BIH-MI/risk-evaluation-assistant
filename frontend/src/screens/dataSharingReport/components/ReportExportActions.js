@@ -8,7 +8,7 @@ import RAButton from "components/input/RAButton";
 import RABox from "components/layout/RABox";
 
 export default function ReportExportActions({
-  isLoading,
+  disabled,
   isGeneratingPdf,
   onDownloadPdf,
   onDownloadExcel,
@@ -22,7 +22,7 @@ export default function ReportExportActions({
         startIcon={
           isGeneratingPdf ? <CircularProgress size={20} /> : <DownloadIcon />
         }
-        disabled={isLoading || isGeneratingPdf}
+        disabled={disabled || isGeneratingPdf}
         onClick={onDownloadPdf}
         aria-label={t("report.downloadPdf")}
       >
@@ -33,7 +33,7 @@ export default function ReportExportActions({
         variant="contained"
         color="success"
         startIcon={<TableViewIcon />}
-        disabled={isLoading || isGeneratingPdf}
+        disabled={disabled || isGeneratingPdf}
         onClick={onDownloadExcel}
         aria-label={t("report.downloadExcel", "Export to Excel")}
         sx={{ color: "white" }}
@@ -45,7 +45,7 @@ export default function ReportExportActions({
 }
 
 ReportExportActions.propTypes = {
-  isLoading: PropTypes.bool.isRequired,
+  disabled: PropTypes.bool.isRequired,
   isGeneratingPdf: PropTypes.bool.isRequired,
   onDownloadPdf: PropTypes.func.isRequired,
   onDownloadExcel: PropTypes.func.isRequired,

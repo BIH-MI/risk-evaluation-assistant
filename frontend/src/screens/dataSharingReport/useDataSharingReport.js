@@ -184,11 +184,13 @@ export default function useDataSharingReport() {
   // Overall risk threshold that the user tries out. Without one (null), the
   // calculation uses the saved or configured threshold.
   const [temporaryThreshold, setTemporaryThreshold] = useState(null);
+  // Result of the last successful calculation. A failed one does not replace it.
   const [totalRiskResult, setTotalRiskResult] = useState(null);
   const [isComputing, setIsComputing] = useState(false);
-  // True after the first calculation, also if it failed.
-  const [isCalculated, setIsCalculated] = useState(false);
-  const [calculationError, setCalculationError] = useState(null);
+  const [hasCalculationFailed, setHasCalculationFailed] = useState(false);
+  // A new attempt calculates again, also with an unchanged activity and threshold.
+  const [calculationAttempt, setCalculationAttempt] = useState(0);
+  const startNewAttempt = () => setCalculationAttempt((attempt) => attempt + 1);
 
   const isActivityLoaded = Boolean(activity);
   const activityVersion = activity?.version;
@@ -201,7 +203,7 @@ export default function useDataSharingReport() {
     // Only the latest request counts, because older ones can finish later.
     let isLatestRequest = true;
     setIsComputing(true);
-    setCalculationError(null);
+    setHasCalculationFailed(false);
 
     calculateTotalRiskApi(
       { activityId, manualRiskThreshold: temporaryThreshold },
@@ -210,16 +212,11 @@ export default function useDataSharingReport() {
       .then((result) => {
         if (isLatestRequest) setTotalRiskResult(result);
       })
-      .catch((error) => {
-        if (!isLatestRequest) return;
-        // An older result would not belong to the selected threshold.
-        setTotalRiskResult(null);
-        setCalculationError(error);
+      .catch(() => {
+        if (isLatestRequest) setHasCalculationFailed(true);
       })
       .finally(() => {
-        if (!isLatestRequest) return;
-        setIsComputing(false);
-        setIsCalculated(true);
+        if (isLatestRequest) setIsComputing(false);
       });
 
     return () => {
@@ -228,10 +225,29 @@ export default function useDataSharingReport() {
   }, [
     activityId,
     activityVersion,
+    calculationAttempt,
     isActivityLoaded,
     temporaryThreshold,
     token,
   ]);
+
+  const updateTemporaryThreshold = (threshold) => {
+    setTemporaryThreshold(threshold);
+    // After a failed calculation, the user may enter the same threshold once more.
+    if (hasCalculationFailed) startNewAttempt();
+  };
+
+  /**
+   * Repeats a failed calculation. Without any result, the report is not visible yet. Its
+   * records are then loaded again first, because these requests may have failed as well.
+   */
+  const retryCalculation = async () => {
+    if (!totalRiskResult) {
+      setHasCalculationFailed(false);
+      await loadSourceData();
+    }
+    startNewAttempt();
+  };
 
   const [isSavingThreshold, setIsSavingThreshold] = useState(false);
   const [savingError, setSavingError] = useState(null);
@@ -273,9 +289,6 @@ export default function useDataSharingReport() {
         t("report.summary.saveThresholdError")
       );
     }
-    if (calculationError) {
-      return getErrorMessage(calculationError, t("report.calculateError"));
-    }
     return loadingError
       ? getErrorMessage(loadingError, t("report.notFound"))
       : "";
@@ -283,7 +296,6 @@ export default function useDataSharingReport() {
 
   const clearError = () => {
     setSavingError(null);
-    setCalculationError(null);
     setLoadingError(null);
   };
 
@@ -302,17 +314,21 @@ export default function useDataSharingReport() {
 
     totalRiskResult,
     isComputing,
+    hasCalculationFailed,
     // The report appears when it is complete. Records from an earlier visit are shown at
     // once, and later requests do not replace the whole report.
-    isInitialLoading: !isCalculated || (!isLoaded && isLoadingReportData),
+    isInitialLoading: !totalRiskResult || (!isLoaded && isLoadingReportData),
     isLoadingReportData,
     isLoadingStatistics,
     loadingError,
     errorMessage: getReportErrorMessage(),
 
-    temporaryThreshold,
+    // After a failed calculation, the report shows the previous result. The new threshold
+    // must not appear next to it, and cannot be saved without a result of its own.
+    temporaryThreshold: hasCalculationFailed ? null : temporaryThreshold,
     thresholdSource: getThresholdSource(temporaryThreshold, activity),
-    canSaveThreshold: Boolean(activity?.permissions.canEdit),
+    canSaveThreshold:
+      Boolean(activity?.permissions.canEdit) && !hasCalculationFailed,
     isSavingThreshold,
 
     identifiabilityThreshold,
@@ -320,7 +336,8 @@ export default function useDataSharingReport() {
     identifiabilityRange,
     sensitivityRange,
 
-    setTemporaryThreshold,
+    updateTemporaryThreshold,
+    retryCalculation,
     saveRiskThreshold,
     updateIdentifiabilityThreshold: (value) =>
       setIdentifiabilityThreshold(limitThreshold(value, identifiabilityRange)),

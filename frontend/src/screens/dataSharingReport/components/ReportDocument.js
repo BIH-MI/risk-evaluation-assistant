@@ -35,7 +35,7 @@ export default function ReportDocument({
   sensitivityThreshold,
   identifiabilityRange,
   sensitivityRange,
-  setTemporaryThreshold,
+  updateTemporaryThreshold,
   saveRiskThreshold,
   updateIdentifiabilityThreshold,
   updateSensitivityThreshold,
@@ -108,7 +108,7 @@ export default function ReportDocument({
           <RiskAnalysisSummary
             totalRiskResult={totalRiskResult}
             temporaryThreshold={temporaryThreshold}
-            onTemporaryThresholdChange={setTemporaryThreshold}
+            onTemporaryThresholdChange={updateTemporaryThreshold}
             thresholdSource={thresholdSource}
             canSaveThreshold={canSaveThreshold}
             onSaveThreshold={saveRiskThreshold}
@@ -173,7 +173,7 @@ ReportDocument.propTypes = {
   sensitivityThreshold: PropTypes.string.isRequired,
   identifiabilityRange: rangeType.isRequired,
   sensitivityRange: rangeType.isRequired,
-  setTemporaryThreshold: PropTypes.func.isRequired,
+  updateTemporaryThreshold: PropTypes.func.isRequired,
   saveRiskThreshold: PropTypes.func.isRequired,
   updateIdentifiabilityThreshold: PropTypes.func.isRequired,
   updateSensitivityThreshold: PropTypes.func.isRequired,

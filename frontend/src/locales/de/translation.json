@@ -9,6 +9,7 @@
     "cancel": "Abbrechen",
     "loading": "Wird geladen...",
     "saving": "Speichern...",
+    "retry": "Erneut versuchen",
     "moreInformation": "Weitere Informationen",
     "requiredAnswerMissing": "Pflichtantwort fehlt",
     "requiredAnswersMissing": "Beantworten Sie alle Pflichtfragen in: {{categories}}.",
@@ -631,7 +632,8 @@
     "generatingPdf": "PDF wird erstellt...",
     "downloadPdf": "PDF herunterladen",
     "downloadExcel": "Nach Excel exportieren",
-    "calculateError": "Risiko konnte nicht berechnet werden",
+    "calculateError": "Der Bericht kann nicht angezeigt werden, weil das Risiko nicht berechnet werden konnte.",
+    "recalculateError": "Das Risiko konnte nicht neu berechnet werden. Der Bericht zeigt weiterhin das vorherige Ergebnis und den vorherigen Schwellenwert für das Gesamtrisiko.",
     "pdfError": "PDF konnte nicht erstellt werden",
     "excelError": "Excel-Export fehlgeschlagen",
     "general": {

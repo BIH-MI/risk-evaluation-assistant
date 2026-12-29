@@ -7,6 +7,7 @@
     "cancel": "Cancel",
     "loading": "Loading...",
     "saving": "Saving...",
+    "retry": "Retry",
     "moreInformation": "More information",
     "requiredAnswerMissing": "Required answer missing",
     "requiredAnswersMissing": "Answer all required questions in: {{categories}}.",
@@ -616,7 +617,8 @@
     "generatingPdf": "Generating PDF...",
     "downloadPdf": "Download PDF",
     "downloadExcel": "Export to Excel",
-    "calculateError": "Failed to calculate risk",
+    "calculateError": "The report cannot be shown because the risk could not be calculated.",
+    "recalculateError": "The risk could not be recalculated. The report still shows the previous result and overall risk threshold.",
     "pdfError": "Failed to generate PDF",
     "excelError": "Failed to export to Excel",
     "general": {

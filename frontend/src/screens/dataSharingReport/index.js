@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 
+import MissingResultMessage from "./components/MissingResultMessage";
 import PdfReportDocument from "./components/PdfReportDocument";
 import ReportDocument from "./components/ReportDocument";
 import ReportExportActions from "./components/ReportExportActions";
 import FormLoading from "components/feedback/FormLoading";
 import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
+import RAButton from "components/input/RAButton";
 import { getErrorMessage } from "utils/errors";
 import {
   PDF_EXPORT_RENDER_DELAY_MS,
@@ -28,13 +30,16 @@ export default function DataSharingReportPage() {
   const {
     activityId,
     activity,
+    totalRiskResult,
     isComputing,
+    hasCalculationFailed,
     isInitialLoading,
     isLoadingReportData,
     isLoadingStatistics,
     loadingError,
     errorMessage,
     clearError,
+    retryCalculation,
   } = report;
 
   const reportError = errorMessage || exportError;
@@ -86,11 +91,15 @@ export default function DataSharingReportPage() {
     }
   };
 
+  if (hasCalculationFailed && !totalRiskResult) {
+    return <MissingResultMessage onRetry={retryCalculation} />;
+  }
+
   // Without its activity, there is no report. The error message then takes its place.
   if (isInitialLoading) {
     return (
       <FormLoading
-        error={loadingError}
+        error={activity ? null : loadingError}
         message={t("report.loading", "Loading report...")}
       />
     );
@@ -104,8 +113,14 @@ export default function DataSharingReportPage() {
       )}
 
       <ReportExportActions
-        // The Excel export also contains the statistics of the dataset.
-        isLoading={isComputing || isLoadingReportData || isLoadingStatistics}
+        // The Excel export also contains the statistics of the dataset. After a failed
+        // calculation, the visible result does not belong to the selected threshold.
+        disabled={
+          isComputing ||
+          isLoadingReportData ||
+          isLoadingStatistics ||
+          hasCalculationFailed
+        }
         isGeneratingPdf={isGeneratingPdf}
         onDownloadPdf={handleDownloadPdf}
         onDownloadExcel={handleDownloadExcel}
@@ -113,6 +128,27 @@ export default function DataSharingReportPage() {
 
       <RAFloatingAlertStack
         alerts={[
+          {
+            id: "calculationError",
+            color: "error",
+            message: hasCalculationFailed && (
+              <>
+                {t("report.recalculateError")}
+                <RAButton
+                  variant="outlined"
+                  color="white"
+                  size="small"
+                  onClick={retryCalculation}
+                  sx={{ display: "block", mt: 1 }}
+                >
+                  {t("common.retry")}
+                </RAButton>
+              </>
+            ),
+            // Stays as long as the report shows the previous result.
+            persistent: true,
+            dismissible: false,
+          },
           {
             id: "reportError",
             color: "error",

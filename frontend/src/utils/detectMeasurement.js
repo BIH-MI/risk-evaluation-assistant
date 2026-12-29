@@ -5,6 +5,8 @@ import { DataType } from "./DataType";
 const ISO_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 // 6.4.2020 or 26.11.2020
 const DAY_MONTH_YEAR_REGEX = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/;
+// 14/03/2020 or 3/14/2020
+const SLASH_DATE_REGEX = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
 // 14:30 or 14:30:15.250, also with a time zone: 14:30:15Z or 14:30:15+02:00
 const TIME_REGEX = /^(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(?:Z|[+-]\d{2}(?::?\d{2})?)?$/;
 // 52, 13 or (52 13)
@@ -44,6 +46,16 @@ function isDayMonthYearDate(val) {
     return Boolean(match) && isCalendarDate(year, month, day);
 }
 
+function isDayFirstSlashDate(val) {
+    const [match, day, month, year] = val.match(SLASH_DATE_REGEX) || [];
+    return Boolean(match) && isCalendarDate(year, month, day);
+}
+
+function isMonthFirstSlashDate(val) {
+    const [match, month, day, year] = val.match(SLASH_DATE_REGEX) || [];
+    return Boolean(match) && isCalendarDate(year, month, day);
+}
+
 function isTime(val) {
     const [, time] = val.match(TIME_REGEX) || [];
     // Browsers agree on how to read ISO timestamps. Times such as 25:30 are invalid.
@@ -52,11 +64,20 @@ function isTime(val) {
 
 // A date, alone or with a time. ISO 8601 writes a "T" between them; R, pandas, databases,
 // and REDCap write a space: 2020-04-06 14:30:00.
-function isDateOrDateTime(val) {
+function isDateOrDateTime(val, isDate) {
     if (typeof val !== 'string') return false;
     const [date, time, ...rest] = val.trim().split(/[T ]/);
-    const isDate = isISODate(date) || isDayMonthYearDate(date);
-    return isDate && (time === undefined || (isTime(time) && rest.length === 0));
+    return isDate(date) && (time === undefined || (isTime(time) && rest.length === 0));
+}
+
+// ISO dates and dates with dots can be read in only one way. Slashes are used for
+// day/month/year and for month/day/year. All values of a column must fit the same order, and
+// at least one value must rule out the other order: 14/03/2020 cannot start with the month.
+// A column with only values such as 03/04/2020 fits both orders and stays a text.
+function isDateColumn(values) {
+    const areDates = (isDate) => values.every(value => isDateOrDateTime(value, isDate));
+    if (areDates(date => isISODate(date) || isDayMonthYearDate(date))) return true;
+    return areDates(isDayFirstSlashDate) !== areDates(isMonthFirstSlashDate);
 }
 
 // Spellings of "no value" written by R, pandas, SAS/Stata/SPSS and Excel.
@@ -418,7 +439,7 @@ export function detectMeasurement(values = [], columnName = '', { allowDecimalCo
     }
 
     // date or datetime -> unify both as DATETIME
-    if (nonEmptyVals.every(isDateOrDateTime)) {
+    if (isDateColumn(nonEmptyVals)) {
         return { dataType: DataType.DATETIME, typeNote: null };
     }
 

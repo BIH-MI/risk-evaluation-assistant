@@ -20,6 +20,7 @@ const EXAMPLE_MAX_LENGTH = 60;
 export const CSV_ERROR = Object.freeze({
   NO_COLUMNS: "noColumns",
   UNREADABLE: "unreadable",
+  UNSUPPORTED_ENCODING: "unsupportedEncoding",
 });
 
 const CSV_WARNING = Object.freeze({
@@ -137,6 +138,8 @@ export async function profileCsvFile(file) {
   ).catch(() => {
     throw new CsvProfilingError(CSV_ERROR.UNREADABLE);
   });
+  // Statistics of incorrectly decoded values would look valid, so nothing is counted.
+  if (!encoding) throw new CsvProfilingError(CSV_ERROR.UNSUPPORTED_ENCODING);
 
   return new Promise((resolve, reject) => {
     let columns = null;

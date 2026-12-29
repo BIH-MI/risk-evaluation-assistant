@@ -251,7 +251,8 @@
     },
     "errors": {
       "noColumns": "No columns were found in {{name}}. The first row must contain the attribute names.",
-      "unreadable": "{{name}} could not be read."
+      "unreadable": "{{name}} could not be read.",
+      "unsupportedEncoding": "This file uses an unsupported character encoding. Please save it as a UTF-8 CSV file and try again."
     },
     "warnings": {
       "malformedRecords_one": "{{count}} record does not match the header or has incorrect quotes, so the statistics may be inaccurate.",

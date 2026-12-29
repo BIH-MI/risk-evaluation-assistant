@@ -4,26 +4,44 @@ const UTF_8 = "utf-8";
 // UTF-8" is selected.
 const WINDOWS_ENCODING = "windows-1252";
 
+// Long enough to contain the first separator or line end, see isUtf16.
+const FILE_START_SIZE = 1024;
+
 /** Excel and other tools start a UTF-8 file with a byte order mark. */
-async function hasUtf8Mark(file) {
-  const [first, second, third] = new Uint8Array(
-    await file.slice(0, 3).arrayBuffer()
-  );
-  return first === 0xef && second === 0xbb && third === 0xbf;
+const hasUtf8Mark = ([first, second, third]) =>
+  first === 0xef && second === 0xbb && third === 0xbf;
+
+/**
+ * Most UTF-16 files start with one of two byte order marks. Without a mark, zero bytes
+ * reveal them: UTF-16 stores separators, line ends, and Latin letters as two bytes, and one
+ * of them is zero. CSV files in the supported encodings contain no zero bytes.
+ */
+function isUtf16(fileStart) {
+  const [first, second] = fileStart;
+  const isLittleEndian = first === 0xff && second === 0xfe;
+  const isBigEndian = first === 0xfe && second === 0xff;
+  return isLittleEndian || isBigEndian || fileStart.includes(0);
 }
 
 /**
- * Checks whether a file is UTF-8. All other files are read with the Windows encoding. As
- * UTF-8, their special characters would all become the same replacement character, so that
- * "Müller" and "Möller" would count as one value.
+ * Returns the encoding of a file, or null for UTF-16. It is not supported, because browsers
+ * recognize it only by its mark. The mark is in the first chunk, so all other chunks of a
+ * large file would be decoded incorrectly.
  *
- * The Windows encoding has a separate character for every byte. Different values therefore
- * stay different, even if a file uses another encoding and some letters look wrong.
+ * Files that are neither UTF-16 nor UTF-8 are read with the Windows encoding. As UTF-8, their
+ * special characters would all become the same replacement character, so that "Müller" and
+ * "Möller" would count as one value. The Windows encoding has a separate character for every
+ * byte. Different values therefore stay different, even if a file uses another encoding and
+ * some letters look wrong.
  */
 async function detectEncoding(file) {
+  const fileStart = new Uint8Array(
+    await file.slice(0, FILE_START_SIZE).arrayBuffer()
+  );
   // Browsers read the first chunk of a marked file as UTF-8 in any case. The other chunks have
   // to match, even if the file contains a broken character.
-  if (await hasUtf8Mark(file)) return UTF_8;
+  if (hasUtf8Mark(fileStart)) return UTF_8;
+  if (isUtf16(fileStart)) return null;
 
   // The stream decodes the file piece by piece, so a large file is never completely in memory.
   return file
@@ -56,8 +74,9 @@ async function moveBehindCharacter(file, position) {
  *
  * @param {File} file
  * @param {number} chunkSize Number of bytes in a chunk.
- * @returns {Promise<{source: Object, encoding: string}>} `source` replaces the file. It has
- *   the two properties of a file that Papa Parse uses.
+ * @returns {Promise<{source: Object, encoding: string|null}>} `source` replaces the file. It
+ *   has the two properties of a file that Papa Parse uses. `encoding` is null if the encoding
+ *   is not supported.
  */
 export async function createCsvFileSource(file, chunkSize) {
   const cuts = new Map();

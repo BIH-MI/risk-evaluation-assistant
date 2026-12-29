@@ -253,7 +253,8 @@
     },
     "errors": {
       "noColumns": "In {{name}} wurden keine Spalten gefunden. Die erste Zeile muss die Attributnamen enthalten.",
-      "unreadable": "{{name}} konnte nicht gelesen werden."
+      "unreadable": "{{name}} konnte nicht gelesen werden.",
+      "unsupportedEncoding": "Diese Datei verwendet eine nicht unterstützte Zeichenkodierung. Bitte speichern Sie sie als CSV-Datei mit UTF-8-Kodierung und versuchen Sie es erneut."
     },
     "warnings": {
       "malformedRecords_one": "{{count}} Eintrag passt nicht zur Kopfzeile oder enthält fehlerhafte Anführungszeichen, daher können die Statistiken ungenau sein.",

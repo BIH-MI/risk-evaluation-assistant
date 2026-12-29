@@ -84,6 +84,10 @@ export default function AddDatasetForm() {
       <RABox
         component="form"
         onSubmit={handleSubmit}
+        // Changes during saving would be lost, because the request has already been sent.
+        // Unlike disabled fields, "inert" also blocks the file upload and keeps the look of
+        // the form. React 18 passes it on only as a text.
+        inert={isSubmitting ? "" : undefined}
         sx={{
           display: "flex",
           flexDirection: "column",

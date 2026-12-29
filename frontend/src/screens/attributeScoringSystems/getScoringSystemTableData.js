@@ -13,6 +13,7 @@ import {
 
 export default function getScoringSystemTableData(
   scoringSystems,
+  copyingIds,
   onEdit,
   onDuplicate,
   onSetDefault,
@@ -82,6 +83,7 @@ export default function getScoringSystemTableData(
               <span>
                 <ForkIconButton
                   size="small"
+                  disabled={copyingIds.includes(system.id)}
                   onClick={() => onDuplicate(system)}
                 />
               </span>

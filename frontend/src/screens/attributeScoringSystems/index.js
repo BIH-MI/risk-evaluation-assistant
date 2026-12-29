@@ -28,6 +28,8 @@ export default function AttributeScoringSystems() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [archiveTarget, setArchiveTarget] = useState(null);
+  // Systems that are being copied. The user can copy several at the same time.
+  const [copyingIds, setCopyingIds] = useState([]);
 
   const loadSystems = useCallback(async () => {
     if (!token) return;
@@ -64,15 +66,21 @@ export default function AttributeScoringSystems() {
 
   const handleDuplicate = useCallback(
     async (system) => {
-      if (!token) return;
+      // Every request creates a copy. The disabled button would still react to the space key.
+      if (!token || copyingIds.includes(system.id)) return;
+
+      setCopyingIds((ids) => [...ids, system.id]);
       try {
         await duplicateAttributeScoringSystemApi(system.id, token);
+        // The action stays disabled until the list shows the copy.
         await loadSystems();
       } catch (err) {
         setErrorMsg(err.message || "Failed to duplicate scoring system.");
+      } finally {
+        setCopyingIds((ids) => ids.filter((id) => id !== system.id));
       }
     },
-    [loadSystems, token]
+    [copyingIds, loadSystems, token]
   );
 
   const handleSetDefault = useCallback(
@@ -104,13 +112,21 @@ export default function AttributeScoringSystems() {
     () =>
       getScoringSystemTableData(
         sortedSystems,
+        copyingIds,
         openEditDialog,
         handleDuplicate,
         handleSetDefault,
         setArchiveTarget,
         isAdmin
       ),
-    [handleDuplicate, handleSetDefault, isAdmin, openEditDialog, sortedSystems]
+    [
+      copyingIds,
+      handleDuplicate,
+      handleSetDefault,
+      isAdmin,
+      openEditDialog,
+      sortedSystems,
+    ]
   );
 
   if (!isLoaded) return <FormLoading />;

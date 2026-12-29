@@ -76,7 +76,9 @@ export default function useConfigurationEditor(configId, isViewMode) {
   const savedConfigurationRef = useRef(null);
 
   const [loadError, setLoadError] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
+  // "draft" or "publish" while a request is running, so that the button of this action
+  // can show it. Null means that nothing is being saved.
+  const [savingAction, setSavingAction] = useState(null);
   const { conflict, checkForConflict, clearConflict } = useSaveConflict(() =>
     fetchConfigurationDraftApi(configId, token)
   );
@@ -147,21 +149,21 @@ export default function useConfigurationEditor(configId, isViewMode) {
     []
   );
 
-  const runSave = async (save, errorFallback) => {
-    setIsSaving(true);
+  const runSave = async (action, save, errorFallback) => {
+    setSavingAction(action);
     try {
       await save();
     } catch (error) {
       const hasConflict = Boolean(configId) && (await checkForConflict(error));
       if (!hasConflict) showError(getErrorMessage(error, errorFallback));
     } finally {
-      setIsSaving(false);
+      setSavingAction(null);
     }
   };
 
   /** Saves the entries with one of the thunks and continues with the saved version. */
-  const saveRevision = (thunk, successMessage) =>
-    runSave(async () => {
+  const saveRevision = (action, thunk, successMessage) =>
+    runSave(action, async () => {
       const savedConfiguration = await dispatch(
         thunk({ configuration, token })
       ).unwrap();
@@ -172,29 +174,34 @@ export default function useConfigurationEditor(configId, isViewMode) {
 
   /** Saves the entries as a new draft and continues with it. */
   const create = (name) =>
-    runSave(async () => {
-      const createdConfiguration = await dispatch(
-        createConfiguration({
-          configuration: { ...configuration, name },
-          token,
-        })
-      ).unwrap();
+    runSave(
+      "draft",
+      async () => {
+        const createdConfiguration = await dispatch(
+          createConfiguration({
+            configuration: { ...configuration, name },
+            token,
+          })
+        ).unwrap();
 
-      // The entries are saved, so the UnsavedChangesGuard must not stop the navigation.
-      savedConfigurationRef.current = configuration;
-      clearConflict();
-      setAlert({
-        color: "success",
-        message: t("configurations.editor.successSave"),
-      });
-      navigate(`/configuration/${createdConfiguration.id}/edit`);
-    }, t("configurations.editor.errorCreate"));
+        // The entries are saved, so the UnsavedChangesGuard must not stop the navigation.
+        savedConfigurationRef.current = configuration;
+        clearConflict();
+        setAlert({
+          color: "success",
+          message: t("configurations.editor.successSave"),
+        });
+        navigate(`/configuration/${createdConfiguration.id}/edit`);
+      },
+      t("configurations.editor.errorCreate")
+    );
 
   return {
     configuration,
     isLoaded,
     loadError,
-    isSaving,
+    isSaving: savingAction !== null,
+    savingAction,
     conflict,
     clearConflict,
     alert,
@@ -204,12 +211,14 @@ export default function useConfigurationEditor(configId, isViewMode) {
     saveDraft: () =>
       configId
         ? saveRevision(
+            "draft",
             saveConfigurationDraft,
             t("configurations.editor.successSave")
           )
         : create(configuration.name),
     publish: () =>
       saveRevision(
+        "publish",
         publishConfiguration,
         t("configurations.editor.successPublish")
       ),

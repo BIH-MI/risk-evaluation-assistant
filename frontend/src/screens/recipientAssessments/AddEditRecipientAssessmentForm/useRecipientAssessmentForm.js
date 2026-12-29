@@ -230,6 +230,7 @@ export default function useRecipientAssessmentForm({
     activeCategoryCode,
     isEditMode,
     isReadOnly,
+    isSubmitting,
     isSubmitDisabled,
     alerts: [
       {

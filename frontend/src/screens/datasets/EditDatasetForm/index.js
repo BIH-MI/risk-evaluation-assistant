@@ -291,7 +291,7 @@ export default function EditDatasetForm({ isViewMode = false }) {
               disabled={isReadOnly}
             >
               {isSubmitting
-                ? t("datasets.form.saving")
+                ? t("common.saving")
                 : t("datasets.form.saveChanges")}{" "}
             </RAButton>
           )}

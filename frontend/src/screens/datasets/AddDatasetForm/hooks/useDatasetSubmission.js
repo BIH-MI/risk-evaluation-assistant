@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { addDataset } from "store/datasets/datasetsThunks";
@@ -19,11 +19,13 @@ export function useDatasetSubmission({
 }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = useCallback(
     (event) => {
       event.preventDefault();
-      if (!name.trim()) return;
+      // Every request creates a dataset, so a second one must not start meanwhile.
+      if (isSubmitting || !name.trim()) return;
 
       const showTablesError = (message) =>
         setErrors((current) => ({ ...current, tables: message }));
@@ -33,6 +35,7 @@ export function useDatasetSubmission({
         return;
       }
 
+      setIsSubmitting(true);
       dispatch(
         addDataset({
           newDataset: buildDatasetPayload({
@@ -53,11 +56,13 @@ export function useDatasetSubmission({
           showTablesError(
             getErrorMessage(error, t("datasets.alerts.submissionFailed"))
           )
-        );
+        )
+        .finally(() => setIsSubmitting(false));
     },
     [
       description,
       dispatch,
+      isSubmitting,
       name,
       navigate,
       onSaved,
@@ -69,5 +74,5 @@ export function useDatasetSubmission({
     ]
   );
 
-  return handleSubmit;
+  return { handleSubmit, isSubmitting };
 }

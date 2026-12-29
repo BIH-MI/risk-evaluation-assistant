@@ -2,6 +2,7 @@ import React from "react";
 import PropTypes from "prop-types";
 import { useAuth } from "react-oidc-context";
 import { useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Divider } from "@mui/material";
 
 import {
@@ -24,6 +25,7 @@ import ThresholdsSection from "./components/ThresholdsSection";
 import useAttributeScoringSystemForm from "./useAttributeScoringSystemForm";
 
 function AttributeScoringSystemForm({ scoringSystem, systems }) {
+  const { t } = useTranslation();
   const formController = useAttributeScoringSystemForm({
     scoringSystem,
     systems,
@@ -89,7 +91,7 @@ function AttributeScoringSystemForm({ scoringSystem, systems }) {
           sx={{ minWidth: 200 }}
         >
           {formController.saving
-            ? "Saving..."
+            ? t("common.saving")
             : scoringSystem
             ? "Update Scoring System"
             : "Create Scoring System"}

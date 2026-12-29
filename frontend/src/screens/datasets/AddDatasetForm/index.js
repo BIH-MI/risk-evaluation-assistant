@@ -57,7 +57,7 @@ export default function AddDatasetForm() {
     t,
   });
 
-  const handleSubmit = useDatasetSubmission({
+  const { handleSubmit, isSubmitting } = useDatasetSubmission({
     name,
     description,
     sharedUsers,
@@ -74,7 +74,10 @@ export default function AddDatasetForm() {
   );
 
   const isSubmitDisabled =
-    !name.trim() || !tables.length || tables.some((table) => table.isParsing);
+    isSubmitting ||
+    !name.trim() ||
+    !tables.length ||
+    tables.some((table) => table.isParsing);
 
   return (
     <RABox py={8}>
@@ -167,7 +170,7 @@ export default function AddDatasetForm() {
           disabled={isSubmitDisabled}
           sx={{ alignSelf: "center", mt: 2 }}
         >
-          {t("datasets.add.createButton")}
+          {isSubmitting ? t("common.saving") : t("datasets.add.createButton")}
         </RAButton>
       </RABox>
 

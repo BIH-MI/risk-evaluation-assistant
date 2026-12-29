@@ -67,6 +67,7 @@ export default function AddEditConfigurationForm() {
     isLoaded,
     loadError,
     isSaving,
+    savingAction,
     conflict,
     clearConflict,
     alert,
@@ -450,7 +451,9 @@ export default function AddEditConfigurationForm() {
             sx={{ minWidth: 200 }}
             disabled={isSaving || !canSaveDraft}
           >
-            {t("configurations.editor.saveDraft")}
+            {savingAction === "draft"
+              ? t("common.saving")
+              : t("configurations.editor.saveDraft")}
           </RAButton>
           {configuration.status === "DRAFT" && (
             <RAButton
@@ -460,7 +463,9 @@ export default function AddEditConfigurationForm() {
               disabled={isSaving || !canPublish}
               onClick={handlePublish}
             >
-              {t("configurations.editor.publish")}
+              {savingAction === "publish"
+                ? t("common.saving")
+                : t("configurations.editor.publish")}
             </RAButton>
           )}
         </RABox>

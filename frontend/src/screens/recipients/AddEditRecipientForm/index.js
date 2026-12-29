@@ -108,7 +108,7 @@ export default function AddEditRecipientForm({ isViewMode = false }) {
               disabled={isReadOnly}
             >
               {isSubmitting
-                ? t("recipients.form.saving")
+                ? t("common.saving")
                 : isEditMode
                 ? t("recipients.form.saveChanges")
                 : t("recipients.form.createRecipient")}

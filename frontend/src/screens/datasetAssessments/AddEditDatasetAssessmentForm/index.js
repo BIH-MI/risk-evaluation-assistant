@@ -34,6 +34,7 @@ export default function AddEditDatasetAssessmentForm({ isViewMode = false }) {
     activeCategoryCode,
     isEditMode,
     isReadOnly,
+    isSubmitting,
     isSubmitDisabled,
     alerts,
     fieldSources,
@@ -124,7 +125,9 @@ export default function AddEditDatasetAssessmentForm({ isViewMode = false }) {
               sx={{ minWidth: 200 }}
               disabled={isSubmitDisabled}
             >
-              {isEditMode
+              {isSubmitting
+                ? t("common.saving")
+                : isEditMode
                 ? t("datasetAssessments.form.updateButton")
                 : t("datasetAssessments.form.createButton")}
             </RAButton>

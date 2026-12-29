@@ -308,6 +308,7 @@ export function useDataSharingActivityForm({ isViewMode = false } = {}) {
     acceptanceProblem,
     isEditMode,
     isReadOnly,
+    isSubmitting,
     isSubmitDisabled,
     alerts: [
       {

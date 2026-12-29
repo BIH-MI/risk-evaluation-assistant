@@ -3,6 +3,7 @@
     "all": "All",
     "cancel": "Cancel",
     "loading": "Loading...",
+    "saving": "Saving...",
     "moreInformation": "More information",
     "requiredAnswerMissing": "Required answer missing",
     "requiredAnswersMissing": "Answer all required questions in: {{categories}}.",
@@ -169,7 +170,6 @@
       "datasetTables": "Dataset Tables",
       "tableName": "Table Name",
       "searchAttributes": "Search attributes",
-      "saving": "Saving...",
       "saveChanges": "Save Changes",
       "datasetNameLabel": "Dataset Name",
       "datasetDescriptionLabel": "Dataset Description (optional)",
@@ -345,7 +345,6 @@
       "organizationLinkLabel": "Recipient Link",
       "sharedWithLabel": "Shared With",
       "searchUsersPlaceholder": "Search users",
-      "saving": "Saving...",
       "saveChanges": "Save Changes",
       "createRecipient": "Create Recipient",
       "submissionFailed": "Submission failed"

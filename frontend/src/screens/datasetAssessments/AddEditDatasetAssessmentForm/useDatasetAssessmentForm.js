@@ -299,6 +299,7 @@ export default function useDatasetAssessmentForm({ isViewMode = false } = {}) {
     activeCategoryCode,
     isEditMode,
     isReadOnly,
+    isSubmitting,
     isSubmitDisabled,
     alerts: [
       {

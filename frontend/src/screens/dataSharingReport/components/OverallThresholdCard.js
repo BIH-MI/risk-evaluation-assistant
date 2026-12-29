@@ -117,7 +117,9 @@ export default function OverallThresholdCard({
             }
             onClick={onSaveThreshold}
           >
-            {thresholdSource === "thresholdTemporary"
+            {isSavingThreshold
+              ? t("common.saving")
+              : thresholdSource === "thresholdTemporary"
               ? t("report.summary.saveThreshold")
               : t("report.summary.removeThreshold")}
           </RAButton>

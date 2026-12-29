@@ -29,7 +29,9 @@ export default function SaveAsNewDialog({
       onClose={onClose}
       onConfirm={() => onSave(newName.trim())}
       cancelText={t("common.versionConflict.keepEditing")}
-      confirmText={t("common.saveAsNew.confirm")}
+      confirmText={
+        isSaving ? t("common.saving") : t("common.saveAsNew.confirm")
+      }
       confirmDisabled={isSaving || !newName.trim()}
     >
       <RATypography variant="body2" mb={2}>

@@ -78,6 +78,7 @@ export default function AddEditDataSharingActivity({ isViewMode = false }) {
     acceptanceProblem,
     isEditMode,
     isReadOnly,
+    isSubmitting,
     isSubmitDisabled,
     alerts,
     fieldSources,
@@ -351,7 +352,9 @@ export default function AddEditDataSharingActivity({ isViewMode = false }) {
             sx={{ alignSelf: "center", mt: 2 }}
             disabled={isSubmitDisabled}
           >
-            {isEditMode
+            {isSubmitting
+              ? t("common.saving")
+              : isEditMode
               ? t("dataSharingActivities.form.updateButton")
               : t("dataSharingActivities.form.createButton")}
           </RAButton>

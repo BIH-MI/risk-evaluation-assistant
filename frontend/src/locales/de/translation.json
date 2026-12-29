@@ -5,6 +5,7 @@
     "all": "Alle",
     "cancel": "Abbrechen",
     "loading": "Wird geladen...",
+    "saving": "Speichern...",
     "moreInformation": "Weitere Informationen",
     "requiredAnswerMissing": "Pflichtantwort fehlt",
     "requiredAnswersMissing": "Beantworten Sie alle Pflichtfragen in: {{categories}}.",
@@ -171,7 +172,6 @@
       "datasetTables": "Datensatz-Tabellen",
       "tableName": "Tabellenname",
       "searchAttributes": "Attribute suchen",
-      "saving": "Speichern...",
       "saveChanges": "Änderungen speichern",
       "datasetNameLabel": "Datensatzname",
       "datasetDescriptionLabel": "Datensatzbeschreibung (optional)",
@@ -347,7 +347,6 @@
       "organizationLinkLabel": "Empfänger-Link",
       "sharedWithLabel": "Geteilte Benutzer",
       "searchUsersPlaceholder": "Benutzer suchen",
-      "saving": "Speichern...",
       "saveChanges": "Änderungen speichern",
       "createRecipient": "Empfänger erstellen",
       "submissionFailed": "Übermittlung fehlgeschlagen"

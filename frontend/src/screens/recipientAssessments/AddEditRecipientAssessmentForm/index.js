@@ -29,6 +29,7 @@ export default function AddEditRecipientAssessmentForm({ isViewMode = false }) {
     activeCategoryCode,
     isEditMode,
     isReadOnly,
+    isSubmitting,
     isSubmitDisabled,
     alerts,
     fieldSources,
@@ -109,7 +110,9 @@ export default function AddEditRecipientAssessmentForm({ isViewMode = false }) {
               sx={{ minWidth: 200 }}
               disabled={isSubmitDisabled}
             >
-              {isEditMode
+              {isSubmitting
+                ? t("common.saving")
+                : isEditMode
                 ? t("recipientAssessments.form.updateButton")
                 : t("recipientAssessments.form.createButton")}
             </RAButton>

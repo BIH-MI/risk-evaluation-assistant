@@ -37,6 +37,7 @@ export default function Configurations() {
   const [toForkId, setToForkId] = useState(null);
   const [toForkBaseName, setToForkBaseName] = useState("");
   const [newConfigName, setNewConfigName] = useState("");
+  const [isForking, setIsForking] = useState(false);
   const [archiveTarget, setArchiveTarget] = useState(null);
 
   const [errorMsg, setErrorMsg] = useState(null);
@@ -82,18 +83,20 @@ export default function Configurations() {
 
   const handleForkConfirm = () => {
     if (toForkId && newConfigName.trim() && token) {
+      setIsForking(true);
       dispatch(forkConfiguration({ id: toForkId, newConfigName, token }))
         .unwrap()
         .then(() => {
           handleForkClose();
           dispatch(fetchConfigurations(token));
         })
-        .catch((err) => {
+        // The dialog stays open, so that the entered name can be corrected.
+        .catch((err) =>
           setErrorMsg(
             getErrorMessage(err, t("configurations.alerts.forkError"))
-          );
-          handleForkClose();
-        });
+          )
+        )
+        .finally(() => setIsForking(false));
     }
   };
 
@@ -157,7 +160,12 @@ export default function Configurations() {
         onClose={handleForkClose}
         onConfirm={handleForkConfirm}
         cancelText={t("common.cancel", "Cancel")}
-        confirmText={t("configurations.dialogs.createFork", "Create Fork")}
+        confirmText={
+          isForking
+            ? t("common.saving")
+            : t("configurations.dialogs.createFork", "Create Fork")
+        }
+        confirmDisabled={isForking}
       >
         <RABox mt={1}>
           <RATypography variant="body2" mb={3} component="div">

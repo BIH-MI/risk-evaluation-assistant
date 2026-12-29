@@ -111,8 +111,6 @@ services:
 
       # Application Logic (Sample Data Loading)
       - APP_SETUP_LOAD_SAMPLE_DATA=${APP_SETUP_LOAD_SAMPLE_DATA}
-      - APP_SETUP_UPDATE_THRESHOLDS=${APP_SETUP_UPDATE_THRESHOLDS}
-      - APP_SETUP_UPDATE_QUESTIONS=${APP_SETUP_UPDATE_QUESTIONS}
 
     restart: unless-stopped
     depends_on:

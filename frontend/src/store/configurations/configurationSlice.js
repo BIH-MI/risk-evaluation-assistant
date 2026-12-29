@@ -1,11 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
 import {
   fetchConfigurations,
-  createConfiguration,
   forkConfiguration,
-  fetchConfiguration,
-  saveConfigurationDraft,
-  publishConfiguration,
   archiveConfiguration,
   setDefaultConfiguration,
   deleteConfiguration,
@@ -13,29 +9,11 @@ import {
 
 const initialState = {
   items: [], // Array of full configuration objects
-  status: "idle",
   configDetails: null, // Content of the editor, including unsaved changes
-};
-
-const startRequest = (state) => {
-  state.status = "loading";
-};
-
-const failRequest = (state) => {
-  state.status = "failed";
-};
-
-/**
- * Used for the requests of the editor. Their content is not added to the list, where a
- * draft would replace the published version. The overview loads its list when it opens.
- */
-const finishRequest = (state) => {
-  state.status = "succeeded";
 };
 
 /** Adds a configuration to the list or replaces its previous version. */
 const storeConfiguration = (state, action) => {
-  state.status = "succeeded";
   const index = state.items.findIndex(({ id }) => id === action.payload.id);
   if (index === -1) {
     state.items.push(action.payload);
@@ -142,54 +120,26 @@ const configurationSlice = createSlice({
       }
     },
   },
+  /**
+   * The requests of the editor are left out. Their content is not added to the list, where
+   * a draft would replace the published version. The overview loads its list when it opens.
+   */
   extraReducers: (builder) => {
     builder
-      .addCase(fetchConfigurations.pending, startRequest)
       .addCase(fetchConfigurations.fulfilled, (state, action) => {
-        state.status = "succeeded";
         state.items = action.payload;
       })
-      .addCase(fetchConfigurations.rejected, failRequest)
-
-      .addCase(createConfiguration.pending, startRequest)
-      .addCase(createConfiguration.fulfilled, finishRequest)
-      .addCase(createConfiguration.rejected, failRequest)
-
-      .addCase(forkConfiguration.pending, startRequest)
       .addCase(forkConfiguration.fulfilled, storeConfiguration)
-      .addCase(forkConfiguration.rejected, failRequest)
-
-      .addCase(fetchConfiguration.pending, startRequest)
-      .addCase(fetchConfiguration.fulfilled, finishRequest)
-      .addCase(fetchConfiguration.rejected, failRequest)
-
-      .addCase(saveConfigurationDraft.pending, startRequest)
-      .addCase(saveConfigurationDraft.fulfilled, finishRequest)
-      .addCase(saveConfigurationDraft.rejected, failRequest)
-
-      .addCase(publishConfiguration.pending, startRequest)
-      .addCase(publishConfiguration.fulfilled, finishRequest)
-      .addCase(publishConfiguration.rejected, failRequest)
-
-      .addCase(archiveConfiguration.pending, startRequest)
       .addCase(archiveConfiguration.fulfilled, storeConfiguration)
-      .addCase(archiveConfiguration.rejected, failRequest)
-
-      .addCase(setDefaultConfiguration.pending, startRequest)
       .addCase(setDefaultConfiguration.fulfilled, (state, action) => {
         state.items.forEach((item) => {
           item.isDefault = false;
         });
         storeConfiguration(state, action);
       })
-      .addCase(setDefaultConfiguration.rejected, failRequest)
-
-      .addCase(deleteConfiguration.pending, startRequest)
       .addCase(deleteConfiguration.fulfilled, (state, action) => {
-        state.status = "succeeded";
         state.items = state.items.filter((c) => c.id !== action.payload);
-      })
-      .addCase(deleteConfiguration.rejected, failRequest);
+      });
   },
 });
 

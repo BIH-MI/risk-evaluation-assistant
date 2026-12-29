@@ -101,7 +101,11 @@
     "noQuestionsForCategory": "No questions available for {{name}}."
   },
   "navigation": {
+    "new": "New",
+    "edit": "Edit",
     "view": "View",
+    "report": "Report",
+    "assessments": "Assessments",
     "datasets": "Datasets",
     "addDataset": "Add Dataset",
     "editDataset": "Edit Dataset",

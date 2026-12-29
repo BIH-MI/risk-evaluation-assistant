@@ -57,13 +57,13 @@ export default function App() {
                             <Routes>                                
                                 {routes
                                     .filter(({ route, component }) => route && component)
-                                    .map(({ key, route, component, adminOnly, isRecordForm }) => (
+                                    .map(({ key, name, route, component, adminOnly, isRecordForm }) => (
                                         <Route
                                             key={key}
                                             path={route}
                                             element={
                                                 <DashboardLayout>
-                                                    <DashboardNavbar />
+                                                    <DashboardNavbar title={name} routes={routes} />
                                                     {adminOnly && !isAdmin ? (
                                                         <Navigate to="/datasets" replace />
                                                     ) : (
@@ -83,7 +83,7 @@ export default function App() {
                                     path="*"
                                     element={
                                         <DashboardLayout>
-                                            <DashboardNavbar />
+                                            <DashboardNavbar routes={routes} />
                                             <Navigate to="/datasets" replace />
                                         </DashboardLayout>
                                     }

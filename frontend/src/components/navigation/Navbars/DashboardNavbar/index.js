@@ -25,7 +25,7 @@ import {
   useMaterialUIController,
 } from "context";
 
-function DashboardNavbar({ absolute, light, isMini }) {
+function DashboardNavbar({ title, routes, absolute, light, isMini }) {
   const { t } = useTranslation();
   const [navbarType, setNavbarType] = useState();
   const [controller, dispatch] = useMaterialUIController();
@@ -37,7 +37,7 @@ function DashboardNavbar({ absolute, light, isMini }) {
     openConfigurator,
   } = controller;
 
-  const route = useLocation().pathname.split("/").slice(1);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     if (fixedNavbar) {
@@ -81,7 +81,13 @@ function DashboardNavbar({ absolute, light, isMini }) {
           mb={{ xs: 1, md: 0 }}
           sx={(theme) => navbarRow(theme, { isMini })}
         >
-          <Breadcrumbs icon="home" route={route} light={light} />
+          <Breadcrumbs
+            icon="home"
+            title={title}
+            pathname={pathname}
+            routes={routes}
+            light={light}
+          />
         </RABox>
         {isMini ? null : (
           <RABox sx={(theme) => navbarRow(theme, { isMini })}>
@@ -126,12 +132,16 @@ function DashboardNavbar({ absolute, light, isMini }) {
 }
 
 DashboardNavbar.defaultProps = {
+  title: "",
   absolute: false,
   light: false,
   isMini: false,
 };
 
 DashboardNavbar.propTypes = {
+  /** Translation key of the page title. */
+  title: PropTypes.string,
+  routes: PropTypes.arrayOf(PropTypes.object).isRequired,
   absolute: PropTypes.bool,
   light: PropTypes.bool,
   isMini: PropTypes.bool,

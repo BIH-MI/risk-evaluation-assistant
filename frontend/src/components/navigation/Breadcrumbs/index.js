@@ -7,82 +7,51 @@ import RABox from "components/layout/RABox";
 
 import { useTranslation } from "react-i18next";
 
-// Human‐friendly fallback labels for each segment
-const LABEL_MAP = {
-  datasets: "Datasets",
-  dataset: "Datasets",
-  assessments: "Assessments",
-  assessment: "Assessments",
-  recipients: "Recipients",
-  recipient: "Recipients",
-  new: "New",
-  edit: "Edit",
+// Translation keys for the parts of an address. The id of a record has none.
+const SEGMENT_LABELS = {
+  datasets: "navigation.datasets",
+  recipients: "navigation.recipients",
+  assessments: "navigation.assessments",
+  "data-sharing-activities": "navigation.dataSharingActivities",
+  configuration: "navigation.configurations",
+  "attribute-scoring-systems": "navigation.attributeScoringSystems",
+  documentation: "navigation.documentation",
+  new: "navigation.new",
+  edit: "navigation.edit",
+  view: "navigation.view",
+  report: "navigation.report",
 };
 
-function Breadcrumbs({ icon, route, light }) {
-  const { t } = useTranslation();
-
-  // Split the incoming route string into segments
-  const segments = Array.isArray(route)
-    ? route
-    : route.split("/").filter(Boolean);
-
+/**
+ * Splits an address into its breadcrumbs. Only those that lead to another page have a
+ * path. For "/datasets/5/assessments/new", these are "/datasets" and
+ * "/datasets/assessments", while "5" and "new" are only text.
+ */
+function getBreadcrumbs(pathname, routes) {
+  const segments = pathname.toLowerCase().split("/").filter(Boolean);
   const breadcrumbs = [];
-  let lastNonNumericKey = null;
+  let path = "";
 
-  segments.forEach((seg) => {
-    const key = seg.toLowerCase();
-    const isNumber = !isNaN(Number(seg));
+  segments.forEach((segment, index) => {
+    const labelKey = SEGMENT_LABELS[segment];
+    // The address of an overview page does not contain the id of a record.
+    if (labelKey) path += `/${segment}`;
 
-    let path = null;
-
-    if (isNumber) {
-      // Numeric segment: no link, leave path null
-    } else {
-      if (key === "datasets" || key === "dataset") {
-        path = "/datasets";
-      } else if (key === "recipients" || key === "recipient") {
-        path = "/recipients";
-      } else if (key === "assessments") {
-        if (lastNonNumericKey === "datasets") {
-          path = "/datasets/assessments";
-        } else if (lastNonNumericKey === "recipients") {
-          path = "/recipients/assessments";
-        }
-      } else {
-        path = `/${key}`;
-      }
-      lastNonNumericKey = key;
-    }
-
-    // Determine default fallback string
-    const defaultLabel =
-      LABEL_MAP[key] || key.charAt(0).toUpperCase() + key.slice(1);
-
-    // Translate using a predictable key pattern, using the defaultLabel if not found
-    const label = t(`navigation.${key}`, defaultLabel);
-
-    breadcrumbs.push({ label, path, isNumber });
+    const isCurrentPage = index === segments.length - 1;
+    const hasPage = labelKey && routes.some(({ route }) => route === path);
+    breadcrumbs.push({
+      segment,
+      labelKey,
+      path: hasPage && !isCurrentPage ? path : null,
+    });
   });
 
-  // Page title logic
-  const rawPageTitle = segments
-    .filter((seg) => isNaN(Number(seg)))
-    .map((seg) =>
-      seg
-        .split("-")
-        .map(
-          (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-        )
-        .join(" ")
-    )
-    .join(" ");
+  return breadcrumbs;
+}
 
-  // Ensure the page title is also translated by trying to look it up in your JSON files
-  const pageTitle = t(
-    `navigation.${rawPageTitle.replace(/ /g, "")}`,
-    rawPageTitle
-  );
+/** Shows where the current page belongs, and its title. */
+function Breadcrumbs({ icon, title, pathname, routes, light }) {
+  const { t } = useTranslation();
 
   return (
     <RABox mr={{ xs: 0, xl: 8 }}>
@@ -106,23 +75,12 @@ function Breadcrumbs({ icon, route, light }) {
           </RATypography>
         </Link>
 
-        {breadcrumbs.map(({ label, path, isNumber }, idx) =>
-          isNumber ? (
-            <RATypography
-              key={`${label}-${idx}`}
-              component="span"
-              variant="button"
-              fontWeight="regular"
-              textTransform="none"
-              color={light ? "white" : "dark"}
-              opacity={light ? 0.8 : 0.5}
-              sx={{ lineHeight: 0 }}
-            >
-              {label}
-            </RATypography>
-          ) : path ? (
-            <Link to={path} key={path}>
+        {getBreadcrumbs(pathname, routes).map(
+          ({ segment, labelKey, path }, index) => {
+            const key = `${segment}-${index}`;
+            const label = (
               <RATypography
+                key={key}
                 component="span"
                 variant="button"
                 fontWeight="regular"
@@ -131,23 +89,18 @@ function Breadcrumbs({ icon, route, light }) {
                 opacity={light ? 0.8 : 0.5}
                 sx={{ lineHeight: 0 }}
               >
-                {label}
+                {labelKey ? t(labelKey) : segment}
               </RATypography>
-            </Link>
-          ) : (
-            <RATypography
-              key={`${label}-${idx}`}
-              component="span"
-              variant="button"
-              fontWeight="regular"
-              textTransform="none"
-              color={light ? "white" : "dark"}
-              opacity={light ? 0.8 : 0.5}
-              sx={{ lineHeight: 0 }}
-            >
-              {label}
-            </RATypography>
-          )
+            );
+
+            return path ? (
+              <Link key={key} to={path}>
+                {label}
+              </Link>
+            ) : (
+              label
+            );
+          }
         )}
       </MuiBreadcrumbs>
 
@@ -158,19 +111,23 @@ function Breadcrumbs({ icon, route, light }) {
         color={light ? "white" : "dark"}
         noWrap
       >
-        {pageTitle}
+        {title && t(title)}
       </RATypography>
     </RABox>
   );
 }
 
 Breadcrumbs.defaultProps = {
+  title: "",
   light: false,
 };
 
 Breadcrumbs.propTypes = {
   icon: PropTypes.node.isRequired,
-  route: PropTypes.oneOfType([PropTypes.string, PropTypes.array]).isRequired,
+  /** Translation key. */
+  title: PropTypes.string,
+  pathname: PropTypes.string.isRequired,
+  routes: PropTypes.arrayOf(PropTypes.object).isRequired,
   light: PropTypes.bool,
 };
 

@@ -9,7 +9,8 @@
  1. The `type` key with the `collapse` value is used for a route.
  2. The `type` key with the `title` value is used for a title inside the Sidenav.
  3. The `type` key with the `divider` value is used for a divider between Sidenav items.
- 4. The `name` key is used for the name of the route on the Sidenav.
+ 4. The `name` key is used for the name of the route on the Sidenav and for the page title in the
+ navigation bar. It is a translation key.
  5. The `key` key is used for the key of the route (It will help you with the key prop inside a loop).
  6. The `icon` key is used for the icon of the route on the Sidenav, you have to add a node.
  7. The `route` key is used to store the route location which is used for the react router.
@@ -203,24 +204,28 @@ const routes = [
     component: <DataSharingActivities />,
   },
   {
+    name: "dataSharingActivities.form.createTitle",
     key: "data-sharing-activities-new",
     route: "/data-sharing-activities/new",
     component: <AddEditDataSharingActivity />,
     isRecordForm: true,
   },
   {
+    name: "dataSharingActivities.form.editTitle",
     key: "data-sharing-activities-edit",
     route: "/data-sharing-activities/:id/edit",
     component: <AddEditDataSharingActivity />,
     isRecordForm: true,
   },
   {
+    name: "dataSharingActivities.form.viewTitle",
     key: "data-sharing-activities-view",
     route: "/data-sharing-activities/:id/view",
     component: <AddEditDataSharingActivity isViewMode />,
     isRecordForm: true,
   },
   {
+    name: "report.title",
     key: "data-sharing-activities-report",
     route: "/data-sharing-activities/:id/report",
     component: <DataSharingReport />,
@@ -247,6 +252,7 @@ const routes = [
     component: <AttributeScoringSystems />,
   },
   {
+    name: "attributeScoringSystems.form.createTitle",
     key: "configuration-attribute-scoring-systems-new",
     route: "/configuration/attribute-scoring-systems/new",
     component: <AddEditAttributeScoringSystem />,
@@ -254,6 +260,7 @@ const routes = [
     adminOnly: true,
   },
   {
+    name: "attributeScoringSystems.form.editTitle",
     key: "configuration-attribute-scoring-systems-edit",
     route: "/configuration/attribute-scoring-systems/:id/edit",
     component: <AddEditAttributeScoringSystem />,
@@ -261,23 +268,27 @@ const routes = [
     adminOnly: true,
   },
   {
+    name: "configurations.editor.createTitle",
     key: "configuration-new",
     route: "/configuration/new",
     component: <AddEditConfigurationForm />,
     adminOnly: true,
   },
   {
+    name: "configurations.editor.editTitle",
     key: "configuration-edit-id",
     route: "/configuration/:id/edit",
     component: <AddEditConfigurationForm />,
     adminOnly: true,
   },
   {
+    name: "configurations.editor.viewTitle",
     key: "configuration-view-id",
     route: "/configuration/:id/view",
     component: <AddEditConfigurationForm />,
   },
   {
+    name: "configurations.editor.editTitle",
     key: "configuration-edit",
     route: "/configuration/edit",
     component: <AddEditConfigurationForm />,

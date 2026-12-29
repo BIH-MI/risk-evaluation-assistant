@@ -103,7 +103,11 @@
     "noQuestionsForCategory": "Keine Fragen für {{name}} verfügbar."
   },
   "navigation": {
+    "new": "Neu",
+    "edit": "Bearbeiten",
     "view": "Anzeigen",
+    "report": "Bericht",
+    "assessments": "Bewertungen",
     "datasets": "Datensätze",
     "addDataset": "Datensatz hinzufügen",
     "editDataset": "Datensatz bearbeiten",
@@ -123,15 +127,7 @@
     "dataSharingActivities": "Datenfreigabe-Aktivitäten",
     "configurations": "Konfigurationen",
     "attributeScoringSystems": "Bewertungssysteme",
-    "documentation": "Dokumentation",
-    "configuration": "Konfiguration",
-    "attribute-scoring-systems": "Bewertungssysteme",
-    "new": "Neu",
-    "edit": "Bearbeiten",
-    "Configuration": "Konfiguration",
-    "ConfigurationAttributeScoringSystems": "Bewertungssysteme",
-    "ConfigurationAttributeScoringSystemsNew": "Bewertungssystem erstellen",
-    "ConfigurationAttributeScoringSystemsEdit": "Bewertungssystem bearbeiten"
+    "documentation": "Dokumentation"
   },
   "configurator": {
     "title": "Dashboard-Farbeinstellungen",

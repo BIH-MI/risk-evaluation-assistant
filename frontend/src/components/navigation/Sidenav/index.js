@@ -138,7 +138,6 @@ function Sidenav({ color, brand, brandName, routes, ...rest }) {
             ml={1}
           >
             {title ? t(title) : ""}{" "}
-            {/* Optional: Translate titles if you add them later */}
           </RATypography>
         );
       } else if (type === "divider") {

@@ -17,7 +17,6 @@ const recipientsSlice = createSlice({
     reducers: {},
     extraReducers: (builder) => {
         builder
-            // fetch
             .addCase(fetchRecipients.pending, (state) => {
                 state.status = "loading";
                 state.error = null;
@@ -31,7 +30,6 @@ const recipientsSlice = createSlice({
                 state.error = getRejectedMessage(action);
             })
 
-            // add
             .addCase(addRecipient.pending, (state) => {
                 state.status = "loading";
                 state.error = null;
@@ -45,7 +43,6 @@ const recipientsSlice = createSlice({
                 state.error = getRejectedMessage(action);
             })
 
-            // update
             .addCase(updateRecipient.pending, (state) => {
                 state.status = "loading";
                 state.error = null;
@@ -60,7 +57,6 @@ const recipientsSlice = createSlice({
                 state.error = getRejectedMessage(action);
             })
 
-            // delete
             .addCase(deleteRecipient.pending, (state) => {
                 state.status = "loading";
                 state.error = null;

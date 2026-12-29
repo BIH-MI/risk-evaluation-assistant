@@ -9,7 +9,6 @@ import {
 } from "../../api/datasetAssessments";
 import { toErrorDetails } from "../../utils/errors";
 
-// Fetch all assessments (no datasetId)
 export const fetchDatasetAssessments = createAsyncThunk(
     "datasetAssessments/fetchAll",
     async (token, { rejectWithValue }) => {
@@ -22,7 +21,6 @@ export const fetchDatasetAssessments = createAsyncThunk(
 );
 
 
-// If you still need the per‐dataset action, keep it separate:
 export const fetchDatasetAssessmentsByDatasetId = createAsyncThunk(
     "datasetAssessments/fetchByDatasetId",
     async ({ datasetId, token }, { rejectWithValue }) => {
@@ -35,7 +33,6 @@ export const fetchDatasetAssessmentsByDatasetId = createAsyncThunk(
 );
 
 
-// Add a new assessment to a dataset
 export const addDatasetAssessment = createAsyncThunk(
     "datasetAssessments/addOne",
     async ({ datasetId, newAssessment, token }, { rejectWithValue }) => {
@@ -47,7 +44,6 @@ export const addDatasetAssessment = createAsyncThunk(
     }
 );
 
-// Update an existing assessment
 export const updateDatasetAssessment = createAsyncThunk(
     "datasetAssessments/updateOne",
     async ({ datasetId, assessmentId, updatedAssessment, token }, { rejectWithValue }) => {
@@ -59,7 +55,6 @@ export const updateDatasetAssessment = createAsyncThunk(
     }
 );
 
-// Delete an assessment
 export const deleteDatasetAssessment = createAsyncThunk(
     "datasetAssessments/deleteOne",
     async ({ datasetId, assessmentId, version, token }, { rejectWithValue }) => {

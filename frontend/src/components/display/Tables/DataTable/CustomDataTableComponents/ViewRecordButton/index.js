@@ -3,10 +3,7 @@ import { Link as RouterLink } from "react-router-dom";
 import Tooltip from "@mui/material/Tooltip";
 import { ViewIconButton } from "components/input/RAButton/FixStyledButtons";
 
-/**
- * Eye button for a table's actions column that opens the record's read-only view.
- * Available on every row, including rows someone else is editing.
- */
+/** Eye button for a table's actions column that opens the record's read-only view. */
 export default function ViewRecordButton({ to, title }) {
   return (
     <Tooltip title={title} arrow>

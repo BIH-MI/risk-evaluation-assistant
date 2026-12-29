@@ -30,7 +30,6 @@ export default function DatasetAssessments() {
   const sessionExpired = useSessionExpired();
   const token = user?.access_token;
 
-  // Redux data
   const {
     items: assessments,
     status,
@@ -82,7 +81,6 @@ export default function DatasetAssessments() {
     [navigate]
   );
 
-  // Table setup
   const { columns, rows } = useMemo(
     () =>
       getDatasetAssessmentsTableData(

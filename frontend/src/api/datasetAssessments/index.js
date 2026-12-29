@@ -12,7 +12,6 @@ export async function fetchDatasetAssessmentsApi(token) {
     return res.json();
 }
 
-// If you still need per‐dataset fetch, keep this separate:
 export async function fetchDatasetAssessmentsByDatasetIdApi(datasetId, token) {
     const res = await fetch(
         `${apiUrl}/api/datasets/${datasetId}/assessments`,

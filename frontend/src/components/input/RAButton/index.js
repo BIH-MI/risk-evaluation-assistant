@@ -1,5 +1,3 @@
-// components/input/RAButton/index.jsx
-
 import { useMaterialUIController } from "context";
 import PropTypes from "prop-types";
 import { forwardRef } from "react";

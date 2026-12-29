@@ -1,4 +1,3 @@
-// src/components/display/RAAvatar.js
 import { forwardRef } from "react";
 import PropTypes from "prop-types";
 import RAAvatarRoot from "./RAAvatarRoot";

@@ -143,8 +143,8 @@ public class RiskService {
         response.setContextRisk(new GenericRiskResponseDTO.RiskMetric(result.getContextRisk(), null));
 
         if (result.getAppliedMatrixConditions() != null) {
-            // Include the matched matrix rule so users can see why the context
-            // risk/P_attack value was selected.
+            // The matched matrix rule documents why the context risk/P_attack value
+            // was selected. Only administrators receive it.
             response.setAppliedMatrixRule(new GenericRiskResponseDTO.MatrixRule(
                     result.getAppliedMatrixConditions(),
                     result.getContextRisk()

@@ -1,4 +1,3 @@
-// src/App.jsx
 import { Fragment, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 

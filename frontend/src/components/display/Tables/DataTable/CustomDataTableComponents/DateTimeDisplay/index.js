@@ -1,4 +1,3 @@
-// src/components/display/DateTimeDisplay.jsx
 import React from 'react';
 import RATypography from '../../../../RATypography';
 import RABox from "../../../../../layout/RABox";

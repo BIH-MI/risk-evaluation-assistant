@@ -30,7 +30,6 @@ export default function RecipientAssessments() {
   const { t } = useTranslation();
   const sessionExpired = useSessionExpired();
 
-  // Redux data
   const {
     items,
     status,
@@ -40,10 +39,8 @@ export default function RecipientAssessments() {
   const loadAssessments = useCallback(() => {
     if (!token) return;
     if (recipientId != null) {
-      // Context-specific fetch
       dispatch(fetchRecipientAssessmentsByRecipientId({ recipientId, token }));
     } else {
-      // Global fetch
       dispatch(fetchRecipientAssessments(token));
     }
   }, [dispatch, token, recipientId]);
@@ -54,7 +51,6 @@ export default function RecipientAssessments() {
     if (!Array.isArray(items)) return [];
 
     return [...items].sort((a, b) => {
-      // Sort by lastModifiedDate, fallback to creationDate
       const dateA = new Date(a.lastModifiedDate || a.creationDate);
       const dateB = new Date(b.lastModifiedDate || b.creationDate);
       return dateB - dateA; // Newest first
@@ -85,7 +81,6 @@ export default function RecipientAssessments() {
     [navigate]
   );
 
-  // Build table columns & rows
   const { columns, rows } = useMemo(
     () =>
       getRecipientAssessmentsTableData(

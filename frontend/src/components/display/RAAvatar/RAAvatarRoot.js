@@ -3,7 +3,7 @@ import { styled } from "@mui/material/styles";
 
 export default styled(Avatar)(({ theme, ownerState }) => {
   const { palette, functions, typography, boxShadows } = theme;
-  const { shadow, bgColor, size, shape } = ownerState;            // ← include shape
+  const { shadow, bgColor, size, shape } = ownerState;
   const { gradients, transparent, white } = palette;
   const { pxToRem, linearGradient } = functions;
   const { size: fontSize, fontWeightRegular } = typography;
@@ -67,7 +67,6 @@ export default styled(Avatar)(({ theme, ownerState }) => {
 
   return {
     background: backgroundValue,
-    // padding: "0.5px",
     margin: "0.5px",
     color: white.main,
     fontWeight: fontWeightRegular,

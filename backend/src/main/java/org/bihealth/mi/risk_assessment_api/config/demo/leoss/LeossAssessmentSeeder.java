@@ -105,7 +105,7 @@ public class LeossAssessmentSeeder {
         da = assessmentRepo.save(da);
 
         // Fetch all questions mapped to the DATASET_ASSESSMENT phase. In the
-        // SPHN configuration these are the DATA_RISK questions.
+        // SPHN configuration these are the IMPACT questions.
         List<Question> datasetQuestions = config.getQuestions().stream()
                 .filter(q -> q.getCategory() != null && "DATASET_ASSESSMENT".equals(q.getCategory().getAssessmentPhase()))
                 .sorted(Comparator.comparing(Question::getId, Comparator.nullsLast(Long::compareTo)))

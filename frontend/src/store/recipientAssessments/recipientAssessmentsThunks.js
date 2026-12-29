@@ -8,7 +8,6 @@ import {
 } from "api/recipientAssessments";
 import { toErrorDetails } from "utils/errors";
 
-/** Fetch all recipient assessments (global). */
 export const fetchRecipientAssessments = createAsyncThunk(
     "recipientAssessments/fetchAll",
     async (token, { rejectWithValue }) => {
@@ -20,7 +19,6 @@ export const fetchRecipientAssessments = createAsyncThunk(
     }
 );
 
-/** Fetch all assessments for a specific recipient. */
 export const fetchRecipientAssessmentsByRecipientId = createAsyncThunk(
   "recipientAssessments/fetchByRecipientId",
   async ({ recipientId, token }, { rejectWithValue }) => {
@@ -32,7 +30,6 @@ export const fetchRecipientAssessmentsByRecipientId = createAsyncThunk(
   }
 );
 
-/** Add a new recipient assessment under a specific recipient. */
 export const addRecipientAssessment = createAsyncThunk(
     "recipientAssessments/addOne",
     async ({ recipientId, newAssessment, token }, { rejectWithValue }) => {
@@ -45,7 +42,6 @@ export const addRecipientAssessment = createAsyncThunk(
 );
 
 
-/** Update an existing recipient assessment (requires both IDs). */
 export const updateRecipientAssessment = createAsyncThunk(
     "recipientAssessments/update",
     async ({ recipientId, assessmentId, updatedAssessment, token }, { rejectWithValue }) => {
@@ -57,7 +53,6 @@ export const updateRecipientAssessment = createAsyncThunk(
     }
 );
 
-/** Delete a recipient assessment (requires both IDs). */
 export const deleteRecipientAssessment = createAsyncThunk(
     "recipientAssessments/delete",
     async ({ recipientId, assessmentId, version, token }, { rejectWithValue }) => {

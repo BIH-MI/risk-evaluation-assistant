@@ -26,14 +26,12 @@ export default function DataSharingActivities() {
   const { t } = useTranslation();
   const sessionExpired = useSessionExpired();
 
-  // Pull in the list from Redux
   const {
     items: rawActivities,
     status,
     error,
   } = useSelector((state) => state.dataSharingActivities);
 
-  // Fetch all activities once we have a token
   useEffect(() => {
     if (!token) return;
     dispatch(fetchDataSharingActivities(token));
@@ -42,7 +40,6 @@ export default function DataSharingActivities() {
   const activities = useMemo(() => {
     if (!Array.isArray(rawActivities)) return [];
     return [...rawActivities].sort((a, b) => {
-      // Use lastModifiedDate if available, otherwise fallback to creationDate
       const dateA = new Date(a.lastModifiedDate || a.creationDate);
       const dateB = new Date(b.lastModifiedDate || b.creationDate);
       return dateB - dateA;
@@ -55,7 +52,6 @@ export default function DataSharingActivities() {
     reload: () => dispatch(fetchDataSharingActivities(token)),
   });
 
-  // Handlers
   const handleAdd = useCallback(
     () => navigate("/data-sharing-activities/new"),
     [navigate]
@@ -71,7 +67,6 @@ export default function DataSharingActivities() {
     [navigate]
   );
 
-  // Build table columns & rows
   const { columns, rows } = useMemo(
     () =>
       getDataSharingActivitiesTableData(

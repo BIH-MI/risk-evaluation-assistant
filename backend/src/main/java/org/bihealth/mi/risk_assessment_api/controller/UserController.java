@@ -57,9 +57,7 @@ public class UserController {
                     Map<String, Object> userMap = new HashMap<>();
                     userMap.put("firstName", user.getFirstName());
                     userMap.put("lastName", user.getLastName());
-                    // userMap.put("email", user.getEmail());
                     userMap.put("username", user.getUsername());
-                    // userMap.put("attributes", user.getAttributes());
                     return userMap;
                 }).collect(Collectors.toList());
 

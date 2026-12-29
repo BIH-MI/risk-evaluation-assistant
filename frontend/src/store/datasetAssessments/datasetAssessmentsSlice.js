@@ -20,7 +20,6 @@ const datasetAssessmentsSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-        // ── Fetch All ──────────────────────────────────────
         .addCase(fetchDatasetAssessments.pending, (state) => {
           state.status = "loading";
           state.error = null;
@@ -34,7 +33,6 @@ const datasetAssessmentsSlice = createSlice({
           state.error = getRejectedMessage(action);
         })
 
-        // ── Fetch By Dataset Id ──────────────────────────────────────
         .addCase(fetchDatasetAssessmentsByDatasetId.pending, (state) => {
             state.status = "loading";
             state.error = null;
@@ -48,7 +46,6 @@ const datasetAssessmentsSlice = createSlice({
             state.error = getRejectedMessage(action);
         })
 
-        // ── Add One ────────────────────────────────────────
         .addCase(addDatasetAssessment.pending, (state) => {
           state.status = "loading";
           state.error = null;
@@ -61,7 +58,6 @@ const datasetAssessmentsSlice = createSlice({
           state.error = getRejectedMessage(action);
         })
 
-        // ── Update One ─────────────────────────────────────
         .addCase(updateDatasetAssessment.pending, (state) => {
           state.status = "loading";
           state.error = null;
@@ -76,7 +72,6 @@ const datasetAssessmentsSlice = createSlice({
           state.error = getRejectedMessage(action);
         })
 
-        // ── Delete One ─────────────────────────────────────
         .addCase(deleteDatasetAssessment.pending, (state) => {
           state.status = "loading";
           state.error = null;

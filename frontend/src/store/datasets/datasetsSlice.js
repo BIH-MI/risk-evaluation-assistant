@@ -17,7 +17,6 @@ const datasetsSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-      // Handling the fetchDatasets actions
       .addCase(fetchDatasets.pending, (state) => {
         state.status = "loading";
         state.error = null;
@@ -31,7 +30,6 @@ const datasetsSlice = createSlice({
         state.error = getRejectedMessage(action);
       })
 
-      // Handling the addDataset actions
       .addCase(addDataset.pending, (state) => {
         state.status = "loading";
         state.error = null;
@@ -45,7 +43,6 @@ const datasetsSlice = createSlice({
         state.error = getRejectedMessage(action);
       })
 
-      // Handling the deleteDataset actions
       .addCase(deleteDataset.pending, (state) => {
         state.status = "loading";
         state.error = null;
@@ -61,7 +58,6 @@ const datasetsSlice = createSlice({
         state.error = getRejectedMessage(action);
       })
 
-      // Handling the updateDataset actions
       .addCase(updateDataset.pending, (state) => {
         state.status = "loading";
         state.error = null;

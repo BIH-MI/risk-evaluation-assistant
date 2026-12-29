@@ -37,7 +37,7 @@ import static org.bihealth.mi.risk_assessment_api.utils.RiskModelRules.DATASET_P
  *
  * <p>Dataset assessments combine framework questionnaire answers with
  * table/attribute metadata. These records provide the data-side inputs for the
- * risk calculation, including categories such as IMPACT or DATA_RISK.</p>
+ * risk calculation, i.e. the IMPACT category.</p>
  */
 @Service
 @Transactional

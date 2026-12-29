@@ -32,11 +32,8 @@ const storeActivity = (state, { payload }) => {
 const dataSharingActivitiesSlice = createSlice({
     name: "dataSharingActivities",
     initialState,
-    reducers: {
-        // If you need synchronous actions, add them here.
-    },
+    reducers: {},
     extraReducers: (builder) => {
-        // Fetch all activities
         builder
             .addCase(fetchDataSharingActivities.pending, (state) => {
                 state.status = "loading";
@@ -51,7 +48,6 @@ const dataSharingActivitiesSlice = createSlice({
                 state.error = getRejectedMessage(action);
             });
 
-        // Fetch one activity by ID
         builder
             .addCase(fetchDataSharingActivityById.pending, (state) => {
                 state.status = "loading";
@@ -66,7 +62,6 @@ const dataSharingActivitiesSlice = createSlice({
                 state.error = getRejectedMessage(action);
             });
 
-        // Create a new activity
         builder
             .addCase(createDataSharingActivity.pending, (state) => {
                 state.status = "loading";
@@ -81,7 +76,6 @@ const dataSharingActivitiesSlice = createSlice({
                 state.error = getRejectedMessage(action);
             });
 
-        // Update an existing activity
         builder
             .addCase(updateDataSharingActivity.pending, (state) => {
                 state.status = "loading";
@@ -96,7 +90,6 @@ const dataSharingActivitiesSlice = createSlice({
                 state.error = getRejectedMessage(action);
             });
 
-        // Delete an activity
         builder
             .addCase(deleteDataSharingActivity.pending, (state) => {
                 state.status = "loading";

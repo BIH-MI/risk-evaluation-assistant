@@ -18,12 +18,9 @@ const initialState = {
 const recipientAssessmentsSlice = createSlice({
     name: "recipientAssessments",
     initialState,
-    reducers: {
-        // (you can add synchronous reducers here if needed)
-    },
+    reducers: {},
     extraReducers: (builder) => {
         builder
-            // — fetch all
             .addCase(fetchRecipientAssessments.pending, (state) => {
                 state.status = "loading";
                 state.error = null;
@@ -48,7 +45,6 @@ const recipientAssessmentsSlice = createSlice({
                 state.status = "failed";
                 state.error = getRejectedMessage(action);
             })
-            // — add
             .addCase(addRecipientAssessment.pending, (state) => {
                 state.status = "loading";
                 state.error = null;
@@ -62,7 +58,6 @@ const recipientAssessmentsSlice = createSlice({
                 state.error = getRejectedMessage(action);
             })
 
-            // — update
             .addCase(updateRecipientAssessment.pending, (state) => {
                 state.status = "loading";
                 state.error = null;
@@ -78,7 +73,6 @@ const recipientAssessmentsSlice = createSlice({
                 state.error = getRejectedMessage(action);
             })
 
-            // — delete
             .addCase(deleteRecipientAssessment.pending, (state) => {
                 state.status = "loading";
                 state.error = null;

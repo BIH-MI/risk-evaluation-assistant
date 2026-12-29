@@ -1,5 +1,3 @@
-// src/components/navigation/Breadcrumbs.jsx
-
 import { Link } from "react-router-dom";
 import PropTypes from "prop-types";
 import { Breadcrumbs as MuiBreadcrumbs } from "@mui/material";

@@ -29,14 +29,12 @@ export default function Recipients() {
   const { t } = useTranslation();
   const sessionExpired = useSessionExpired();
 
-  // Redux state
   const {
     items: rawRecipients,
     status,
     error,
   } = useSelector((state) => state.recipients);
 
-  // Fetch recipients & assessments
   useEffect(() => {
     if (!token) return;
     dispatch(fetchRecipients(token));
@@ -59,7 +57,6 @@ export default function Recipients() {
     reload: () => dispatch(fetchRecipients(token)),
   });
 
-  // Handlers
   const handleAdd = useCallback(() => navigate("/recipients/new"), [navigate]);
 
   const handleEdit = useCallback(
@@ -77,7 +74,6 @@ export default function Recipients() {
     [navigate]
   );
 
-  // Build table
   const { columns, rows } = useMemo(
     () =>
       getRecipientsTableData(

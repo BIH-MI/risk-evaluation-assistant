@@ -18,7 +18,6 @@ export const fetchDatasets = createAsyncThunk(
   }
 );
 
-// Add a new dataset
 export const addDataset = createAsyncThunk(
   "datasets/addDataset",
   async ({ newDataset, token }, { rejectWithValue }) => {
@@ -30,7 +29,6 @@ export const addDataset = createAsyncThunk(
   }
 );
 
-// Update an existing dataset
 export const updateDataset = createAsyncThunk(
   "datasets/updateDataset",
   async ({ datasetId, updatedDataset, token }, { rejectWithValue }) => {
@@ -42,7 +40,6 @@ export const updateDataset = createAsyncThunk(
   }
 );
 
-// Delete dataset
 export const deleteDataset = createAsyncThunk(
   "datasets/deleteDataset",
   async ({ datasetId, version, token }, { rejectWithValue }) => {

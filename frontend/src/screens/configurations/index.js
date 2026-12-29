@@ -41,7 +41,6 @@ export default function Configurations() {
 
   const [errorMsg, setErrorMsg] = useState(null);
 
-  // Fetch configs on mount
   useEffect(() => {
     if (!token) return;
     dispatch(fetchConfigurations(token))
@@ -67,7 +66,6 @@ export default function Configurations() {
     navigate(`/configuration/${id}/edit`);
   };
 
-  // --- FORK LOGIC ---
   const handleForkClick = (config) => {
     setToForkId(config.id);
     setToForkBaseName(config.name);
@@ -153,7 +151,6 @@ export default function Configurations() {
         />
       </RABox>
 
-      {/* Fork Dialog */}
       <RADialog
         open={forkDialogOpen}
         title={t("configurations.dialogs.forkTitle", "Fork Configuration")}

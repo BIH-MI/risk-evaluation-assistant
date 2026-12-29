@@ -1,4 +1,3 @@
-// api/users.js
 import { useAuth } from 'react-oidc-context';
 import { useCallback } from 'react';
 import { apiUrl, handleApiError } from 'api/httpClient';
@@ -30,9 +29,6 @@ export function useUsersApi() {
             username:     u.username,
             firstName:    u.firstName,
             lastName:     u.lastName,
-            // email:        u.email,
-            // role:         u.role         ?? "",
-            // organization: u.organization ?? "",
         }));
     }, [token]);
 
@@ -67,9 +63,6 @@ export function useUsersApi() {
             username:     u.username,
             firstName:    u.firstName,
             lastName:     u.lastName,
-            // email:        u.email,
-            // role:         u.role         ?? "",
-            // organization: u.organization ?? "",
         }));
     }, [token]);
 

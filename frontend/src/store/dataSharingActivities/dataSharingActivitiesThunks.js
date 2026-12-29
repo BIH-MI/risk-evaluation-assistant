@@ -11,7 +11,6 @@ import {
 } from "api/dataSharingActivities";
 import { toErrorDetails } from "utils/errors";
 
-/** Fetch all data sharing activities */
 export const fetchDataSharingActivities = createAsyncThunk(
     "dataSharingActivities/fetchAll",
     async ( token, { rejectWithValue }) => {
@@ -23,7 +22,6 @@ export const fetchDataSharingActivities = createAsyncThunk(
     }
 );
 
-/** Fetch one data sharing activity by ID */
 export const fetchDataSharingActivityById = createAsyncThunk(
     "dataSharingActivities/fetchById",
     async ({ id, token }, { rejectWithValue }) => {
@@ -35,7 +33,6 @@ export const fetchDataSharingActivityById = createAsyncThunk(
     }
 );
 
-/** Create a new data sharing activity */
 export const createDataSharingActivity = createAsyncThunk(
     "dataSharingActivities/create",
     async ({ newActivity, token }, { rejectWithValue }) => {
@@ -47,7 +44,6 @@ export const createDataSharingActivity = createAsyncThunk(
     }
 );
 
-/** Update an existing data sharing activity */
 export const updateDataSharingActivity = createAsyncThunk(
     "dataSharingActivities/update",
     async ({ id, updatedActivity, token }, { rejectWithValue }) => {
@@ -71,7 +67,6 @@ export const updateManualRiskThreshold = createAsyncThunk(
     }
 );
 
-/** Delete a data sharing activity */
 export const deleteDataSharingActivity = createAsyncThunk(
     "dataSharingActivities/delete",
     async ({ id, version, token }, { rejectWithValue }) => {

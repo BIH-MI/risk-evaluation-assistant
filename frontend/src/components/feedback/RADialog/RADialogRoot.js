@@ -1,5 +1,3 @@
-// components/feedback/RADialogRoots.js
-
 import {
   Dialog as MuiDialog,
   DialogActions as MuiDialogActions,
@@ -31,11 +29,11 @@ export const RADialogTitleRoot = styled(MuiDialogTitle)(({ theme }) => ({
 
 /**
  * RADialogContentRoot
- * – wrapper for the dialog’s content (you can tweak divider colors here)
+ * – wrapper for the dialog’s content
  */
-export const RADialogContentRoot = styled(MuiDialogContent)(({ theme }) => ({
-  // add any additional content‐wrapper styles here
-}));
+export const RADialogContentRoot = styled(MuiDialogContent)(
+  ({ theme }) => ({})
+);
 
 /**
  * RADialogContentTextRoot

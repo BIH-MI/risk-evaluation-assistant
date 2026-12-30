@@ -15,9 +15,11 @@ docker-compose --env-file .env.local up -d --build
 From this directory, use the React dev server only when the backend and Keycloak are already available:
 
 ```bash
-npm install
+npm ci
 npm start
 ```
+
+`npm ci` installs exactly the versions of `package-lock.json`, as the Docker build does. Use `npm install` only to change dependencies.
 
 The dev server reads `frontend/.env.development`. Production builds read `frontend/.env.production` and Docker build arguments from the root `docker-compose.yml`.
 

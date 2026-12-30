@@ -1,0 +1,4 @@
+# The image installs and builds the application itself. Local copies would replace its own
+# packages and make the result depend on the computer that starts the build.
+node_modules
+build

@@ -161,7 +161,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        # Pass Proxy settings for 'npm install'
+        # Pass Proxy settings for 'npm ci'
         HTTP_PROXY: ${HTTP_PROXY}
         HTTPS_PROXY: ${HTTPS_PROXY}
 

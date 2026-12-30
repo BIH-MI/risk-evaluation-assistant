@@ -2,6 +2,12 @@ import React from "react";
 import RABox from "../../layout/RABox";
 import RATypography from "../RATypography";
 
+// The backend compares labels in the same way and refuses two equal ones in a category.
+const normalizeLabel = (label) =>
+  String(label ?? "")
+    .trim()
+    .toUpperCase();
+
 /**
  * A flexible bar chart component that handles dynamic Category risk bands.
  * Supports color inversion for "Protection" metrics (where High Score = Good).
@@ -25,24 +31,11 @@ const RABarChart = ({
   const N = categoryBands.length || 1;
   const segmentWidth = 100 / N;
 
-  const cleanStr = (s) =>
-    String(s)
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, "");
-  let targetLabel = cleanStr(value);
-
-  if (targetLabel === "MAXIMAL") targetLabel = "MAX";
-
-  // Without a value, no band is marked. Every label would contain an empty text.
-  const activeIndex = targetLabel
-    ? categoryBands.findIndex((b) => {
-        const lbl = cleanStr(b.label);
-        return (
-          lbl === targetLabel ||
-          lbl.includes(targetLabel) ||
-          targetLabel.includes(lbl)
-        );
-      })
+  // Only complete labels are equal: "LOW" must not mark the band "VERY LOW".
+  const activeIndex = value
+    ? categoryBands.findIndex(
+        ({ label }) => normalizeLabel(label) === normalizeLabel(value)
+      )
     : -1;
 
   let primaryPos = 0;

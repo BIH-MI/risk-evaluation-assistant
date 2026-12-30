@@ -36,6 +36,8 @@ Keycloak provides OpenID Connect authentication and authorization. The imported 
 
 The repository also includes `rea-theme/`, a custom Keycloak login theme. Docker Compose mounts it into Keycloak, and the imported realm configures it as the login theme.
 
+Accounts, roles, and settings are stored in the database `keycloak` of the same PostgreSQL server that REA uses. The realm file is only imported if the realm does not exist yet. Later changes are made in the Keycloak console (`/auth/admin`).
+
 #### Application Roles
 
 REA uses two application roles:
@@ -57,7 +59,7 @@ On application startup, two loaders initialize the database:
 
 ### 1. Prerequisites
 
-Ensure you have installed **Docker & Docker Compose** (Engine ≥ 19.03, Compose ≥ 1.25) on your machine.
+Ensure you have installed **Docker & Docker Compose** (Engine ≥ 19.03, Compose ≥ 1.29) on your machine.
 
 ### 2. Clone the Repository
 
@@ -83,6 +85,21 @@ The local realm provides these demo accounts:
 | Simple user | `user` | `password` |
 
 These credentials are for local development only. The full list of imported local users is defined in `keycloak/realm-config-local.json`.
+
+### 4. Upgrade an Existing Installation
+
+Earlier versions stored the accounts inside of the Keycloak container, so they are lost as soon as the container is replaced. Back up your database first, and export the accounts **before** you start the new version:
+
+```bash
+docker stop keycloak-rea
+docker commit keycloak-rea keycloak-export
+docker run --name keycloak-export keycloak-export export --realm rea-realm --users same_file --file /tmp/realm-export.json
+docker cp keycloak-export:/tmp/realm-export.json keycloak/realm-export.json
+docker rm keycloak-export
+docker rmi keycloak-export
+```
+
+Set `KC_REALM_FILE=realm-export.json` in your environment file and start the new version. Keycloak then imports the accounts with their IDs, roles, and passwords. Afterwards, delete `keycloak/realm-export.json`. It contains the password hashes and the signing keys of your installation.
 
 ## Developer Guides
 

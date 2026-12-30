@@ -17,3 +17,6 @@ pgdata/
 # --- SECURITY ---
 # Ignore SSL certificates and private keys
 nginx/certs/
+
+# Exported Keycloak accounts
+keycloak/realm-export*.json

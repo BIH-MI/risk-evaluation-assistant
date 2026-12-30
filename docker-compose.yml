@@ -5,16 +5,19 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.0.1
     container_name: keycloak-rea
-    # Start in dev mode and import the realm configuration on startup
+    # Start in dev mode. The realm configuration is only imported if the realm does not exist yet.
     command: ["start-dev", "--import-realm"]
     restart: unless-stopped
     environment:
-      # Connect Keycloak to the Postgres Service
-      - DB_VENDOR=postgres
-      - DB_ADDR=postgres
-      - DB_DATABASE=${POSTGRES_DB_NAME}
-      - DB_USER=${POSTGRES_USER}
-      - DB_PASSWORD=${POSTGRES_PASSWORD}
+      # Accounts, roles and signing keys are stored in a separate database of the Postgres
+      # service. Without these settings, they would be lost together with the container.
+      - KC_DB=postgres
+      - KC_DB_URL_HOST=postgres
+      - KC_DB_URL_DATABASE=keycloak
+      - KC_DB_USERNAME=${POSTGRES_USER}
+      - KC_DB_PASSWORD=${POSTGRES_PASSWORD}
+      # Postgres accepts 100 connections, and Keycloak must leave some of them for the backend
+      - KC_DB_POOL_MAX_SIZE=50
 
       # Create the initial Admin User
       - KC_BOOTSTRAP_ADMIN_USERNAME=${KEYCLOAK_ADMIN_USER}
@@ -42,7 +45,29 @@ services:
       # Mount the custom REA Keycloak login theme
       - ./rea-theme:/opt/keycloak/themes/rea-theme
     depends_on:
-      - postgres
+      keycloak-database:
+        condition: service_completed_successfully
+    networks:
+      - rea-network
+
+  # Creates the database for Keycloak if it does not exist yet, and stops. The setup scripts of
+  # the Postgres image are no alternative, because they skip data folders that already exist.
+  keycloak-database:
+    image: postgres:16.3-alpine
+    container_name: keycloak-database-rea
+    command:
+      - sh
+      - -c
+      - psql -d postgres -tAc "SELECT datname FROM pg_database" | grep -qx keycloak || createdb keycloak
+    environment:
+      - PGHOST=postgres
+      - PGUSER=${POSTGRES_USER}
+      - PGPASSWORD=${POSTGRES_PASSWORD}
+    # This container stores nothing, so it needs no volume for the data folder of the image
+    tmpfs: /var/lib/postgresql/data
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - rea-network
 
@@ -59,8 +84,14 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      # Persist database data to a local folder './pgdata'
+      # Persist the data of REA and Keycloak to a local folder './pgdata'
       - ./pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Checks the network address, because the server for the first setup only listens on a socket
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
     networks:
       - rea-network
 

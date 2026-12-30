@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
-import { unstable_useBlocker as useBlocker } from "react-router-dom";
+import { useBlocker } from "react-router-dom";
 
 import RADialog from "components/feedback/RADialog";
 

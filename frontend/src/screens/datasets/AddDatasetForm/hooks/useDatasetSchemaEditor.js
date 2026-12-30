@@ -131,12 +131,7 @@ export function useDatasetSchemaEditor({ tables, setTables, setErrors, t }) {
         const tableId = createId();
         setTables((currentTables) => [
           ...currentTables,
-          {
-            _localTableId: tableId,
-            name: file.name,
-            originalFileName: file.name,
-            isParsing: true,
-          },
+          { _localTableId: tableId, name: file.name, isParsing: true },
         ]);
         profileUploadedFile(file, tableId);
       });

@@ -1,8 +1,6 @@
 import { getCountsForDataType } from "features/attributeProfiling/attributeStatistics";
 import { toAttributeSchemaPayload } from "screens/datasets/utils/attributePayload";
 
-const removeCsvExtension = (name) => name.replace(/\.csv$/i, "");
-
 /**
  * Only the schema and aggregate counts are listed here. Example values, value
  * frequencies, and file contents must never be added.
@@ -19,13 +17,8 @@ const buildAttributePayload = (column) => ({
   ...getCountsForDataType(column.countsByMarkerRule, column.level),
 });
 
-const buildTablePayload = ({ name, originalFileName, columnMeta = [] }) => ({
-  name: removeCsvExtension(name),
-  // Browsers only tell the name of a file, not its folder.
-  originalTableName:
-    originalFileName === undefined
-      ? null
-      : removeCsvExtension(originalFileName),
+const buildTablePayload = ({ name, columnMeta = [] }) => ({
+  name: name.replace(/\.csv$/i, ""),
   attributes: columnMeta.map(buildAttributePayload),
 });
 

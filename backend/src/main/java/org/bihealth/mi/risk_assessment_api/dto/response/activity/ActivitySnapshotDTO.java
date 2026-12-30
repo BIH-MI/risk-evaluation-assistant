@@ -88,12 +88,7 @@ public record ActivitySnapshotDTO(
     public record DatasetSnapshot(Long id, long version, List<TableSnapshot> tables) {
     }
 
-    public record TableSnapshot(
-            Long id,
-            String name,
-            // Null if the source was not recorded, see DatasetTable.
-            String originalTableName
-    ) {
+    public record TableSnapshot(Long id, String name) {
     }
 
     /**

@@ -310,7 +310,7 @@ public class ActivitySnapshotService {
     private DatasetSnapshot copyDataset(Dataset dataset) {
         List<TableSnapshot> tables = dataset.getTables().stream()
                 .sorted(Comparator.comparing(DatasetTable::getId))
-                .map(table -> new TableSnapshot(table.getId(), table.getName(), table.getOriginalTableName()))
+                .map(table -> new TableSnapshot(table.getId(), table.getName()))
                 .toList();
         return new DatasetSnapshot(dataset.getId(), dataset.getVersion(), tables);
     }

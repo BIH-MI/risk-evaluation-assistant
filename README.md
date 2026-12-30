@@ -40,6 +40,8 @@ Accounts, roles, and settings are stored in the database `keycloak` of the same 
 
 REA links every user name to the permanent ID of its Keycloak account. A new account with the name of an earlier one can therefore not sign in to REA until an administrator has confirmed that it belongs to the same person, see [Confirm the Accounts](#confirm-the-accounts).
 
+Access tokens are valid for 15 minutes and are renewed automatically while REA is open. The backend accepts a token until it expires. If you remove a role or an account, the change therefore takes effect after about 15 minutes at the latest.
+
 #### Application Roles
 
 REA uses two application roles:
@@ -117,7 +119,7 @@ docker rmi keycloak-export
 Set `KC_REALM_FILE=realm-export.json` in your environment file and start the new version. Keycloak then imports the accounts with their IDs, roles, and passwords. Afterwards:
 
 - Delete `keycloak/realm-export.json`. It contains the password hashes and the signing keys of your installation.
-- The import also keeps the previous settings. Check these in the Keycloak console: demo accounts (delete them) and the secret of the client `rea-backend` (create a new one and enter it in your environment file).
+- The import also keeps the previous settings. Check these in the Keycloak console: demo accounts (delete them), the secret of the client `rea-backend` (create a new one and enter it in your environment file), and the lifespan of access tokens (15 minutes, Realm settings, Tokens).
 
 #### Confirm the Accounts
 

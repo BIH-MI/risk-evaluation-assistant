@@ -11,7 +11,7 @@
   "defaultLocale": "en",
   "enabled": true,
   "defaultSignatureAlgorithm": "RS256",
-  "accessTokenLifespan": 86400,
+  "accessTokenLifespan": 900,
   "registrationAllowed": true,
   "registrationEmailAsUsername": false,
   "rememberMe": true,

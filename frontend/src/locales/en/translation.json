@@ -264,6 +264,7 @@
       "noColumns": "No columns were found in {{name}}. The first row must contain the attribute names.",
       "unreadable": "{{name}} could not be read.",
       "duplicateColumns": "{{name}} was not added, because several columns have the same name: {{columns}}. Please correct the first row of the file.",
+      "unclearDelimiter": "{{name}} was not added, because it is not clear which character separates the columns. If attribute names in the first row contain commas, semicolons, or similar characters, please put these names in quotation marks or rename them.",
       "unsupportedEncoding": "This file uses an unsupported character encoding. Please save it as a UTF-8 CSV file and try again."
     },
     "warnings": {

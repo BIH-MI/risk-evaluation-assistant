@@ -266,6 +266,7 @@
       "noColumns": "In {{name}} wurden keine Spalten gefunden. Die erste Zeile muss die Attributnamen enthalten.",
       "unreadable": "{{name}} konnte nicht gelesen werden.",
       "duplicateColumns": "{{name}} wurde nicht hinzugefügt, weil mehrere Spalten denselben Namen haben: {{columns}}. Bitte korrigieren Sie die erste Zeile der Datei.",
+      "unclearDelimiter": "{{name}} wurde nicht hinzugefügt, weil nicht eindeutig ist, welches Zeichen die Spalten trennt. Falls Attributnamen in der ersten Zeile Kommas, Semikolons oder ähnliche Zeichen enthalten, setzen Sie diese Namen bitte in Anführungszeichen oder benennen Sie sie um.",
       "unsupportedEncoding": "Diese Datei verwendet eine nicht unterstützte Zeichenkodierung. Bitte speichern Sie sie als CSV-Datei mit UTF-8-Kodierung und versuchen Sie es erneut."
     },
     "warnings": {

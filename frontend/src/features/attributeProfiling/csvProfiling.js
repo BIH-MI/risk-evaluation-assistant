@@ -15,12 +15,20 @@ const CHUNK_SIZE = 1024 * 1024;
 // schema is still detected, but no statistics are calculated.
 const MAX_KEPT_VALUES = 2_000_000;
 
+// The delimiters that Papa Parse recognizes.
+const DELIMITERS = [",", ";", "\t", "|", Papa.RECORD_SEP, Papa.UNIT_SEP];
+
+// Quotes only enclose a value if they are at the start of a field. Quotes within the value
+// are doubled.
+const QUOTED_VALUE = /(^|[,;\t|\r\n])("[^"]*")+/g;
+
 const EXAMPLE_COUNT = 3;
 const EXAMPLE_MAX_LENGTH = 60;
 
 export const CSV_ERROR = Object.freeze({
   NO_COLUMNS: "noColumns",
   DUPLICATE_COLUMNS: "duplicateColumns",
+  UNCLEAR_DELIMITER: "unclearDelimiter",
   UNREADABLE: "unreadable",
   UNSUPPORTED_ENCODING: "unsupportedEncoding",
 });
@@ -37,6 +45,50 @@ export class CsvProfilingError extends Error {
     this.code = code;
     this.columnNames = columnNames;
   }
+}
+
+/**
+ * Finds the character that separates the columns. It has to divide the header and at least
+ * half of the records into the same number of fields.
+ *
+ * Papa Parse only compares neighboring rows with each other. One incomplete record can
+ * therefore be enough to make it prefer a character that only occurs within values, such as
+ * the semicolon in "A1;B1".
+ *
+ * @param {string} text - Beginning of the file.
+ * @returns {string|undefined} undefined if no delimiter fits, for example because the file
+ *   has only one column. Papa Parse then decides as usual.
+ * @throws {CsvProfilingError} if several delimiters fit. Choosing one would be a guess, and
+ *   nobody would notice a wrong one.
+ */
+function detectDelimiter(text) {
+  // Delimiters and line breaks between quotes belong to a value.
+  const textWithoutQuotes = text.replace(QUOTED_VALUE, "$1x");
+
+  const fitsFile = (delimiter) => {
+    const [header = [], ...records] = Papa.parse(textWithoutQuotes, {
+      delimiter,
+      skipEmptyLines: true,
+    }).data;
+    // A space after every delimiter belongs to the delimiter, see below.
+    const dividesHeader = header.slice(1).some((name) => !name.startsWith(" "));
+    const matchingRecords = records.filter(
+      ({ length }) => length === header.length
+    );
+    return dividesHeader && matchingRecords.length >= records.length / 2;
+  };
+
+  // Some files have a space after every delimiter, in the header and in the records. If only
+  // the header has it, the character belongs to a name, such as the comma in "height, cm".
+  // Both forms are therefore checked separately.
+  const fittingDelimiters = DELIMITERS.filter(
+    (delimiter) => fitsFile(delimiter) || fitsFile(`${delimiter} `)
+  );
+
+  if (fittingDelimiters.length > 1) {
+    throw new CsvProfilingError(CSV_ERROR.UNCLEAR_DELIMITER);
+  }
+  return fittingDelimiters[0];
 }
 
 /**
@@ -146,10 +198,11 @@ const countMalformedRecords = (errors) =>
  */
 export async function profileCsvFile(file) {
   // Fails if the file was moved or deleted after its selection.
-  const { source, encoding } = await createCsvFileSource(
-    file,
-    CHUNK_SIZE
-  ).catch(() => {
+  const [{ source, encoding }, fileStart] = await Promise.all([
+    createCsvFileSource(file, CHUNK_SIZE),
+    // Decoded as UTF-8. Delimiters and quotes are the same characters in the other encoding.
+    file.slice(0, CHUNK_SIZE).text(),
+  ]).catch(() => {
     throw new CsvProfilingError(CSV_ERROR.UNREADABLE);
   });
   // Statistics of incorrectly decoded values would look valid, so nothing is counted.
@@ -206,6 +259,7 @@ export async function profileCsvFile(file) {
 
     Papa.parse(source, {
       header: true,
+      delimiter: detectDelimiter(fileStart),
       skipEmptyLines: true,
       chunkSize: CHUNK_SIZE,
       encoding,

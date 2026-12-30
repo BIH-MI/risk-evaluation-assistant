@@ -1,6 +1,7 @@
 package org.bihealth.mi.risk_assessment_api.service;
 
 
+import jakarta.ws.rs.NotFoundException;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.resource.UsersResource;
 import org.keycloak.representations.idm.UserRepresentation;
@@ -8,8 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Objects;
-import java.util.stream.Collectors;
+import java.util.Optional;
 
 /**
  * Service for interacting with the Keycloak Admin API to fetch user information.
@@ -67,29 +67,30 @@ public class KeycloakUserService {
      * Fetches exactly one user by their username (exact match).
      *
      * @param username The exact username to search for.
-     * @return The matching UserRepresentation, or null if not found.
+     * @return The user, or an empty result if there is none.
      */
-    public UserRepresentation getUserByUsername(String username) {
-        // Limit to one result because callers only need the representation used
-        // to display an existing username.
-        List<UserRepresentation> matches = keycloak
+    public Optional<UserRepresentation> getUserByUsername(String username) {
+        // The name is compared again, because Keycloak ignores the case and empty names.
+        return keycloak
                 .realm(realm)
                 .users()
-                .search(username, 0, 1);
-        return matches.isEmpty() ? null : matches.get(0);
+                .searchByUsername(username, true)
+                .stream()
+                .filter(user -> user.getUsername().equals(username))
+                .findFirst();
     }
 
     /**
-     * Performs a batch lookup of users from a list of usernames.
+     * Fetches one user by the permanent ID of the account.
      *
-     * @param usernames The list of usernames to fetch.
-     * @return A list of found UserRepresentation objects. Any usernames not found are omitted.
+     * @param accountId The ID of the Keycloak account.
+     * @return The user, or an empty result if the account was deleted.
      */
-    public List<UserRepresentation> getUsersByUsernames(List<String> usernames) {
-        // Preserve input order for users that are found; missing users are simply omitted.
-        return usernames.stream()
-                .map(this::getUserByUsername)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+    public Optional<UserRepresentation> getUserById(String accountId) {
+        try {
+            return Optional.of(keycloak.realm(realm).users().get(accountId).toRepresentation());
+        } catch (NotFoundException e) {
+            return Optional.empty();
+        }
     }
 }

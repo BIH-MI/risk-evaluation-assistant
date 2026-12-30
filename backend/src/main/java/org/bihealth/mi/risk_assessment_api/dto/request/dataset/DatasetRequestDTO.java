@@ -35,6 +35,7 @@ public class DatasetRequestDTO {
     /**
      * Converts this DTO into a new, non-persisted Dataset entity graph.
      * This method orchestrates the conversion of its nested table and attribute DTOs.
+     * The service adds the shared users, because their names have to be checked.
      *
      * @param creatorUsername The username of the user creating the dataset.
      * @return A complete Dataset entity with its nested tables and attributes, ready to be saved by the service layer.
@@ -44,7 +45,6 @@ public class DatasetRequestDTO {
         ds.setCreatorUsername(creatorUsername);
         ds.setName(name);
         ds.setDescription(description);
-        ds.shareWith(sharedUsernames);
 
         if (tables != null) {
             tables.forEach(t -> ds.getTables().add(t.toEntity(ds, creatorUsername)));

@@ -29,6 +29,9 @@ public class DatasetService {
     // Root dataset repository.
     private final DatasetRepository datasetRepository;
 
+    // Links the names of shared users to their accounts.
+    private final UserAccountService userAccountService;
+
     // Activities that depend on the assessments of a dataset.
     private final DependentActivityService dependentActivityService;
 
@@ -52,7 +55,9 @@ public class DatasetService {
      * Creates a new dataset aggregate from the request DTO.
      */
     public DatasetResponseDTO addDataset(DatasetRequestDTO dto, String username, boolean isAdmin) {
-        return save(dto.toEntity(username), username, isAdmin);
+        Dataset dataset = dto.toEntity(username);
+        userAccountService.share(dataset, dto.getSharedUsernames());
+        return save(dataset, username, isAdmin);
     }
 
     /**
@@ -72,7 +77,7 @@ public class DatasetService {
 
         dataset.setName(dto.getName());
         dataset.setDescription(dto.getDescription());
-        dataset.shareWith(dto.getSharedUsernames());
+        userAccountService.share(dataset, dto.getSharedUsernames());
         syncTables(dataset, tables, username);
         return save(dataset, username, isAdmin);
     }

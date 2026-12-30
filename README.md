@@ -38,6 +38,8 @@ The repository also includes `rea-theme/`, a custom Keycloak login theme. Docker
 
 Accounts, roles, and settings are stored in the database `keycloak` of the same PostgreSQL server that REA uses. The realm file is only imported if the realm does not exist yet. Later changes are made in the Keycloak console (`/auth/admin`).
 
+REA links every user name to the permanent ID of its Keycloak account. A new account with the name of an earlier one can therefore not sign in to REA until an administrator has confirmed that it belongs to the same person, see [Confirm the Accounts](#confirm-the-accounts).
+
 #### Application Roles
 
 REA uses two application roles:
@@ -100,6 +102,17 @@ docker rmi keycloak-export
 ```
 
 Set `KC_REALM_FILE=realm-export.json` in your environment file and start the new version. Keycloak then imports the accounts with their IDs, roles, and passwords. Afterwards, delete `keycloak/realm-export.json`. It contains the password hashes and the signing keys of your installation.
+
+#### Confirm the Accounts
+
+Earlier versions only stored the names of users. REA does not decide on its own whether an account with the same name belongs to the same person, and refuses the sign-in until you have confirmed it. List the accounts, compare them with the people you know, and link each confirmed account to its name in REA:
+
+```bash
+docker exec -it postgres-rea psql -U <POSTGRES_USER> -d keycloak -c "SELECT id, username, email, to_timestamp(created_timestamp / 1000) AS created FROM user_entity ORDER BY username"
+docker exec -it postgres-rea psql -U <POSTGRES_USER> -d riskdb -c "INSERT INTO user_accounts (account_id, username) VALUES ('<id>', '<username>')"
+```
+
+New users are linked automatically at their first sign-in. If somebody who is already linked gets a new account, change the `account_id` of the existing row.
 
 ## Developer Guides
 

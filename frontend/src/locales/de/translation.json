@@ -23,6 +23,10 @@
       "failed": "Die Anmeldung hat nicht funktioniert. Prüfen Sie Ihre Verbindung, erlauben Sie Pop-up-Fenster für diese Seite und versuchen Sie es erneut. Sie können die Seite auch neu laden, dann gehen aber nicht gespeicherte Eingaben verloren.",
       "reload": "Seite neu laden"
     },
+    "accountRefused": {
+      "title": "Dieses Konto kann noch nicht verwendet werden",
+      "message": "Der Benutzername „{{username}}“ wird in REA bereits verwendet, ist aber nicht mit Ihrem Konto verknüpft. Bitte wenden Sie sich an die Administration."
+    },
     "unsavedChanges": {
       "title": "Nicht gespeicherte Änderungen",
       "message": "Ihre Änderungen wurden nicht gespeichert. Wenn Sie diese Seite verlassen, gehen sie verloren.",

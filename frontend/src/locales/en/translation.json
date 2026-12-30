@@ -21,6 +21,10 @@
       "failed": "The sign-in did not work. Check your connection, allow pop-up windows for this page and try again. You can also reload the page, but unsaved entries will then be lost.",
       "reload": "Reload page"
     },
+    "accountRefused": {
+      "title": "This account cannot be used yet",
+      "message": "The user name \"{{username}}\" is already used in REA, but not linked to your account. Please contact an administrator."
+    },
     "unsavedChanges": {
       "title": "Unsaved changes",
       "message": "Your changes have not been saved. If you leave this page, they will be lost.",

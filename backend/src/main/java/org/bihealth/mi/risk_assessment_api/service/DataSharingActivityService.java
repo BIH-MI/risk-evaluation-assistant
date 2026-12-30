@@ -65,6 +65,7 @@ public class DataSharingActivityService {
     private final RecipientRepository recipientRepo;
     private final RecipientAssessmentRepository recipientAssessmentRepo;
 
+    private final UserAccountService userAccountService;
     private final AttributeScoringSystemService attributeScoringSystemService;
     private final RiskService riskService;
     private final ActivitySnapshotService snapshotService;
@@ -105,7 +106,7 @@ public class DataSharingActivityService {
     public DataSharingActivityResponseDTO create(DataSharingActivityRequestDTO dto, String username, boolean isAdmin) {
         DataSharingActivity activity = new DataSharingActivity();
         activity.setCreatorUsername(username);
-        activity.shareWith(dto.getSharedUsernames());
+        userAccountService.share(activity, dto.getSharedUsernames());
         applyRequest(activity, dto, username, isAdmin);
         activity.startReview();
         return save(activity, username, isAdmin);
@@ -122,7 +123,7 @@ public class DataSharingActivityService {
         DataSharingActivity activity = findEditableActivity(id, dto.getVersion(), username, isAdmin);
         List<Object> previousInputs = reviewedInputs(activity);
 
-        activity.shareWith(dto.getSharedUsernames());
+        userAccountService.share(activity, dto.getSharedUsernames());
         applyRequest(activity, dto, username, isAdmin);
 
         ReviewStatus newStatus = dto.getReviewStatus();

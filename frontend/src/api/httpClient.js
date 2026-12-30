@@ -1,27 +1,30 @@
 export const apiUrl = process.env.REACT_APP_API_URL || "http://localhost:8080";
 
-let sessionExpired = false;
+let sessionStatus = "active";
 const sessionListeners = new Set();
 
-function setSessionExpired(value) {
-  if (sessionExpired === value) return;
-  sessionExpired = value;
+function setSessionStatus(status) {
+  if (sessionStatus === status) return;
+  sessionStatus = status;
   sessionListeners.forEach((listener) => listener());
 }
 
 /**
  * Tracks whether the current access token has expired or was rejected by the
- * backend (401). The authentication guard owns the single user-facing message for
- * this state, so screens read it to avoid stacking their own error on top.
+ * backend (401), or whether the backend refuses the account itself, because its
+ * user name is already in use. The authentication guard owns the single user-facing
+ * message for these states, so screens read them to avoid stacking their own error
+ * on top.
  */
 export const sessionState = {
   subscribe(listener) {
     sessionListeners.add(listener);
     return () => sessionListeners.delete(listener);
   },
-  isExpired: () => sessionExpired,
-  expire: () => setSessionExpired(true),
-  reset: () => setSessionExpired(false),
+  isExpired: () => sessionStatus === "expired",
+  isAccountRefused: () => sessionStatus === "accountRefused",
+  expire: () => setSessionStatus("expired"),
+  reset: () => setSessionStatus("active"),
 };
 
 /**
@@ -41,6 +44,7 @@ export async function handleApiError(res, defaultMsg) {
     const errorData = await res.json();
     if (typeof errorData?.code === "string") {
       code = errorData.code;
+      if (code === "ACCOUNT_NAME_IN_USE") setSessionStatus("accountRefused");
     }
     if (errorData?.message) {
       message = errorData.message;

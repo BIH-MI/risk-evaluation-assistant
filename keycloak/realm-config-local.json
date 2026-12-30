@@ -143,6 +143,7 @@
             ]
         },
         {
+            "id": "33c38b19-b86d-4253-a27a-16994820885c",
             "username": "user",
             "firstName": "Greg",
             "lastName": "Johnson",
@@ -161,6 +162,7 @@
             ]
         },
         {
+            "id": "2c4027bc-223e-48ee-9387-3a717a52a3d4",
             "username": "anna.mueller",
             "firstName": "Anna",
             "lastName": "Müller",
@@ -179,6 +181,7 @@
             ]
         },
         {
+            "id": "1f819788-f5f3-4bbc-bd89-948152cd6bda",
             "username": "max.mustermann",
             "firstName": "Max",
             "lastName": "Mustermann",
@@ -197,6 +200,7 @@
             ]
         },
         {
+            "id": "c1c69e18-1f5d-4dc6-a617-009bd83b6981",
             "username": "sophie.becker",
             "firstName": "Sophie",
             "lastName": "Becker",

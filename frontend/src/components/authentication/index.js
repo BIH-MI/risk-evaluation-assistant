@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import PropTypes from "prop-types";
 import { useAuth, hasAuthParams } from "react-oidc-context";
 import { useLocation, Navigate } from "react-router-dom";
 
 import { sessionState } from "api/httpClient";
+import AccountRefusedDialog from "components/authentication/AccountRefusedDialog";
 import SessionEndedDialog from "components/authentication/SessionEndedDialog";
 import FormLoading from "components/feedback/FormLoading";
 import { useSessionExpired } from "hooks/session/useSessionExpired";
@@ -25,6 +26,10 @@ export default function AuthenticationGuard({ children }) {
   } = useAuth();
   const { pathname } = useLocation();
   const sessionExpired = useSessionExpired();
+  const isAccountRefused = useSyncExternalStore(
+    sessionState.subscribe,
+    sessionState.isAccountRefused
+  );
 
   const token = isAuthenticated ? user.access_token : null;
   const userId = isAuthenticated ? user.profile.sub : null;
@@ -68,6 +73,8 @@ export default function AuthenticationGuard({ children }) {
   }
 
   if (!isOpen || isOtherUser) return <FormLoading minHeight="100vh" />;
+
+  if (isAccountRefused) return <AccountRefusedDialog />;
 
   return (
     <>

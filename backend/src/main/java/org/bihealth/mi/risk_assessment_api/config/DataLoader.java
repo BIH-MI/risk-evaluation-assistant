@@ -4,6 +4,7 @@ import org.bihealth.mi.risk_assessment_api.config.demo.leoss.LeossDatasetSeeder;
 import org.bihealth.mi.risk_assessment_api.config.demo.leoss.LeossAssessmentSeeder;
 import org.bihealth.mi.risk_assessment_api.config.demo.cohort.IllustrativeCohortDatasetSeeder;
 import org.bihealth.mi.risk_assessment_api.config.demo.cohort.IllustrativeCohortAssessmentSeeder;
+import org.bihealth.mi.risk_assessment_api.config.demo.shared.DemoAccountSeeder;
 import org.bihealth.mi.risk_assessment_api.config.demo.shared.DemoRecipientSeeder;
 import org.bihealth.mi.risk_assessment_api.config.demo.shared.DemoDataSharingActivitySeeder;
 import org.bihealth.mi.risk_assessment_api.model.configuration.Configuration;
@@ -30,6 +31,7 @@ public class DataLoader implements CommandLineRunner {
     private boolean loadSampleData;
 
     private final RiskConfigurationRepository configRepo;
+    private final DemoAccountSeeder accountSeeder;
     private final LeossDatasetSeeder leossDatasetSeeder;
     private final LeossAssessmentSeeder leossAssessmentSeeder;
     private final IllustrativeCohortDatasetSeeder cohortDatasetSeeder;
@@ -39,6 +41,7 @@ public class DataLoader implements CommandLineRunner {
     private final TransactionTemplate transactionTemplate;
 
     public DataLoader(RiskConfigurationRepository configRepo,
+                      DemoAccountSeeder accountSeeder,
                       LeossDatasetSeeder leossDatasetSeeder,
                       LeossAssessmentSeeder leossAssessmentSeeder,
                       IllustrativeCohortDatasetSeeder cohortDatasetSeeder,
@@ -47,6 +50,7 @@ public class DataLoader implements CommandLineRunner {
                       DemoDataSharingActivitySeeder activitySeeder,
                       PlatformTransactionManager transactionManager) {
         this.configRepo = configRepo;
+        this.accountSeeder = accountSeeder;
         this.leossDatasetSeeder = leossDatasetSeeder;
         this.leossAssessmentSeeder = leossAssessmentSeeder;
         this.cohortDatasetSeeder = cohortDatasetSeeder;
@@ -60,6 +64,7 @@ public class DataLoader implements CommandLineRunner {
     public void run(String... args) {
         if (!loadSampleData) return;
 
+        loadSafely("links of the demo accounts", accountSeeder::ensureLinks);
         loadSafely("renaming of the example recipients", recipientSeeder::upgradeLegacyRecipientNames);
         loadSafely("LEOSS examples", this::ensureLeossExamples);
         loadSafely("illustrative cohort examples", this::ensureCohortExamples);

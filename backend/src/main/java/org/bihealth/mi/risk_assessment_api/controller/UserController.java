@@ -1,34 +1,34 @@
 package org.bihealth.mi.risk_assessment_api.controller;
 
-import org.bihealth.mi.risk_assessment_api.service.KeycloakUserService;
+import org.bihealth.mi.risk_assessment_api.service.UserAccountService;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * REST controller for fetching user information from the Keycloak identity provider.
  *
  * <p>The endpoints expose only the small user shape needed by sharing controls
- * in the UI. Authentication and user lookup remain delegated to Keycloak and
- * {@link KeycloakUserService}.</p>
+ * in the UI. Authentication and user lookup remain delegated to Keycloak;
+ * {@link UserAccountService} adds the names that REA uses for the accounts.</p>
  */
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
 
-    private final KeycloakUserService keycloakUserService;
+    private final UserAccountService userAccountService;
 
     /**
      * Creates the controller with the Keycloak-backed lookup service.
      */
-    public UserController(KeycloakUserService keycloakUserService) {
-        this.keycloakUserService = keycloakUserService;
+    public UserController(UserAccountService userAccountService) {
+        this.userAccountService = userAccountService;
     }
 
     /**
@@ -41,27 +41,7 @@ public class UserController {
     public ResponseEntity<List<Map<String, Object>>> getUsers(
             @RequestParam(value = "search", required = false, defaultValue = "") String search
     ) {
-        List<UserRepresentation> users;
-
-        if (search.isEmpty()) {
-            users = keycloakUserService.findUsersByName("");
-        } else {
-            users = keycloakUserService.findUsersByName(search);
-        }
-
-        // Return only fields the UI needs for display/search. The admin account
-        // is hidden because it is a setup/system identity, not a share target.
-        List<Map<String, Object>> filteredUsers = users.stream()
-                .filter(user -> !"admin".equalsIgnoreCase(user.getUsername()))
-                .map(user -> {
-                    Map<String, Object> userMap = new HashMap<>();
-                    userMap.put("firstName", user.getFirstName());
-                    userMap.put("lastName", user.getLastName());
-                    userMap.put("username", user.getUsername());
-                    return userMap;
-                }).collect(Collectors.toList());
-
-        return ResponseEntity.ok(filteredUsers);
+        return ResponseEntity.ok(toResponse(userAccountService.searchUsers(search)));
     }
 
     /**
@@ -78,20 +58,25 @@ public class UserController {
     public ResponseEntity<List<Map<String, Object>>> getUsersByUsernames(
             @RequestBody List<String> usernames
     ) {
-        List<UserRepresentation> users = keycloakUserService.getUsersByUsernames(usernames);
+        return ResponseEntity.ok(toResponse(userAccountService.findUsers(usernames)));
+    }
 
-        // Keep the batch response shape aligned with the search endpoint so the
-        // frontend can resolve existing shared usernames consistently.
-        List<Map<String, Object>> result = users.stream()
-                .filter(user -> !"admin".equalsIgnoreCase(user.getUsername()))
-                .map(user -> {
-                    Map<String, Object> m = new HashMap<>();
-                    m.put("username", user.getUsername());
-                    m.put("firstName", user.getFirstName());
-                    m.put("lastName", user.getLastName());
-                    return m;
-                }).collect(Collectors.toList());
-
-        return ResponseEntity.ok(result);
+    /**
+     * Returns only fields the UI needs for display/search. The admin account is hidden
+     * because it is a setup/system identity, not a share target.
+     */
+    private List<Map<String, Object>> toResponse(Map<String, UserRepresentation> accountsByUsername) {
+        List<Map<String, Object>> users = new ArrayList<>();
+        accountsByUsername.forEach((username, account) -> {
+            if ("admin".equalsIgnoreCase(username)) {
+                return;
+            }
+            Map<String, Object> user = new HashMap<>();
+            user.put("username", username);
+            user.put("firstName", account.getFirstName());
+            user.put("lastName", account.getLastName());
+            users.add(user);
+        });
+        return users;
     }
 }

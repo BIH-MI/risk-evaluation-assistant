@@ -81,6 +81,11 @@ Role helper checks live in:
 
 - `backend/src/main/java/org/bihealth/mi/risk_assessment_api/security/SecurityUtils.java`
 
+Records contain the names of their owners and shared users. A filter ensures that a name always stands for the same Keycloak account, also if the account is renamed or replaced by another one:
+
+- `backend/src/main/java/org/bihealth/mi/risk_assessment_api/security/UserAccountFilter.java`
+- `backend/src/main/java/org/bihealth/mi/risk_assessment_api/service/UserAccountService.java`
+
 REA currently uses:
 
 - `ROLE_ADMIN`
@@ -96,6 +101,8 @@ Keycloak realm imports live in the root project:
 - `keycloak/realm-config.json`
 
 The local realm contains demo users for local login. Production should use real users, secure credentials, correct redirect URIs, and the deployed domain.
+
+The demo records belong to demo users with fixed IDs. If you change these IDs, update `DemoAccountSeeder` as well.
 
 The custom login theme is in:
 

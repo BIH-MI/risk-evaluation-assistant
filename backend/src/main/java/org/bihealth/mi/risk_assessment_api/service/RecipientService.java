@@ -28,6 +28,9 @@ public class RecipientService {
     // Root repository for recipient records.
     private final RecipientRepository recipientRepository;
 
+    // Links the names of shared users to their accounts.
+    private final UserAccountService userAccountService;
+
     // Activities that depend on a recipient.
     private final DependentActivityService dependentActivityService;
 
@@ -63,7 +66,7 @@ public class RecipientService {
     public RecipientResponseDTO createRecipient(RecipientRequestDTO dto, String username, boolean isAdmin) {
         Recipient recipient = new Recipient();
         recipient.setCreatorUsername(username);
-        recipient.shareWith(dto.getSharedUsernames());
+        userAccountService.share(recipient, dto.getSharedUsernames());
         applyRequest(recipient, dto);
         return save(recipient, username, isAdmin);
     }
@@ -76,7 +79,7 @@ public class RecipientService {
         AccessPolicy.permissionsFor(recipient, username, isAdmin).requireEdit();
         recipient.requireVersion(dto.getVersion());
 
-        recipient.shareWith(dto.getSharedUsernames());
+        userAccountService.share(recipient, dto.getSharedUsernames());
         applyRequest(recipient, dto);
         return save(recipient, username, isAdmin);
     }

@@ -18,5 +18,6 @@ pgdata/
 # Ignore SSL certificates and private keys
 nginx/certs/
 
-# Exported Keycloak accounts
+# Private copies of the environment files and exported Keycloak accounts
+.env.*.local
 keycloak/realm-export*.json

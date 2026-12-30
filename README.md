@@ -25,10 +25,10 @@ REA is implemented as a three-tier, containerized web application orchestrated w
 
 ## Configurations
 
-This section outlines the basic configurations available for the application. Docker Compose uses one environment file to configure Keycloak, Nginx, PostgreSQL, and the Spring Boot backend.
+This section outlines the basic configurations available for the application. Docker Compose uses one environment file to configure Keycloak, Nginx, PostgreSQL, and the Spring Boot backend. Every Compose command needs this file, also `down` and `logs`.
 
-- **Local (`.env.local`)**: Uses `KC_REALM_FILE=realm-config-local.json` to import the localhost Keycloak realm and enables backend sample data through setup variables such as `APP_SETUP_LOAD_SAMPLE_DATA`.
-- **Production (`.env.prod`)**: Treat this file as a template. Before deployment, configure the production Keycloak realm, TLS certificates, and Nginx reverse-proxy settings for your domain.
+- **Local (`.env.local`)**: Uses `KC_REALM_FILE=realm-config-local.json` to import the localhost Keycloak realm with demo accounts and enables backend sample data through `APP_SETUP_LOAD_SAMPLE_DATA=true`. Its credentials are public, so never use this file for a server that others can reach.
+- **Production (`.env.prod`)**: A template without credentials, accounts, and sample data. See [Run the Application in Production](#4-run-the-application-in-production).
 
 ### 🔐 Keycloak
 
@@ -88,7 +88,20 @@ The local realm provides these demo accounts:
 
 These credentials are for local development only. The full list of imported local users is defined in `keycloak/realm-config-local.json`.
 
-### 4. Upgrade an Existing Installation
+### 4. Run the Application in Production
+
+1. Copy `.env.prod` to `.env.prod.local`, which Git ignores, and fill in the empty values. Docker Compose stops with an error if required credentials are missing.
+2. Adapt the URLs in `keycloak/realm-config.json` and the server name in `nginx/conf.d/default.conf` to your domain, and copy the TLS certificate to `nginx/certs/`.
+3. Start the application:
+
+   ```bash
+   docker-compose --env-file .env.prod.local up -d --build
+   ```
+
+4. There are no accounts in the beginning. Register the first one in REA and give it the realm role `ADMIN` in the Keycloak console. All other accounts are simple users.
+5. Users can only reset a forgotten password if you enter a mail account in the Keycloak console (Realm settings, Email).
+
+### 5. Upgrade an Existing Installation
 
 Earlier versions stored the accounts inside of the Keycloak container, so they are lost as soon as the container is replaced. Back up your database first, and export the accounts **before** you start the new version:
 
@@ -101,7 +114,10 @@ docker rm keycloak-export
 docker rmi keycloak-export
 ```
 
-Set `KC_REALM_FILE=realm-export.json` in your environment file and start the new version. Keycloak then imports the accounts with their IDs, roles, and passwords. Afterwards, delete `keycloak/realm-export.json`. It contains the password hashes and the signing keys of your installation.
+Set `KC_REALM_FILE=realm-export.json` in your environment file and start the new version. Keycloak then imports the accounts with their IDs, roles, and passwords. Afterwards:
+
+- Delete `keycloak/realm-export.json`. It contains the password hashes and the signing keys of your installation.
+- The import also keeps the previous settings. Check these in the Keycloak console: demo accounts (delete them) and the secret of the client `rea-backend` (create a new one and enter it in your environment file).
 
 #### Confirm the Accounts
 

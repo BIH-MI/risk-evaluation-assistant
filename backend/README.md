@@ -100,7 +100,7 @@ Keycloak realm imports live in the root project:
 - `keycloak/realm-config-local.json`
 - `keycloak/realm-config.json`
 
-The local realm contains demo users for local login. Production should use real users, secure credentials, correct redirect URIs, and the deployed domain.
+The local realm contains demo users for local login. The production realm contains neither users nor secrets: Keycloak replaces `${REA_BACKEND_CLIENT_SECRET}` by the value of the environment file during the import. Never add real credentials to these files.
 
 The demo records belong to demo users with fixed IDs. If you change these IDs, update `DemoAccountSeeder` as well.
 
@@ -134,7 +134,7 @@ It is controlled by:
 - `APP_SETUP_LOAD_SAMPLE_DATA`
 - `app.setup.load-sample-data`
 
-Use this loader only for local/demo data. Do not rely on it for production records.
+Use this loader only for local/demo data. It is switched off unless the environment file sets the variable to `true`.
 
 ### Attribute Scale Values
 

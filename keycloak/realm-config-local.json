@@ -102,7 +102,6 @@
         "ssl": "true",
         "starttls": "false",
         "user": "",
-        "password": "wfsblranarplnafo",
         "from": "",
         "fromDisplayName": "Risk Evaluation Assistant",
         "envelopeFrom": "",

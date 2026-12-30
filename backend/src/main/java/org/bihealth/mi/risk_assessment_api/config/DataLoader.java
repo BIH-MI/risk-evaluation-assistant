@@ -26,8 +26,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Order(3)
 @Component
 public class DataLoader implements CommandLineRunner {
-    // Allows deployments and tests to opt out of creating demo records.
-    @Value("${app.setup.load-sample-data:true}")
+    // Demo records are only created on request, so that no installation contains them by mistake.
+    @Value("${app.setup.load-sample-data:false}")
     private boolean loadSampleData;
 
     private final RiskConfigurationRepository configRepo;

@@ -26,12 +26,11 @@ The local Spring profile reads:
 ## Useful Commands
 
 ```bash
-./mvnw -DskipTests compile
-./mvnw test
+./mvnw compile
 ./mvnw spring-boot:run
 ```
 
-`./mvnw -DskipTests compile` is the fastest validation command for backend compile errors.
+`./mvnw compile` is the fastest validation command for backend compile errors.
 
 ## Important Change Points
 
@@ -184,8 +183,7 @@ The UI uses the configured `/api/v3/api-docs` paths so it works behind Nginx.
 
 Before finishing a backend change:
 
-1. Run `./mvnw -DskipTests compile`.
-2. Run targeted tests if the changed service has coverage.
-3. Verify request and response DTOs match the frontend API wrappers.
-4. If a change affects startup data, test with a fresh local database or confirm the loader is idempotent.
-5. If a change affects roles or auth, update the Keycloak realm and frontend permission behavior.
+1. Run `./mvnw compile`.
+2. Verify request and response DTOs match the frontend API wrappers.
+3. If a change affects startup data, try it with a fresh local database or confirm the loader is idempotent.
+4. If a change affects roles or auth, update the Keycloak realm and frontend permission behavior.

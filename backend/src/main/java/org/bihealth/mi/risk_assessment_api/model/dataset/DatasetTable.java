@@ -48,7 +48,7 @@ public class DatasetTable extends AuditableEntity {
     private List<DatasetTableAssessment> assessments = new ArrayList<>();
 
     /**
-     * Convenience constructor used by seed/test code when creating a table with
+     * Convenience constructor used by seed code when creating a table with
      * an already-known parent dataset.
      */
     public DatasetTable(String name, Dataset dataset) {

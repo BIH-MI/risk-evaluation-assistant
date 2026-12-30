@@ -28,7 +28,6 @@ The dev server reads `frontend/.env.development`. Production builds read `fronte
 ```bash
 npm start
 npm run build
-npm test
 ```
 
 `npm run build` is the main validation command for frontend changes.

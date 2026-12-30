@@ -42,15 +42,13 @@
   "scripts": {
     "start": "node scripts/withBuildInfo.js start",
     "build": "node scripts/withBuildInfo.js build",
-    "test": "react-scripts test",
     "eject": "react-scripts eject",
     "install:clean": "rm -rf node_modules/ && rm -rf package-lock.json && npm install && npm start",
     "build-keycloak-theme": "npm run build && keycloakify build"
   },
   "eslintConfig": {
     "extends": [
-      "react-app",
-      "react-app/jest"
+      "react-app"
     ]
   },
   "browserslist": {

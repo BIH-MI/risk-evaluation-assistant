@@ -19,8 +19,8 @@ RUN mvn ${MAVEN_OPTS} dependency:go-offline
 # Copy the source code
 COPY src ./src
 
-# Build the JAR file (skipping tests to speed up deployment)
-RUN mvn ${MAVEN_OPTS} clean package -DskipTests
+# Build the JAR file
+RUN mvn ${MAVEN_OPTS} clean package
 
 # =======================================================
 # STAGE 2: RUNTIME (JRE Only)

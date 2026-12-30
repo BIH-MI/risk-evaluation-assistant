@@ -19,10 +19,10 @@ export function profileCsvInBackground(file) {
   if (!worker) return profileCsvFile(file);
 
   return new Promise((resolve, reject) => {
-    worker.onmessage = ({ data: { profile, errorCode } }) => {
+    worker.onmessage = ({ data: { profile, errorCode, columnNames } }) => {
       worker.terminate();
       if (profile) resolve(profile);
-      else reject(new CsvProfilingError(errorCode));
+      else reject(new CsvProfilingError(errorCode, columnNames));
     };
     worker.onerror = () => {
       worker.terminate();

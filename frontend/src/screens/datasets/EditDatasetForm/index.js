@@ -35,6 +35,7 @@ import { updateDataset } from "../../../store/datasets/datasetsThunks";
 import { useUnsavedChanges } from "../../../hooks/editing/useUnsavedChanges";
 import { useVersionedRecord } from "../../../hooks/editing/useVersionedRecord";
 import { useSharedUsers } from "../../../hooks/users/useSharedUsers";
+import { describeAttributeNameProblem } from "../../../utils/attributeNames";
 import { getErrorMessage } from "../../../utils/errors";
 
 // The columns fit without horizontal scrolling on desktop.
@@ -121,6 +122,18 @@ export default function EditDatasetForm({ isViewMode = false }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isReadOnly) return;
+
+    const nameProblem = describeAttributeNameProblem(
+      tables.map((table) => ({
+        name: table.name,
+        attributeNames: table.attributes.map((attribute) => attribute.name),
+      })),
+      t
+    );
+    if (nameProblem) {
+      setSubmitError(nameProblem);
+      return;
+    }
     if (incompatibleAttributes.length > 0) {
       setSubmitError(
         t("datasets.alerts.incompatibleScale", {

@@ -95,7 +95,12 @@ export function useDatasetSchemaEditor({ tables, setTables, setErrors, t }) {
           ...current,
           tables: t(
             `attributeProfiling.errors.${error.code || CSV_ERROR.UNREADABLE}`,
-            { name: file.name }
+            {
+              name: file.name,
+              columns: error.columnNames
+                ?.map((name) => name || t("attributeProfiling.unnamedColumn"))
+                .join(", "),
+            }
           ),
         }));
         setTables((currentTables) =>

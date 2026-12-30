@@ -174,6 +174,7 @@
       "onlyCsv": "Alle Dateien müssen .csv sein",
       "parsingInProgress": "Bitte warten Sie, bis alle CSV-Dateien fertig verarbeitet wurden.",
       "attributeNameRequired": "Jedes Attribut benötigt einen Namen.",
+      "duplicateAttributeName": "Der Attributname „{{name}}“ wird in „{{table}}“ mehrfach verwendet. Bitte geben Sie jedem Attribut einen eigenen Namen.",
       "incompatibleScale": "Das Skalenniveau von „{{name}}“ passt nicht zum Datentyp. Bitte wählen Sie ein anderes."
     },
     "form": {
@@ -223,6 +224,7 @@
   },
   "attributeProfiling": {
     "notAvailable": "k. A.",
+    "unnamedColumn": "(ohne Namen)",
     "localProcessing": "CSV-Dateien werden in Ihrem Browser analysiert. Gespeichert werden nur das Schema und zusammengefasste Statistiken, niemals einzelne Werte.",
     "showStatistics": "Statistiken zu {{name}} anzeigen",
     "dataTypes": {
@@ -263,6 +265,7 @@
     "errors": {
       "noColumns": "In {{name}} wurden keine Spalten gefunden. Die erste Zeile muss die Attributnamen enthalten.",
       "unreadable": "{{name}} konnte nicht gelesen werden.",
+      "duplicateColumns": "{{name}} wurde nicht hinzugefügt, weil mehrere Spalten denselben Namen haben: {{columns}}. Bitte korrigieren Sie die erste Zeile der Datei.",
       "unsupportedEncoding": "Diese Datei verwendet eine nicht unterstützte Zeichenkodierung. Bitte speichern Sie sie als CSV-Datei mit UTF-8-Kodierung und versuchen Sie es erneut."
     },
     "warnings": {

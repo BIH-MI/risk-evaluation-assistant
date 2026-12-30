@@ -1,3 +1,4 @@
+import { describeAttributeNameProblem } from "utils/attributeNames";
 import { isCompatibleScale } from "utils/MeasurementScale";
 
 /** Returns the first problem that prevents saving the tables, or "". */
@@ -9,10 +10,16 @@ export function validateDatasetSubmission({ tables, t }) {
     return t("datasets.alerts.parsingInProgress");
   }
 
+  const nameProblem = describeAttributeNameProblem(
+    tables.map(({ name, columnMeta = [] }) => ({
+      name,
+      attributeNames: columnMeta.map(({ field }) => field),
+    })),
+    t
+  );
+  if (nameProblem) return nameProblem;
+
   const columns = tables.flatMap((table) => table.columnMeta || []);
-  if (columns.some((column) => !column.field.trim())) {
-    return t("datasets.alerts.attributeNameRequired");
-  }
   const incompatibleColumn = columns.find(
     (column) => !isCompatibleScale(column.level, column.measurementScale)
   );

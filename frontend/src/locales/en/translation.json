@@ -172,6 +172,7 @@
       "onlyCsv": "All files must be .csv",
       "parsingInProgress": "Please wait until all CSV files finish parsing.",
       "attributeNameRequired": "Every attribute needs a name.",
+      "duplicateAttributeName": "The attribute name “{{name}}” is used more than once in “{{table}}”. Please give every attribute its own name.",
       "incompatibleScale": "The measurement scale of “{{name}}” does not fit its data type. Please select another one."
     },
     "form": {
@@ -221,6 +222,7 @@
   },
   "attributeProfiling": {
     "notAvailable": "N/A",
+    "unnamedColumn": "(no name)",
     "localProcessing": "CSV files are analyzed in your browser. Only the schema and aggregate statistics are saved, never individual values.",
     "showStatistics": "Show statistics for {{name}}",
     "dataTypes": {
@@ -261,6 +263,7 @@
     "errors": {
       "noColumns": "No columns were found in {{name}}. The first row must contain the attribute names.",
       "unreadable": "{{name}} could not be read.",
+      "duplicateColumns": "{{name}} was not added, because several columns have the same name: {{columns}}. Please correct the first row of the file.",
       "unsupportedEncoding": "This file uses an unsupported character encoding. Please save it as a UTF-8 CSV file and try again."
     },
     "warnings": {

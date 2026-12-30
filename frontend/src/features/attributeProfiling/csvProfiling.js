@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import { findDuplicateNames } from "utils/attributeNames";
 import {
   detectCategoryKind,
   detectMeasurement,
@@ -19,6 +20,7 @@ const EXAMPLE_MAX_LENGTH = 60;
 
 export const CSV_ERROR = Object.freeze({
   NO_COLUMNS: "noColumns",
+  DUPLICATE_COLUMNS: "duplicateColumns",
   UNREADABLE: "unreadable",
   UNSUPPORTED_ENCODING: "unsupportedEncoding",
 });
@@ -29,11 +31,20 @@ const CSV_WARNING = Object.freeze({
 });
 
 export class CsvProfilingError extends Error {
-  constructor(code) {
+  /** @param {string[]} [columnNames] - Columns that caused the error, if it concerns any. */
+  constructor(code, columnNames = []) {
     super(`CSV profiling failed: ${code}`);
     this.code = code;
+    this.columnNames = columnNames;
   }
 }
+
+/**
+ * Finds columns with the same name. Papa Parse silently renames them, for example a second
+ * "age" to "age_1", and lists their original names separately.
+ */
+const findDuplicateColumns = ({ fields, renamedHeaders }) =>
+  findDuplicateNames([...fields, ...Object.values(renamedHeaders ?? {})]);
 
 /** Counts one column from its value frequencies, without another pass over the file. */
 function countValues(
@@ -127,6 +138,9 @@ const countMalformedRecords = (errors) =>
  * for markers such as "NA". Values that do not fit the data type, e.g. text in
  * a numeric column, are counted like all other values.
  *
+ * A file with several columns of the same name is refused. Nobody could tell later which of
+ * them an attribute describes.
+ *
  * @param {File} file CSV file with a header row; it is only read locally.
  * @returns {Promise<{columns: Object[], warnings: Object[]}>}
  */
@@ -197,6 +211,17 @@ export async function profileCsvFile(file) {
       encoding,
       chunk: ({ data, errors, meta }, parser) => {
         if (!columns && meta.fields?.length) {
+          const duplicateColumns = findDuplicateColumns(meta);
+          if (duplicateColumns.length > 0) {
+            reject(
+              new CsvProfilingError(
+                CSV_ERROR.DUPLICATE_COLUMNS,
+                duplicateColumns
+              )
+            );
+            parser.abort();
+            return;
+          }
           columns = meta.fields.map((name) => ({
             name,
             frequencies: new Map(),

@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -26,6 +27,11 @@ import java.util.stream.Collectors;
 @Transactional
 @RequiredArgsConstructor
 public class DatasetService {
+    // The same characters that trim() removes in the browser. Unlike String.strip, it
+    // includes the non-breaking spaces that some spreadsheets add to column names.
+    private static final Pattern SURROUNDING_WHITESPACE =
+            Pattern.compile("^[\\s\\p{Z}\\uFEFF]+|[\\s\\p{Z}\\uFEFF]+$");
+
     // Root dataset repository.
     private final DatasetRepository datasetRepository;
 
@@ -55,6 +61,8 @@ public class DatasetService {
      * Creates a new dataset aggregate from the request DTO.
      */
     public DatasetResponseDTO addDataset(DatasetRequestDTO dto, String username, boolean isAdmin) {
+        requireUniqueAttributeNames(tablesOf(dto));
+
         Dataset dataset = dto.toEntity(username);
         userAccountService.share(dataset, dto.getSharedUsernames());
         return save(dataset, username, isAdmin);
@@ -72,7 +80,8 @@ public class DatasetService {
         AccessPolicy.permissionsFor(dataset, username, isAdmin).requireEdit();
         dataset.requireVersion(dto.getVersion());
 
-        List<DatasetTableRequestDTO> tables = dto.getTables() != null ? dto.getTables() : List.of();
+        List<DatasetTableRequestDTO> tables = tablesOf(dto);
+        requireUniqueAttributeNames(tables);
         applyColumnChangesToAssessments(dataset, tables, username);
 
         dataset.setName(dto.getName());
@@ -120,6 +129,31 @@ public class DatasetService {
 
     private DatasetResponseDTO toResponse(Dataset dataset, String username, boolean isAdmin) {
         return new DatasetResponseDTO(dataset, AccessPolicy.permissionsFor(dataset, username, isAdmin));
+    }
+
+    /**
+     * The name of an attribute is its only link to the column of the source file. Every
+     * attribute therefore needs a name of its own within its table.
+     *
+     * <p>Names that only differ in surrounding whitespace look the same and are refused,
+     * too. No name is changed here: attributes keep exactly the name that was submitted.</p>
+     */
+    private void requireUniqueAttributeNames(List<DatasetTableRequestDTO> tables) {
+        for (DatasetTableRequestDTO table : tables) {
+            Set<String> usedNames = new HashSet<>();
+            for (DatasetTableAttributeRequestDTO attribute : attributesOf(table)) {
+                String name = attribute.getName() == null
+                        ? ""
+                        : SURROUNDING_WHITESPACE.matcher(attribute.getName()).replaceAll("");
+                if (name.isEmpty()) {
+                    throw new IllegalArgumentException("Every attribute needs a name.");
+                }
+                if (!usedNames.add(name)) {
+                    throw new IllegalArgumentException("The attribute name '" + name
+                            + "' is used more than once in the table '" + table.getName() + "'.");
+                }
+            }
+        }
     }
 
     /**
@@ -205,6 +239,10 @@ public class DatasetService {
     private void syncExistingTable(DatasetTable table, DatasetTableRequestDTO tableDTO) {
         table.setName(tableDTO.getName());
         syncAttributes(table, attributesOf(tableDTO));
+    }
+
+    private List<DatasetTableRequestDTO> tablesOf(DatasetRequestDTO datasetDTO) {
+        return datasetDTO.getTables() != null ? datasetDTO.getTables() : List.of();
     }
 
     private List<DatasetTableAttributeRequestDTO> attributesOf(DatasetTableRequestDTO tableDTO) {

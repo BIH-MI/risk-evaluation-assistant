@@ -92,6 +92,8 @@ These credentials are for local development only. The full list of imported loca
 
 ### 4. Run the Application in Production
 
+All example data and accounts in this repository are illustrative. The administrator of an installation is responsible for its credentials. Before others can reach the installation, set unique credentials for the database, the Keycloak administrator and clients, the accounts of REA, and the mail service if you use one. Delete or replace all demo accounts. Credentials that were ever published, also in earlier versions of this repository, must be revoked or replaced wherever they still work.
+
 1. Copy `.env.prod` to `.env.prod.local`, which Git ignores, and fill in the empty values. Docker Compose stops with an error if required credentials are missing.
 2. Adapt the URLs in `keycloak/realm-config.json` and the server name in `nginx/conf.d/default.conf` to your domain, and copy the TLS certificate to `nginx/certs/`.
 3. Start the application:

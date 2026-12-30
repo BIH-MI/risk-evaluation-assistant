@@ -36,6 +36,12 @@ public class DatasetTableAttribute {
     @NotNull
     private String name;
 
+    // Header of the column in the imported CSV file, exactly as it was written there. It
+    // stays the same if the column is renamed. Null if the column was entered by hand or was
+    // saved before this name was recorded.
+    @Column(name = "original_column_name", updatable = false, columnDefinition = "text")
+    private String originalColumnName;
+
     // Stored as an enum name so the schema remains explicit in the database.
     @Column(name = "data_type", nullable = false)
     @Enumerated(EnumType.STRING)

@@ -22,6 +22,10 @@ public class DatasetTableAttributeRequestDTO {
     // Column name as displayed in the dataset schema.
     private String name;
 
+    // Header in the imported file; null if the column was entered by hand. Ignored for
+    // existing columns.
+    private String originalColumnName;
+
     // DataType enum name submitted as a string by the frontend.
     private String dataType;
 
@@ -48,13 +52,14 @@ public class DatasetTableAttributeRequestDTO {
     public DatasetTableAttribute toEntity(DatasetTable table) {
         DatasetTableAttribute attr = new DatasetTableAttribute();
         attr.setTable(table);
+        attr.setOriginalColumnName(originalColumnName);
         applySchemaTo(attr);
         applyStatisticsTo(attr);
         return attr;
     }
 
     /**
-     * Copies everything except the statistics to a new or an existing column.
+     * Copies everything that users can edit to a new or an existing column.
      *
      * @throws IllegalArgumentException if the measurement scale does not fit the data type
      */

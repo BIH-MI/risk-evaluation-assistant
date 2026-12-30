@@ -31,6 +31,12 @@ public class DatasetTable extends AuditableEntity {
     @JsonBackReference
     private Dataset dataset;
 
+    // Name of the imported CSV file without its folder and extension. It stays the same if
+    // the table is renamed. Null if the table was entered by hand or was saved before this
+    // name was recorded.
+    @Column(name = "original_table_name", updatable = false, columnDefinition = "text")
+    private String originalTableName;
+
     // Column definitions in stable ID order for predictable UI rendering.
     @OneToMany(mappedBy = "table", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id ASC")

@@ -21,6 +21,10 @@ public class DatasetTableRequestDTO {
     // Table name shown in the dataset schema.
     private String name;
 
+    // Name of the imported file; null if the table was entered by hand. Ignored for
+    // existing tables.
+    private String originalTableName;
+
     // Column definitions nested under this table.
     private List<DatasetTableAttributeRequestDTO> attributes;
 
@@ -36,6 +40,7 @@ public class DatasetTableRequestDTO {
         tbl.setDataset(parent);
         tbl.setCreatorUsername(creatorUsername);
         tbl.setName(name);
+        tbl.setOriginalTableName(originalTableName);
 
         if (attributes != null) {
             attributes.forEach(a -> tbl.getAttributes().add(a.toEntity(tbl)));

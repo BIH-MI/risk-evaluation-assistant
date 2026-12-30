@@ -20,9 +20,8 @@ export function findDuplicateNames(names) {
 /**
  * Returns the first problem with the attribute names of a dataset, or "".
  *
- * The name of an attribute is its only link to the column of the source file. Every
- * attribute therefore needs a name of its own within its table. The backend checks the
- * same.
+ * Assessments, reports, and exports list the attributes by their name. Every attribute
+ * therefore needs a name of its own within its table. The backend checks the same.
  *
  * @param {Object[]} tables - [{name, attributeNames}]
  */

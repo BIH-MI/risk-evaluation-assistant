@@ -28,6 +28,9 @@ public class DatasetTableResponseDTO {
     private String creatorUsername;
     private String name;
 
+    // Name of the imported file; null if it is not known.
+    private String originalTableName;
+
     // Column schema for this table.
     private List<DatasetTableAttributeResponseDTO> attributes;
 
@@ -41,6 +44,7 @@ public class DatasetTableResponseDTO {
         this.datasetId        = entity.getDataset().getId();
         this.creatorUsername  = entity.getCreatorUsername();
         this.name             = entity.getName();
+        this.originalTableName = entity.getOriginalTableName();
         this.attributes       = entity.getAttributes().stream()
                 .sorted(Comparator.comparing(DatasetTableAttribute::getId))
                 .map(DatasetTableAttributeResponseDTO::new)

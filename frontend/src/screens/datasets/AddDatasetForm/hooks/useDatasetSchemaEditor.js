@@ -32,6 +32,7 @@ const toEditableColumn = ({
 }) => ({
   // The original header keeps identifying the column after a rename.
   columnKey: name,
+  originalColumnName: name,
   field: name,
   level: dataType,
   measurementScale: suggestMeasurementScale({ dataType, name, categoryKind }),
@@ -130,7 +131,12 @@ export function useDatasetSchemaEditor({ tables, setTables, setErrors, t }) {
         const tableId = createId();
         setTables((currentTables) => [
           ...currentTables,
-          { _localTableId: tableId, name: file.name, isParsing: true },
+          {
+            _localTableId: tableId,
+            name: file.name,
+            originalFileName: file.name,
+            isParsing: true,
+          },
         ]);
         profileUploadedFile(file, tableId);
       });

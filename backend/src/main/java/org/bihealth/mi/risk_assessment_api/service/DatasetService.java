@@ -132,8 +132,8 @@ public class DatasetService {
     }
 
     /**
-     * The name of an attribute is its only link to the column of the source file. Every
-     * attribute therefore needs a name of its own within its table.
+     * Assessments, reports, and exports list the attributes by their name. Every attribute
+     * therefore needs a name of its own within its table.
      *
      * <p>Names that only differ in surrounding whitespace look the same and are refused,
      * too. No name is changed here: attributes keep exactly the name that was submitted.</p>
@@ -265,7 +265,7 @@ public class DatasetService {
                     : attributesById.get(attributeDTO.getId());
 
             if (existingAttribute != null) {
-                // The statistics were calculated from the file at registration. Later
+                // The original name and the statistics come from the imported file. Later
                 // edits have no access to the file and must not change them.
                 attributeDTO.applySchemaTo(existingAttribute);
             } else {

@@ -22,9 +22,6 @@ public class DatasetTableAttributeResponseDTO {
     private String name;
     private String dataType;
 
-    // Header of the column in the imported file; null if it is not known.
-    private String originalColumnName;
-
     // Statistical level of measurement; null if it was never recorded.
     private MeasurementScale measurementScale;
 
@@ -51,7 +48,6 @@ public class DatasetTableAttributeResponseDTO {
     private void mapSchema(DatasetTableAttribute entity) {
         this.id = entity.getId();
         this.name = entity.getName();
-        this.originalColumnName = entity.getOriginalColumnName();
         this.dataType = entity.getDataType().name();
         this.measurementScale = entity.getMeasurementScale();
         this.excluded = entity.isExcluded();

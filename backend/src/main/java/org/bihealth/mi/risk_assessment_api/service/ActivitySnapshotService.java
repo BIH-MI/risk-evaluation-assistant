@@ -128,8 +128,8 @@ public class ActivitySnapshotService {
 
     /**
      * Returns a snapshot without the records that the user cannot view. Only administrators
-     * get the details of the scoring. Nobody gets the account of the reviewer, whose name is
-     * part of the review history.
+     * get the details of the scoring. Nobody gets the original names from the imported file or
+     * the account of the reviewer, whose name is part of the review history.
      *
      * <p>A missing assessment is hidden from the user, while null means that the
      * activity had none.</p>
@@ -143,6 +143,7 @@ public class ActivitySnapshotService {
             if (content.path("acceptance") instanceof ObjectNode acceptance) {
                 acceptance.remove("accountId");
             }
+            removeOriginalNames(content);
             if (isAdmin) {
                 return content;
             }
@@ -163,6 +164,19 @@ public class ActivitySnapshotService {
         } catch (JsonProcessingException e) {
             throw new UncheckedIOException("The accepted state cannot be read.", e);
         }
+    }
+
+    /**
+     * Removes the names from the imported file, because no page of REA shows them. The stored
+     * state keeps them.
+     */
+    private void removeOriginalNames(ObjectNode content) {
+        JsonNode datasetAssessment = content.path("datasetAssessment");
+        datasetAssessment.path("attributes")
+                .forEach(attribute -> ((ObjectNode) attribute).remove("originalColumnName"));
+        // The name of the file is no longer recorded, but some snapshots contain it.
+        datasetAssessment.path("dataset").path("tables")
+                .forEach(table -> ((ObjectNode) table).remove("originalTableName"));
     }
 
     /**

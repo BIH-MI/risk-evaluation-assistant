@@ -100,7 +100,7 @@ export default function DataSharingActivities() {
           canAdd
           showTotalEntries
           isSorted
-          searchColumnKey="datasetAssessmentName"
+          searchColumnKey="name"
           searchPlaceholder={t("dataSharingActivities.list.searchPlaceholder")}
           onAddClick={handleAdd}
         />

@@ -246,7 +246,7 @@ public class ActivitySnapshotService {
                         .toList(),
                 scoringSystemName,
                 attributes,
-                assessment.getCreationDate(),
+                assessment.getCreationTime(),
                 copyConfiguration(assessment),
                 questions,
                 attributeScoring

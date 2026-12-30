@@ -8,7 +8,7 @@ import org.bihealth.mi.risk_assessment_api.dto.response.report.GenericRiskRespon
 import org.bihealth.mi.risk_assessment_api.model.activity.ReleaseModel;
 import org.bihealth.mi.risk_assessment_api.model.configuration.ConfigurationProvenance;
 
-import java.time.LocalDateTime;
+import java.time.temporal.Temporal;
 import java.util.List;
 
 /**
@@ -43,7 +43,8 @@ public record ActivitySnapshotDTO(
             List<AttributeSnapshot> attributes,
             // The following fields were added for the Excel report. Earlier snapshots do
             // not contain them, and their values must not be guessed from current records.
-            LocalDateTime creationDate,
+            // Without a time zone in earlier snapshots.
+            Temporal creationDate,
             ConfigurationSnapshot configuration,
             List<QuestionResult> questions,
             // Null for recipient assessments.

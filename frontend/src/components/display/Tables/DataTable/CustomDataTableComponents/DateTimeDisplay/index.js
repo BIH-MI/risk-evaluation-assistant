@@ -1,18 +1,21 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatDate } from 'utils/formatDate';
 import RATypography from '../../../../RATypography';
 import RABox from "../../../../../layout/RABox";
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 
 /**
- * Renders an ISO date/time string as "MM/DD/YYYY HH:MM".
+ * Renders an ISO date/time string in local time and in the selected language.
  * Reusable anywhere you need date + time.
  */
 export default function DateTimeDisplay({ value }) {
+  const { i18n } = useTranslation();
   if (!value) return null;
-  const dt = new Date(value);
-  const date = dt.toLocaleDateString();
-  const time = dt.toLocaleTimeString([], {
+
+  const date = formatDate(value, i18n.language);
+  const time = new Date(value).toLocaleTimeString(i18n.language, {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",

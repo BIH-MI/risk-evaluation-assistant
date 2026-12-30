@@ -4,7 +4,7 @@ import lombok.Getter;
 import org.bihealth.mi.risk_assessment_api.model.EditableEntity;
 import org.bihealth.mi.risk_assessment_api.security.Permissions;
 
-import java.time.LocalDateTime;
+import java.time.temporal.Temporal;
 
 /**
  * Fields that all records with an owner and a version have in common.
@@ -15,12 +15,12 @@ public abstract class EditableRecordResponseDTO {
     private final String creatorUsername;
     private final String name;
     private final String description;
-    private final LocalDateTime creationDate;
+    private final Temporal creationDate;
 
     // Clients send the version back when they save or delete the record.
     private final long version;
     private final String lastModifiedBy;
-    private final LocalDateTime lastModifiedDate;
+    private final Temporal lastModifiedDate;
 
     // What the current user may do with the record.
     private final Permissions permissions;
@@ -30,10 +30,10 @@ public abstract class EditableRecordResponseDTO {
         this.creatorUsername = entity.getCreatorUsername();
         this.name = entity.getName();
         this.description = entity.getDescription();
-        this.creationDate = entity.getCreationDate();
+        this.creationDate = entity.getCreationTime();
         this.version = entity.getVersion();
         this.lastModifiedBy = entity.getLastModifiedBy();
-        this.lastModifiedDate = entity.getLastModifiedDate();
+        this.lastModifiedDate = entity.getLastModificationTime();
         this.permissions = permissions;
     }
 }

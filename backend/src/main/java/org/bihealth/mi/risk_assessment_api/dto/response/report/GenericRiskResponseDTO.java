@@ -9,7 +9,7 @@ import org.bihealth.mi.risk_assessment_api.enums.RecommendedRiskMetric;
 import org.bihealth.mi.risk_assessment_api.enums.ReviewStatus;
 import org.bihealth.mi.risk_assessment_api.model.activity.ReleaseModel;
 
-import java.time.LocalDateTime;
+import java.time.temporal.Temporal;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -288,7 +288,7 @@ public class GenericRiskResponseDTO {
         private String impactClassification;
         private String controlsClassification;
         private String likelihoodClassification;
-        private LocalDateTime recordedAt;
+        private Temporal recordedAt;
     }
 
     /**

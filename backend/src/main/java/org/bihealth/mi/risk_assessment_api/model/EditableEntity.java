@@ -7,8 +7,6 @@ import lombok.Getter;
 import org.bihealth.mi.risk_assessment_api.exception.StaleVersionException;
 import org.hibernate.annotations.ColumnDefault;
 
-import java.time.LocalDateTime;
-
 /**
  * Base class for records that several users can edit.
  *
@@ -51,6 +49,6 @@ public abstract class EditableEntity extends AuditableEntity {
      */
     public void markModified(String username) {
         lastModifiedBy = username;
-        setLastModifiedDate(LocalDateTime.now());
+        onUpdate();
     }
 }

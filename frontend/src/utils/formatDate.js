@@ -10,7 +10,11 @@ export function formatDate(value, language) {
   return isValidDate(date) ? date.toLocaleDateString(language) : "";
 }
 
-/** Formats a timestamp in local time; returns "" without a valid timestamp. */
+/**
+ * Formats a timestamp in local time; returns "" without a valid timestamp.
+ *
+ * Timestamps of older records have no time zone. They are shown as they were recorded.
+ */
 export function formatDateTime(value, language, dateStyle = "medium") {
   if (!value) return "";
   const date = new Date(value);

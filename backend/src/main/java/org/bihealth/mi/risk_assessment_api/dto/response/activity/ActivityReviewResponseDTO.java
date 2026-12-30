@@ -8,7 +8,7 @@ import org.bihealth.mi.risk_assessment_api.enums.ReviewStatus;
 import org.bihealth.mi.risk_assessment_api.model.activity.ActivityReviewEntry;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.temporal.Temporal;
 
 /**
  * Represents one status change in the review history of an activity.
@@ -28,7 +28,7 @@ public class ActivityReviewResponseDTO {
 
     // User responsible for the change and time of the change.
     private String username;
-    private LocalDateTime createdAt;
+    private Temporal createdAt;
 
     // Whether the accepted state was recorded and can be requested.
     private boolean hasSnapshot;
@@ -40,7 +40,7 @@ public class ActivityReviewResponseDTO {
         this.comment = entry.getComment();
         this.nextReassessmentDate = entry.getNextReassessmentDate();
         this.username = entry.getUsername();
-        this.createdAt = entry.getCreatedAt();
+        this.createdAt = entry.getCreationTime();
         this.hasSnapshot = entry.getSnapshot() != null;
     }
 }

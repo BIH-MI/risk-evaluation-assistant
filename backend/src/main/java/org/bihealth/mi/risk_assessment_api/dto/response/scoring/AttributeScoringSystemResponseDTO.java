@@ -8,7 +8,7 @@ import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringOption;
 import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringSystem;
 import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringSystemVersion;
 
-import java.time.LocalDateTime;
+import java.time.temporal.Temporal;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,11 +38,11 @@ public class AttributeScoringSystemResponseDTO {
     private Integer scoreOptionCount;
     private Long assessmentCount;
     private String creatorUsername;
-    private LocalDateTime creationDate;
-    private LocalDateTime lastModifiedDate;
+    private Temporal creationDate;
+    private Temporal lastModifiedDate;
 
     // Date on which this version was created and the user who created it.
-    private LocalDateTime modificationDate;
+    private Temporal modificationDate;
     private String modifiedBy;
 
     public AttributeScoringSystemResponseDTO(
@@ -65,9 +65,9 @@ public class AttributeScoringSystemResponseDTO {
         this.scoreOptionCount = version.getScoreOptions() == null ? 0 : version.getScoreOptions().size();
         this.assessmentCount = assessmentCount;
         this.creatorUsername = system.getCreatorUsername();
-        this.creationDate = system.getCreationDate();
-        this.lastModifiedDate = system.getLastModifiedDate();
-        this.modificationDate = version.getCreationDate();
+        this.creationDate = system.getCreationTime();
+        this.lastModifiedDate = system.getLastModificationTime();
+        this.modificationDate = version.getCreationTime();
         this.modifiedBy = version.getCreatorUsername();
     }
 
@@ -88,9 +88,9 @@ public class AttributeScoringSystemResponseDTO {
         this.scoreOptionCount = version.getScoreOptions() == null ? 0 : version.getScoreOptions().size();
         this.assessmentCount = null;
         this.creatorUsername = system.getCreatorUsername();
-        this.creationDate = system.getCreationDate();
-        this.lastModifiedDate = system.getLastModifiedDate();
-        this.modificationDate = version.getCreationDate();
+        this.creationDate = system.getCreationTime();
+        this.lastModifiedDate = system.getLastModificationTime();
+        this.modificationDate = version.getCreationTime();
         this.modifiedBy = version.getCreatorUsername();
     }
 

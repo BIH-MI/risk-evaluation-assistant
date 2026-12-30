@@ -15,6 +15,7 @@ import org.bihealth.mi.risk_assessment_api.model.questionnaire.Question;
 import org.bihealth.mi.risk_assessment_api.model.questionnaire.QuestionOption;
 
 import java.time.LocalDateTime;
+import java.time.temporal.Temporal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,8 +55,8 @@ public class ConfigurationResponseDTO {
 
     private String creatorUsername;
     private Integer assessmentCount;
-    private LocalDateTime creationDate;
-    private LocalDateTime lastModifiedDate;
+    private Temporal creationDate;
+    private Temporal lastModifiedDate;
 
     private List<RiskCategoryDTO> riskCategories;
     private List<QuestionDTO> questions;
@@ -69,7 +70,7 @@ public class ConfigurationResponseDTO {
     private ConfigurationProvenance provenance;
 
     // Date on which this version was created, i.e. the parameters were last changed.
-    private LocalDateTime modificationDate;
+    private Temporal modificationDate;
 
     // User who created this version.
     private String modifiedBy;
@@ -87,15 +88,15 @@ public class ConfigurationResponseDTO {
         this.defaultConfiguration = config.isDefault();
         this.creatorUsername = config.getCreatorUsername();
         this.assessmentCount = (int) assessmentCount;
-        this.creationDate = config.getCreationDate();
-        this.lastModifiedDate = config.getLastModifiedDate();
+        this.creationDate = config.getCreationTime();
+        this.lastModifiedDate = config.getLastModificationTime();
         this.riskCategories = toRiskCategories(version.getRiskCategories());
         this.questions = toQuestions(version.getQuestions());
         this.riskMatrices = toRiskMatrices(version.getRiskMatrices());
         this.reidThresholds = toReidThresholds(version.getReidThresholds());
         this.minimumEquivalenceClassSize = version.getMinimumEquivalenceClassSize();
         this.provenance = version.getProvenance();
-        this.modificationDate = version.getCreationDate();
+        this.modificationDate = version.getCreationTime();
         this.modifiedBy = version.getCreatorUsername();
     }
 
@@ -105,8 +106,11 @@ public class ConfigurationResponseDTO {
      */
     public void addDraftDetails(ConfigurationVersion draft) {
         this.draftVersion = draft.getVersionNumber();
-        if (lastModifiedDate == null || draft.getCreationDate().isAfter(lastModifiedDate)) {
-            this.lastModifiedDate = draft.getCreationDate();
+
+        // The clock times can be compared, because both come from the server.
+        LocalDateTime lastChange = draft.getConfiguration().getLastModifiedDate();
+        if (lastChange == null || draft.getCreationDate().isAfter(lastChange)) {
+            this.lastModifiedDate = draft.getCreationTime();
         }
     }
 

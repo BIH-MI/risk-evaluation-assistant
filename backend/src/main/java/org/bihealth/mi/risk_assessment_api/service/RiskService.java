@@ -383,7 +383,7 @@ public class RiskService {
                 report.getInvasionPrivacyClassification(),
                 report.getMitigatingControlsClassification(),
                 report.getMotivesCapacityClassification(),
-                report.getCreationDate()
+                report.getCreationTime()
         );
     }
 }

@@ -8,8 +8,10 @@ import org.bihealth.mi.risk_assessment_api.enums.ReviewStatus;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.Temporal;
 
 /**
  * One entry in the review history of a {@link DataSharingActivity}.
@@ -52,12 +54,25 @@ public class ActivityReviewEntry {
     @Column(name = "username", nullable = false)
     private String username;
 
+    // Clock time of the server without its time zone, see AuditableEntity.
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    // Null for entries of earlier versions.
+    @Column(name = "creation_instant", updatable = false)
+    private Instant creationInstant = Instant.now();
 
     // The accepted state. Null for other decisions and for acceptances that were
     // recorded before snapshots existed.
     @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JoinColumn(name = "snapshot_id")
     private ActivitySnapshot snapshot;
+
+    /**
+     * Returns when the entry was added: the instant, or the recorded clock time if the
+     * instant is unknown.
+     */
+    public Temporal getCreationTime() {
+        return creationInstant == null ? createdAt : creationInstant;
+    }
 }

@@ -373,13 +373,8 @@ public class DataSharingActivityService {
         Map<Long, List<Object>> overrides = new HashMap<>();
         for (DataSharingActivityTableAssessment tableAssessment : activity.getTableAssessments()) {
             for (DataSharingActivityTableAssessmentAttribute attribute : tableAssessment.getAttributes()) {
-                DatasetTableAssessmentAttribute source = attribute.getTableAssessmentAttribute();
-                List<Object> values = Arrays.asList(attribute.isDirectIdentifier(), attribute.getSensitivity(),
-                        attribute.getReplicability(), attribute.getAvailability(), attribute.getDistinguishability());
-                List<Object> sourceValues = Arrays.asList(source.isDirectIdentifier(), source.getSensitivity(),
-                        source.getReplicability(), source.getAvailability(), source.getDistinguishability());
-                if (!attribute.isRatingMissing() && !values.equals(sourceValues)) {
-                    overrides.put(source.getId(), values);
+                if (attribute.changesRating()) {
+                    overrides.put(attribute.getTableAssessmentAttribute().getId(), attribute.ratingValues());
                 }
             }
         }

@@ -94,7 +94,14 @@ public record ActivitySnapshotDTO(
             Double sensitivity,
             Double replicability,
             Double availability,
-            Double distinguishability
+            Double distinguishability,
+            // The following fields were added later. Earlier snapshots do not contain them.
+            // True if this activity changed the rating of the dataset assessment.
+            boolean ratingChangedForActivity,
+            // Result of comparing the scores with the recorded thresholds, see
+            // AttributeClassification.
+            Boolean quasiIdentifier,
+            Boolean sensitiveAttribute
     ) {
     }
 }

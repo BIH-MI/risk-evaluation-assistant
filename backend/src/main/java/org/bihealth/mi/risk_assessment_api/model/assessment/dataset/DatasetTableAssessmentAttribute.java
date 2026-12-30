@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.bihealth.mi.risk_assessment_api.model.assessment.AttributeRating;
 import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTableAttribute;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
@@ -20,7 +21,7 @@ import org.hibernate.annotations.OnDeleteAction;
 @Setter
 @Entity
 @Table(name = "dataset_table_assessment_attributes")
-public class DatasetTableAssessmentAttribute {
+public class DatasetTableAssessmentAttribute implements AttributeRating {
     // Database primary key for this attribute assessment.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -66,8 +67,6 @@ public class DatasetTableAssessmentAttribute {
      * columns are not rated.
      */
     public boolean isRatingMissing() {
-        boolean isRated = sensitivity != null && replicability != null
-                && availability != null && distinguishability != null;
-        return !isRated && !isDirectIdentifier && !attribute.isExcluded();
+        return !hasAllScores() && !isDirectIdentifier && !attribute.isExcluded();
     }
 }

@@ -17,6 +17,7 @@ import org.bihealth.mi.risk_assessment_api.dto.response.report.GenericRiskRespon
 import org.bihealth.mi.risk_assessment_api.dto.response.report.GenericRiskResponseDTO.QuestionResult;
 import org.bihealth.mi.risk_assessment_api.model.activity.ActivitySnapshot;
 import org.bihealth.mi.risk_assessment_api.model.activity.DataSharingActivity;
+import org.bihealth.mi.risk_assessment_api.model.assessment.AttributeRating;
 import org.bihealth.mi.risk_assessment_api.model.assessment.BaseAssessment;
 import org.bihealth.mi.risk_assessment_api.model.assessment.activity.DataSharingActivityTableAssessmentAttribute;
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetAssessment;
@@ -32,6 +33,7 @@ import org.bihealth.mi.risk_assessment_api.repository.assessment.recipient.Recip
 import org.bihealth.mi.risk_assessment_api.repository.recipient.RecipientRepository;
 import org.bihealth.mi.risk_assessment_api.security.AccessPolicy;
 import org.bihealth.mi.risk_assessment_api.security.Permissions;
+import org.bihealth.mi.risk_assessment_api.utils.AttributeClassification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -210,7 +212,7 @@ public class ActivitySnapshotService {
                 ? null
                 : assessment.getAttributeScoringSystemVersion().getName();
         return toSnapshot(assessment, assessment.getDataset().getName(), questions,
-                scoringSystemName, effectiveRatings(activity), copyAttributeScoring(assessment));
+                scoringSystemName, copyAttributes(activity), copyAttributeScoring(assessment));
     }
 
     private AssessmentSnapshot toSnapshot(RecipientAssessment assessment, List<QuestionResult> questions) {
@@ -283,50 +285,65 @@ public class ActivitySnapshotService {
     }
 
     /**
-     * Lists all current columns of the dataset with their ratings. Changes made for this
-     * activity replace those of the dataset assessment.
+     * Lists all current columns of the dataset, including excluded ones, with their ratings
+     * and classification. Ratings made for this activity replace those of the dataset
+     * assessment.
      */
-    private List<AttributeSnapshot> effectiveRatings(DataSharingActivity activity) {
+    private List<AttributeSnapshot> copyAttributes(DataSharingActivity activity) {
+        DatasetAssessment assessment = activity.getDatasetAssessment();
+
         Map<Long, DataSharingActivityTableAssessmentAttribute> overrides = activity.getTableAssessments().stream()
                 .flatMap(table -> table.getAttributes().stream())
                 .filter(override -> !override.isRatingMissing())
                 .collect(Collectors.toMap(override -> override.getTableAssessmentAttribute().getId(), Function.identity()));
 
         Map<Long, DatasetTableAssessmentAttribute> ratingsByColumn =
-                activity.getDatasetAssessment().getTableAssessments().stream()
+                assessment.getTableAssessments().stream()
                         .flatMap(table -> table.getAttributes().stream())
                         .collect(Collectors.toMap(rating -> rating.getAttribute().getId(), Function.identity()));
 
         List<AttributeSnapshot> snapshots = new ArrayList<>();
-        for (DatasetTable table : activity.getDatasetAssessment().getDataset().getTables()) {
+        for (DatasetTable table : assessment.getDataset().getTables()) {
             table.getAttributes().stream()
                     .sorted(Comparator.comparing(DatasetTableAttribute::getId))
-                    .map(column -> toSnapshot(table.getName(), column, ratingsByColumn.get(column.getId()), overrides))
+                    .map(column -> {
+                        // A column that was added to the dataset after the assessment has no
+                        // rating. It is excluded, because all others have to be rated before
+                        // an activity can be accepted.
+                        DatasetTableAssessmentAttribute rating =
+                                ratingsByColumn.getOrDefault(column.getId(), new DatasetTableAssessmentAttribute());
+                        return toSnapshot(column, rating, overrides.get(rating.getId()), assessment);
+                    })
                     .forEach(snapshots::add);
         }
         return snapshots;
     }
 
+    /**
+     * @param override rating that this activity uses instead; null if it has none
+     */
     private AttributeSnapshot toSnapshot(
-            String tableName,
             DatasetTableAttribute column,
-            DatasetTableAssessmentAttribute rating,
-            Map<Long, DataSharingActivityTableAssessmentAttribute> overrides
+            DatasetTableAssessmentAttribute assessmentRating,
+            DataSharingActivityTableAssessmentAttribute override,
+            DatasetAssessment assessment
     ) {
-        if (rating == null) {
-            // An activity is only accepted if all columns are rated, so this one is excluded
-            // and was added to the dataset after the assessment.
-            return new AttributeSnapshot(tableName, column.getName(), false, column.isExcluded(),
-                    null, null, null, null);
-        }
-        DataSharingActivityTableAssessmentAttribute override = overrides.get(rating.getId());
-        if (override != null) {
-            return new AttributeSnapshot(tableName, column.getName(), override.isDirectIdentifier(), column.isExcluded(),
-                    override.getSensitivity(), override.getReplicability(),
-                    override.getAvailability(), override.getDistinguishability());
-        }
-        return new AttributeSnapshot(tableName, column.getName(), rating.isDirectIdentifier(), column.isExcluded(),
-                rating.getSensitivity(), rating.getReplicability(),
-                rating.getAvailability(), rating.getDistinguishability());
+        AttributeRating rating = override == null ? assessmentRating : override;
+        AttributeClassification classification = AttributeClassification.of(rating, column.isExcluded(),
+                assessment.getAttributeIdentifiabilityThreshold(), assessment.getAttributeSensitivityThreshold());
+
+        return new AttributeSnapshot(
+                column.getTable().getName(),
+                column.getName(),
+                rating.isDirectIdentifier(),
+                column.isExcluded(),
+                rating.getSensitivity(),
+                rating.getReplicability(),
+                rating.getAvailability(),
+                rating.getDistinguishability(),
+                override != null && !column.isExcluded() && override.changesRating(),
+                classification.quasiIdentifier(),
+                classification.sensitiveAttribute()
+        );
     }
 }

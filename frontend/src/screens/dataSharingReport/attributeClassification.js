@@ -157,6 +157,9 @@ export function formatScaleRanges(scoringSystem, labelsByField) {
  * threshold; reaching it is not enough. An empty threshold counts as zero. If the
  * attribute was not rated or no threshold was recorded, the classification stays unknown
  * (null).
+ *
+ * The backend applies the same rule when an activity is accepted: see
+ * AttributeClassification.java. Both have to be changed together.
  */
 function classifyAttribute(
   attribute,
@@ -192,7 +195,8 @@ function getClassificationRank(row) {
 }
 
 /**
- * Builds the rows of the attribute tables for the report and the Excel export.
+ * Builds the rows of the attribute tables for the report and the Excel export. A recorded
+ * classification is not calculated again.
  *
  * @param {Object[]} effectiveTables - See buildEffectiveTableAssessments.
  * @param {Object} thresholds - {identifiabilityThreshold, sensitivityThreshold}
@@ -205,7 +209,8 @@ export function buildAttributeTables(effectiveTables, thresholds) {
       .map((attribute) => ({
         ...attribute,
         directIdentifier: attribute.isDirectIdentifier,
-        ...classifyAttribute(attribute, thresholds),
+        ...(attribute.recordedClassification ??
+          classifyAttribute(attribute, thresholds)),
       }))
       .sort((a, b) => getClassificationRank(a) - getClassificationRank(b)),
   }));

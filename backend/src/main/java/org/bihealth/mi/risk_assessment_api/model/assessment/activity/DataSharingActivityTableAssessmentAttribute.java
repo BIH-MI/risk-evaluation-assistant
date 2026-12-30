@@ -3,6 +3,7 @@ package org.bihealth.mi.risk_assessment_api.model.assessment.activity;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.*;
+import org.bihealth.mi.risk_assessment_api.model.assessment.AttributeRating;
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTableAssessmentAttribute;
 
 /**
@@ -16,7 +17,7 @@ import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTable
 @Entity
 @Table(name = "data_sharing_activity_table_assessment_attributes")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor
-public class DataSharingActivityTableAssessmentAttribute {
+public class DataSharingActivityTableAssessmentAttribute implements AttributeRating {
     // Database primary key for this activity-specific attribute assessment.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -58,8 +59,14 @@ public class DataSharingActivityTableAssessmentAttribute {
      * has been included again since.
      */
     public boolean isRatingMissing() {
-        boolean isRated = sensitivity != null && replicability != null
-                && availability != null && distinguishability != null;
-        return !isRated && !isDirectIdentifier && !tableAssessmentAttribute.getAttribute().isExcluded();
+        return !hasAllScores() && !isDirectIdentifier && !tableAssessmentAttribute.getAttribute().isExcluded();
+    }
+
+    /**
+     * Tells whether the activity changes the rating of the dataset assessment. An activity is
+     * saved with the ratings of all columns, so most entries only repeat it.
+     */
+    public boolean changesRating() {
+        return !isRatingMissing() && !ratingValues().equals(tableAssessmentAttribute.ratingValues());
     }
 }

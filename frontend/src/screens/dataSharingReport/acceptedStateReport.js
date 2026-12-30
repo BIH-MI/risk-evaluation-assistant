@@ -9,6 +9,12 @@ const getConfiguration = (assessment) =>
     version: assessment.configurationVersion,
   });
 
+/** States from earlier versions of REA contain the scores, but not the classification. */
+const getClassification = ({ quasiIdentifier, sensitiveAttribute }) =>
+  quasiIdentifier === undefined
+    ? undefined
+    : { quasiIdentifier, sensitiveAttribute };
+
 /** Groups the recorded columns by table. Their statistics were not recorded. */
 function buildTables(attributes) {
   const tableNames = [...new Set(attributes.map(({ table }) => table))];
@@ -25,6 +31,7 @@ function buildTables(attributes) {
           isExcluded: excluded,
         }),
         statistics: getAttributeStatistics(),
+        recordedClassification: getClassification(attribute),
       })),
   }));
 }

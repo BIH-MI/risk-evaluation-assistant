@@ -700,6 +700,7 @@
     },
     "attributes": {
       "explanation": "Die Attribute jeder Tabelle werden mit dem konfigurierten Attribut-Bewertungssystem bewertet ({{scaleRange}}). Ein Attribut wird automatisch als „Quasi-Identifikator“ markiert, wenn die Summe seiner Werte für Replizierbarkeit, Verfügbarkeit und Unterscheidbarkeit größer als <strong>{{identThreshold}}</strong> ist. Es wird als „Sensibles Attribut“ markiert, wenn sein Sensibilitätswert größer als <strong>{{sensThreshold}}</strong> ist.",
+      "temporaryThresholds": "Vorübergehende Schwellenwerte, nicht gespeichert: Identifizierbarkeit {{identThreshold}}, Sensibilität {{sensThreshold}}. Der Prüfstatus bezieht sich auf die gespeicherten Schwellenwerte {{savedIdentThreshold}} und {{savedSensThreshold}}.",
       "noTables": "Keine Tabellenbewertungen verfügbar.",
       "tableName": "Tabellenname",
       "name": "Name",

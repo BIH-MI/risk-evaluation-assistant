@@ -114,6 +114,33 @@ export function getAttributeThresholds(datasetAssessment, scoringSystem) {
   };
 }
 
+/**
+ * Users can try out other thresholds in the report. They are not saved, and the acceptance
+ * of an activity does not refer to them. This note keeps such a report apart from the saved
+ * assessment; it is empty if the thresholds are the saved ones.
+ */
+export function getTemporaryThresholdNote(
+  { identifiabilityThreshold, sensitivityThreshold, savedAttributeThresholds },
+  t
+) {
+  if (!savedAttributeThresholds) return "";
+
+  // An empty threshold counts as zero, as in the classification.
+  const values = {
+    identThreshold: Number(identifiabilityThreshold),
+    sensThreshold: Number(sensitivityThreshold),
+    savedIdentThreshold: Number(
+      savedAttributeThresholds.identifiabilityThreshold
+    ),
+    savedSensThreshold: Number(savedAttributeThresholds.sensitivityThreshold),
+  };
+  const isTemporary =
+    values.identThreshold !== values.savedIdentThreshold ||
+    values.sensThreshold !== values.savedSensThreshold;
+
+  return isTemporary ? t("report.attributes.temporaryThresholds", values) : "";
+}
+
 /** Lists the possible values of every score for the explanation of the report. */
 export function formatScaleRanges(scoringSystem, labelsByField) {
   return ATTRIBUTE_SCALE_FIELDS.map((field) => {

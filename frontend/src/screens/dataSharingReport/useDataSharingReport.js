@@ -333,6 +333,8 @@ export default function useDataSharingReport() {
 
     identifiabilityThreshold,
     sensitivityThreshold,
+    // Unknown if the user may not view the dataset assessment.
+    savedAttributeThresholds: datasetAssessment && defaultThresholds,
     identifiabilityRange,
     sensitivityRange,
 

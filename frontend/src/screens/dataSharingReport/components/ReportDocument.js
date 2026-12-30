@@ -33,6 +33,7 @@ export default function ReportDocument({
   isSavingThreshold,
   identifiabilityThreshold,
   sensitivityThreshold,
+  savedAttributeThresholds,
   identifiabilityRange,
   sensitivityRange,
   updateTemporaryThreshold,
@@ -137,6 +138,7 @@ export default function ReportDocument({
           effectiveTables={effectiveTables}
           identifiabilityThreshold={identifiabilityThreshold}
           sensitivityThreshold={sensitivityThreshold}
+          savedAttributeThresholds={savedAttributeThresholds}
           scoringSystem={attributeScoringSystem}
         />
       </RABox>
@@ -171,6 +173,7 @@ ReportDocument.propTypes = {
   isSavingThreshold: PropTypes.bool.isRequired,
   identifiabilityThreshold: PropTypes.string.isRequired,
   sensitivityThreshold: PropTypes.string.isRequired,
+  savedAttributeThresholds: PropTypes.object,
   identifiabilityRange: rangeType.isRequired,
   sensitivityRange: rangeType.isRequired,
   updateTemporaryThreshold: PropTypes.func.isRequired,
@@ -189,4 +192,5 @@ ReportDocument.defaultProps = {
   recipientConfiguration: null,
   totalRiskResult: null,
   temporaryThreshold: null,
+  savedAttributeThresholds: null,
 };

@@ -7,7 +7,10 @@ import {
   getReleaseModelLabel,
   hasFixedAttackProbability,
 } from "utils/releaseModel";
-import { buildAttributeTables } from "./attributeClassification";
+import {
+  buildAttributeTables,
+  getTemporaryThresholdNote,
+} from "./attributeClassification";
 import {
   RISK_CATEGORY_CODES,
   formatConfigurationLabel,
@@ -157,17 +160,23 @@ function buildRecipientRows({
   ];
 }
 
-function buildGeneralRows({
-  activity,
-  datasetAssessment,
-  recipientAssessment,
-  datasetConfiguration,
-  recipientConfiguration,
-  attributeScoringSystem,
-  isAcceptedState,
-  t,
-  language,
-}) {
+function buildGeneralRows(report) {
+  const {
+    activity,
+    datasetAssessment,
+    recipientAssessment,
+    datasetConfiguration,
+    recipientConfiguration,
+    attributeScoringSystem,
+    isAcceptedState,
+    t,
+    language,
+  } = report;
+  // Directly below the review status, which does not refer to temporary thresholds.
+  const note = isAcceptedState
+    ? t("dataSharingActivities.review.acceptedStateInfo")
+    : getTemporaryThresholdNote(report, t);
+
   return [
     [t("report.excel.activityTitle"), activity?.name],
     [t("report.releaseModel"), getReleaseModelLabel(activity?.releaseModel, t)],
@@ -176,14 +185,7 @@ function buildGeneralRows({
       activity?.reviewStatus &&
         t(`dataSharingActivities.reviewStatus.${activity.reviewStatus}`),
     ],
-    ...(isAcceptedState
-      ? [
-          [
-            t("report.excel.note"),
-            t("dataSharingActivities.review.acceptedStateInfo"),
-          ],
-        ]
-      : []),
+    ...(note ? [[t("report.excel.note"), note]] : []),
     [t("report.excel.dataset"), datasetAssessment?.datasetName],
     [
       t("report.excel.datasetConfiguration"),

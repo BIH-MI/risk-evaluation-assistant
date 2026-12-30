@@ -686,6 +686,7 @@
     },
     "attributes": {
       "explanation": "Each table’s attributes are scored with the configured Attribute Scoring System ({{scaleRange}}). An attribute is automatically marked as a “Quasi-Identifier” if the sum of its Replicability, Availability, and Distinguishability scores is greater than <strong>{{identThreshold}}</strong>. It is marked as a “Sensitive Attribute” if its Sensitivity score is greater than <strong>{{sensThreshold}}</strong>.",
+      "temporaryThresholds": "Temporary thresholds that are not saved: identifiability {{identThreshold}}, sensitivity {{sensThreshold}}. The review status refers to the saved thresholds {{savedIdentThreshold}} and {{savedSensThreshold}}.",
       "noTables": "No table assessments available.",
       "tableName": "Table Name",
       "name": "Name",

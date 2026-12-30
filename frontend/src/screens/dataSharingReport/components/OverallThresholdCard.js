@@ -129,6 +129,9 @@ export default function OverallThresholdCard({
       <RATypography variant="body2" component="div" mt={2}>
         {t("report.summary.selectedThreshold")}:
         <RiskPercentage value={effectiveThreshold} />
+        {temporaryThreshold !== null && (
+          <strong> ({t("report.summary.thresholdTemporary")})</strong>
+        )}
       </RATypography>
     </ReportSectionCard>
   );

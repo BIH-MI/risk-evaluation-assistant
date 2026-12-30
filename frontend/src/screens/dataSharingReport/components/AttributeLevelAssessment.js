@@ -12,6 +12,7 @@ import { ATTRIBUTE_SCALE_FIELDS } from "utils/AttributeScale";
 import {
   buildAttributeTables,
   formatScaleRanges,
+  getTemporaryThresholdNote,
 } from "../attributeClassification";
 
 // All columns have to fit on the page and into the PDF without scrolling.
@@ -62,9 +63,18 @@ export default function AttributeLevelAssessment({
   effectiveTables,
   identifiabilityThreshold,
   sensitivityThreshold,
+  savedAttributeThresholds,
   scoringSystem,
 }) {
   const { t } = useTranslation();
+  const temporaryThresholdNote = getTemporaryThresholdNote(
+    {
+      identifiabilityThreshold,
+      sensitivityThreshold,
+      savedAttributeThresholds,
+    },
+    t
+  );
   const scaleLabelsByField = useMemo(
     () =>
       Object.fromEntries(
@@ -147,13 +157,15 @@ export default function AttributeLevelAssessment({
         <Trans
           i18nKey="report.attributes.explanation"
           values={{
-            identThreshold: identifiabilityThreshold,
-            sensThreshold: sensitivityThreshold,
+            // An empty threshold counts as zero.
+            identThreshold: Number(identifiabilityThreshold),
+            sensThreshold: Number(sensitivityThreshold),
             scaleRange: formatScaleRanges(scoringSystem, scaleLabelsByField),
           }}
           components={{ strong: <strong /> }}
           defaults="Each table's attributes are scored with the configured Attribute Scoring System ({{scaleRange}}). An attribute is automatically marked as a Quasi-Identifier if the sum of its Replicability, Availability, and Distinguishability scores is greater than <strong>{{identThreshold}}</strong>. It is marked as a Sensitive Attribute if its Sensitivity score is greater than <strong>{{sensThreshold}}</strong>."
         />
+        {temporaryThresholdNote && <strong> {temporaryThresholdNote}</strong>}
       </RATypography>
 
       {tableData.length === 0 ? (
@@ -199,5 +211,10 @@ AttributeLevelAssessment.propTypes = {
   ).isRequired,
   identifiabilityThreshold: PropTypes.string.isRequired,
   sensitivityThreshold: PropTypes.string.isRequired,
+  savedAttributeThresholds: PropTypes.object,
   scoringSystem: PropTypes.object.isRequired,
+};
+
+AttributeLevelAssessment.defaultProps = {
+  savedAttributeThresholds: null,
 };

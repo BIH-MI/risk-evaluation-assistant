@@ -1,3 +1,4 @@
+import { isUnratedAttribute } from "components/display/Tables/DataTable/CustomDataTableComponents/DatasetTablesAssessment/utils/assessmentTableUtils";
 import {
   buildAttributeRow,
   getAttributesById,
@@ -32,7 +33,10 @@ export const getPreviousAssessmentLabel = ({
 export const hasScoringSystemVersion = (assessment, scoringSystem) =>
   assessment.attributeScoringSystemVersionId === scoringSystem?.versionId;
 
-/** Copies the attribute scores of an earlier assessment of the same dataset. */
+/**
+ * Copies the attribute scores of an earlier assessment of the same dataset. Attributes
+ * that are not rated there keep their current scores.
+ */
 export function copyPreviousScores(tables, previousAssessment, scoringSystem) {
   const previousAttributes = getAttributesById(
     previousAssessment.tableAssessments
@@ -42,7 +46,9 @@ export function copyPreviousScores(tables, previousAssessment, scoringSystem) {
     ...table,
     attributes: table.attributes.map((attribute) => {
       const previousScores = previousAttributes.get(attribute.attributeId);
-      return previousScores && !attribute.isExcluded
+      return previousScores &&
+        !attribute.isExcluded &&
+        !isUnratedAttribute(previousScores)
         ? buildAttributeRow(attribute, previousScores, scoringSystem)
         : attribute;
     }),

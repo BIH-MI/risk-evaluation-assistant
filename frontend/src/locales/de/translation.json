@@ -281,7 +281,8 @@
       "availability": "Verfügbarkeit",
       "distinguishability": "Unterscheidbarkeit",
       "sensitivity": "Sensibilität",
-      "directIdentifier": "Direkter Identifikator"
+      "directIdentifier": "Direkter Identifikator",
+      "notRated": "Nicht bewertet"
     },
     "previousAssessments": {
       "label": "Vorherige Bewertung",
@@ -296,7 +297,8 @@
       "actions": "Aktionen",
       "editAssessmentTooltip": "Bewertung bearbeiten",
       "viewAssessmentTooltip": "Bewertung anzeigen",
-      "deleteAssessmentTooltip": "Bewertung löschen"
+      "deleteAssessmentTooltip": "Bewertung löschen",
+      "ratingsMissing": "Bewertungen fehlen"
     },
     "list": {
       "searchPlaceholder": "Nach Bewertungsname suchen",
@@ -318,11 +320,13 @@
       "noQuestionsForPhase": "Dieser Konfiguration sind keine Fragen in der Phase \"Dataset Assessment\" zugewiesen.",
       "selectConfigPrompt": "Wählen Sie eine Konfiguration, um Fragen zu laden.",
       "attributeRiskAssessment": "Attribut-Risikobewertung",
+      "ratingsMissing": "Bewerten Sie diese Attribute: {{attributes}}.",
       "updateButton": "Bewertung aktualisieren",
       "createButton": "Bewertung erstellen"
     },
     "alerts": {
-      "saveFailed": "Fehler beim Speichern der Bewertung"
+      "saveFailed": "Fehler beim Speichern der Bewertung",
+      "attributesChanged": "Die Attribute des Datensatzes wurden geändert. Bitte laden Sie die Seite neu und bewerten Sie die neuen."
     }
   },
   "recipients": {
@@ -744,6 +748,7 @@
         "DATASET_ASSESSMENT_MISSING": "Die Datensatz-Bewertung fehlt.",
         "RECIPIENT_ASSESSMENT_MISSING": "Die Empfänger-Bewertung fehlt. Sie ist für nicht öffentliche Freigaben erforderlich.",
         "REQUIRED_ANSWERS_MISSING": "Pflichtfragen sind nicht beantwortet.",
+        "ATTRIBUTE_RATINGS_MISSING": "Einige Attribute des Datensatzes wurden noch nicht bewertet. Bearbeiten Sie die Datensatz-Bewertung und bewerten Sie sie.",
         "IMPACT_CLASSIFICATION_MISSING": "Die Klassifizierung der Auswirkung konnte nicht bestimmt werden.",
         "CONTEXT_CLASSIFICATION_MISSING": "Die Klassifizierung der Kontrollen oder der Wahrscheinlichkeit konnte nicht bestimmt werden.",
         "RISK_THRESHOLD_MISSING": "Die Risikokonfiguration enthält keinen Schwellenwert für das Gesamtrisiko zu dieser Klassifizierung der Auswirkung.",

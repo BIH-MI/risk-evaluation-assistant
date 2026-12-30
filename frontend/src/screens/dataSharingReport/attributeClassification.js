@@ -1,3 +1,8 @@
+import {
+  isScoredAttribute,
+  isUnratedAttribute,
+} from "components/display/Tables/DataTable/CustomDataTableComponents/DatasetTablesAssessment/utils/assessmentTableUtils";
+import { selectActivityScores } from "components/display/Tables/DataTable/CustomDataTableComponents/DatasetTablesAssessment/utils/attributeRows";
 import { getAttributeStatistics } from "features/attributeProfiling/attributeStatistics";
 import {
   ATTRIBUTE_SCALE_FIELDS,
@@ -12,21 +17,15 @@ import {
 const EMPTY_ARRAY = [];
 
 /**
- * Direct identifiers and excluded attributes are not scored. Columns that were
- * excluded only during the assessment have no scores either; default scores would
- * classify them as if somebody had rated them.
- */
-const isUnscoredAttribute = (attribute) =>
-  attribute.isDirectIdentifier ||
-  attribute.isExcluded ||
-  ATTRIBUTE_SCALE_FIELDS.every((field) => attribute[field] == null);
-
-/**
  * Replaces scores that the scoring system does not contain by its default scores. Without
  * a scoring system, for example for an accepted state, the recorded scores are kept.
+ *
+ * Attributes that still have to be rated are marked instead. Default scores would classify
+ * them as if somebody had rated them.
  */
 export function normalizeScores(attribute, scoringSystem) {
-  const isUnscored = isUnscoredAttribute(attribute);
+  const isUnrated = isUnratedAttribute(attribute);
+  const hasScores = isScoredAttribute(attribute) && !isUnrated;
   const getScore = (field) =>
     scoringSystem
       ? normalizeAttributeScaleValue(attribute[field], field, {
@@ -36,21 +35,16 @@ export function normalizeScores(attribute, scoringSystem) {
       : attribute[field];
   const scores = ATTRIBUTE_SCALE_FIELDS.map((field) => [
     field,
-    isUnscored ? null : getScore(field),
+    hasScores ? getScore(field) : null,
   ]);
 
-  return {
-    ...attribute,
-    ...Object.fromEntries(scores),
-    isExcluded:
-      attribute.isExcluded || (isUnscored && !attribute.isDirectIdentifier),
-  };
+  return { ...attribute, ...Object.fromEntries(scores), isUnrated };
 }
 
 /**
- * Lists the scores that apply to an activity. Its own scores replace those of the
- * dataset assessment. Columns that were added to the assessment later have no own
- * scores and keep those of the assessment.
+ * Lists all current attributes with the scores that apply to an activity. Its own scores
+ * replace those of the dataset assessment. Columns that were added to the assessment later
+ * have no own scores and keep those of the assessment.
  *
  * The aggregate statistics come from the registered dataset. They stay unknown if it
  * was never profiled or the user cannot access it.
@@ -74,9 +68,11 @@ export function buildEffectiveTableAssessments({
 
   return (datasetTableAssessments || EMPTY_ARRAY).map((tableAssessment) => ({
     ...tableAssessment,
+    // A table that was added after the assessment has no other ID.
+    id: tableAssessment.tableId,
     attributes: tableAssessment.attributes.map((attribute) => ({
       ...normalizeScores(
-        activityScoresById.get(attribute.id) || attribute,
+        selectActivityScores(activityScoresById.get(attribute.id), attribute),
         scoringSystem
       ),
       statistics: getAttributeStatistics(
@@ -131,14 +127,18 @@ export function formatScaleRanges(scoringSystem, labelsByField) {
 
 /**
  * Compares the scores of an attribute with the thresholds. A score has to exceed its
- * threshold; reaching it is not enough. An empty threshold counts as zero. If no threshold
- * was recorded, the classification stays unknown (null).
+ * threshold; reaching it is not enough. An empty threshold counts as zero. If the
+ * attribute was not rated or no threshold was recorded, the classification stays unknown
+ * (null).
  */
 function classifyAttribute(
   attribute,
   { identifiabilityThreshold, sensitivityThreshold }
 ) {
-  if (isUnscoredAttribute(attribute)) {
+  if (attribute.isUnrated) {
+    return { quasiIdentifier: null, sensitiveAttribute: null };
+  }
+  if (!isScoredAttribute(attribute)) {
     return { quasiIdentifier: false, sensitiveAttribute: false };
   }
 

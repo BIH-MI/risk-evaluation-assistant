@@ -60,4 +60,14 @@ public class DatasetTableAssessmentAttribute {
      * Required by JPA.
      */
     public DatasetTableAssessmentAttribute() {}
+
+    /**
+     * Tells whether the column still has to be rated. Direct identifiers and excluded
+     * columns are not rated.
+     */
+    public boolean isRatingMissing() {
+        boolean isRated = sensitivity != null && replicability != null
+                && availability != null && distinguishability != null;
+        return !isRated && !isDirectIdentifier && !attribute.isExcluded();
+    }
 }

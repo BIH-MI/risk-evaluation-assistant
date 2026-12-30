@@ -378,7 +378,7 @@ public class DataSharingActivityService {
                         attribute.getReplicability(), attribute.getAvailability(), attribute.getDistinguishability());
                 List<Object> sourceValues = Arrays.asList(source.isDirectIdentifier(), source.getSensitivity(),
                         source.getReplicability(), source.getAvailability(), source.getDistinguishability());
-                if (!values.equals(sourceValues)) {
+                if (!attribute.isRatingMissing() && !values.equals(sourceValues)) {
                     overrides.put(source.getId(), values);
                 }
             }

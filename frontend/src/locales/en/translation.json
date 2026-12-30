@@ -279,7 +279,8 @@
       "availability": "Availability",
       "distinguishability": "Distinguishability",
       "sensitivity": "Sensitivity",
-      "directIdentifier": "Direct Identifier"
+      "directIdentifier": "Direct Identifier",
+      "notRated": "Not rated"
     },
     "previousAssessments": {
       "label": "Previous assessment",
@@ -294,7 +295,8 @@
       "actions": "Actions",
       "editAssessmentTooltip": "Edit Assessment",
       "viewAssessmentTooltip": "View Assessment",
-      "deleteAssessmentTooltip": "Delete Assessment"
+      "deleteAssessmentTooltip": "Delete Assessment",
+      "ratingsMissing": "Ratings missing"
     },
     "list": {
       "searchPlaceholder": "Search by assessment name",
@@ -316,11 +318,13 @@
       "noQuestionsForPhase": "This configuration has no questions assigned to the \"Dataset Assessment\" phase.",
       "selectConfigPrompt": "Select a configuration to load questions.",
       "attributeRiskAssessment": "Attribute Risk Assessment",
+      "ratingsMissing": "Rate these attributes: {{attributes}}.",
       "updateButton": "Update Assessment",
       "createButton": "Create Assessment"
     },
     "alerts": {
-      "saveFailed": "Failed to save assessment"
+      "saveFailed": "Failed to save assessment",
+      "attributesChanged": "The attributes of the dataset have changed. Please reload the page and rate the new ones."
     }
   },
   "recipients": {
@@ -730,6 +734,7 @@
         "DATASET_ASSESSMENT_MISSING": "The dataset assessment is missing.",
         "RECIPIENT_ASSESSMENT_MISSING": "The recipient assessment is missing. It is required for non-public releases.",
         "REQUIRED_ANSWERS_MISSING": "Required questions are unanswered.",
+        "ATTRIBUTE_RATINGS_MISSING": "Some attributes of the dataset have not been rated yet. Edit the dataset assessment and rate them.",
         "IMPACT_CLASSIFICATION_MISSING": "The impact classification could not be determined.",
         "CONTEXT_CLASSIFICATION_MISSING": "The controls or likelihood classification could not be determined.",
         "RISK_THRESHOLD_MISSING": "The risk configuration has no overall risk threshold for this impact classification.",

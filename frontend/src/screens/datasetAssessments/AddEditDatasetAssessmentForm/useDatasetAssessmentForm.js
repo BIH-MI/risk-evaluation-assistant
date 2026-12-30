@@ -11,11 +11,13 @@ import {
   fetchDatasetAssessmentsByDatasetIdApi,
 } from "api/datasetAssessments";
 import { fetchDatasetApi, fetchDatasetsApi } from "api/datasets";
+import { isUnratedAttribute } from "components/display/Tables/DataTable/CustomDataTableComponents/DatasetTablesAssessment/utils/assessmentTableUtils";
 import { useInitialData } from "hooks/editing/useInitialData";
 import { useUnsavedChanges } from "hooks/editing/useUnsavedChanges";
 import { useVersionedRecord } from "hooks/editing/useVersionedRecord";
 import { buildSuggestedAssessmentName } from "utils/assessmentName";
-import { getErrorMessage } from "utils/errors";
+import { getAttributeName } from "utils/compareVersions";
+import { getErrorMessage, isRatingMissingError } from "utils/errors";
 import {
   getCategoriesWithMissingAnswers,
   getQuestionnaire,
@@ -157,12 +159,19 @@ export default function useDatasetAssessmentForm({ isViewMode = false } = {}) {
     values.answers
   );
 
+  const unratedAttributes = values.tables.flatMap(({ tableName, attributes }) =>
+    attributes
+      .filter(isUnratedAttribute)
+      .map(({ name }) => getAttributeName(name, tableName, values.tables))
+  );
+
   const isReadOnly = isViewMode || isSubmitting;
   const isSubmitDisabled =
     isReadOnly ||
     !values.name.trim() ||
     !dataset ||
     !scoringSystem ||
+    unratedAttributes.length > 0 ||
     questionnaire.categories.length === 0;
 
   // The scores of earlier assessments can be copied.
@@ -272,7 +281,11 @@ export default function useDatasetAssessmentForm({ isViewMode = false } = {}) {
       navigate(`/datasets/${values.datasetId}/assessments`);
     } catch (error) {
       setSubmitError(
-        getErrorMessage(error, t("datasetAssessments.alerts.saveFailed"))
+        // The form requires all ratings, but does not know attributes that were added to
+        // the dataset after it was opened.
+        isRatingMissingError(error)
+          ? t("datasetAssessments.alerts.attributesChanged")
+          : getErrorMessage(error, t("datasetAssessments.alerts.saveFailed"))
       );
     } finally {
       setIsSubmitting(false);
@@ -290,6 +303,7 @@ export default function useDatasetAssessmentForm({ isViewMode = false } = {}) {
     scoringSystem,
     questionnaire,
     categoriesWithMissingAnswers,
+    unratedAttributes,
     previousAssessments: findPreviousAssessments({
       assessments: datasetAssessments,
       datasetId: selectedDatasetId,

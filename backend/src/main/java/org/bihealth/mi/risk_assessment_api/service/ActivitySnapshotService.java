@@ -20,10 +20,10 @@ import org.bihealth.mi.risk_assessment_api.model.activity.DataSharingActivity;
 import org.bihealth.mi.risk_assessment_api.model.assessment.BaseAssessment;
 import org.bihealth.mi.risk_assessment_api.model.assessment.activity.DataSharingActivityTableAssessmentAttribute;
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetAssessment;
-import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTableAssessment;
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTableAssessmentAttribute;
 import org.bihealth.mi.risk_assessment_api.model.assessment.recipient.RecipientAssessment;
 import org.bihealth.mi.risk_assessment_api.model.configuration.ConfigurationVersion;
+import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTable;
 import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTableAttribute;
 import org.bihealth.mi.risk_assessment_api.model.recipient.Recipient;
 import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringSystemVersion;
@@ -283,32 +283,43 @@ public class ActivitySnapshotService {
     }
 
     /**
-     * Returns the ratings of all rated columns; columns that were added after the
-     * assessment are missing. Changes made for this activity replace those of the
-     * dataset assessment.
+     * Lists all current columns of the dataset with their ratings. Changes made for this
+     * activity replace those of the dataset assessment.
      */
     private List<AttributeSnapshot> effectiveRatings(DataSharingActivity activity) {
         Map<Long, DataSharingActivityTableAssessmentAttribute> overrides = activity.getTableAssessments().stream()
                 .flatMap(table -> table.getAttributes().stream())
+                .filter(override -> !override.isRatingMissing())
                 .collect(Collectors.toMap(override -> override.getTableAssessmentAttribute().getId(), Function.identity()));
 
-        List<AttributeSnapshot> ratings = new ArrayList<>();
-        for (DatasetTableAssessment table : activity.getDatasetAssessment().getTableAssessments()) {
-            String tableName = table.getTable().getName();
+        Map<Long, DatasetTableAssessmentAttribute> ratingsByColumn =
+                activity.getDatasetAssessment().getTableAssessments().stream()
+                        .flatMap(table -> table.getAttributes().stream())
+                        .collect(Collectors.toMap(rating -> rating.getAttribute().getId(), Function.identity()));
+
+        List<AttributeSnapshot> snapshots = new ArrayList<>();
+        for (DatasetTable table : activity.getDatasetAssessment().getDataset().getTables()) {
             table.getAttributes().stream()
-                    .sorted(Comparator.comparing(rating -> rating.getAttribute().getId()))
-                    .map(rating -> toSnapshot(tableName, rating, overrides.get(rating.getId())))
-                    .forEach(ratings::add);
+                    .sorted(Comparator.comparing(DatasetTableAttribute::getId))
+                    .map(column -> toSnapshot(table.getName(), column, ratingsByColumn.get(column.getId()), overrides))
+                    .forEach(snapshots::add);
         }
-        return ratings;
+        return snapshots;
     }
 
     private AttributeSnapshot toSnapshot(
             String tableName,
+            DatasetTableAttribute column,
             DatasetTableAssessmentAttribute rating,
-            DataSharingActivityTableAssessmentAttribute override
+            Map<Long, DataSharingActivityTableAssessmentAttribute> overrides
     ) {
-        DatasetTableAttribute column = rating.getAttribute();
+        if (rating == null) {
+            // An activity is only accepted if all columns are rated, so this one is excluded
+            // and was added to the dataset after the assessment.
+            return new AttributeSnapshot(tableName, column.getName(), false, column.isExcluded(),
+                    null, null, null, null);
+        }
+        DataSharingActivityTableAssessmentAttribute override = overrides.get(rating.getId());
         if (override != null) {
             return new AttributeSnapshot(tableName, column.getName(), override.isDirectIdentifier(), column.isExcluded(),
                     override.getSensitivity(), override.getReplicability(),

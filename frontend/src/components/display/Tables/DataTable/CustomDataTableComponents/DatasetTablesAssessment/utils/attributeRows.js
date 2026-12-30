@@ -2,7 +2,7 @@ import {
   ATTRIBUTE_SCALE_FIELDS,
   normalizeAttributeScaleValue,
 } from "utils/AttributeScale";
-import { isScoredAttribute } from "./assessmentTableUtils";
+import { isScoredAttribute, isUnratedAttribute } from "./assessmentTableUtils";
 
 const mapScores = (getScore) =>
   Object.fromEntries(
@@ -18,22 +18,27 @@ export const getAttributesById = (tables) =>
   );
 
 /**
- * Builds one row of the attribute tables. Attributes without saved scores start with
- * the default scores of the scoring system.
+ * Builds one row of the attribute tables. In a new assessment, the attributes start with
+ * the default scores of the scoring system. In a saved one, attributes without scores stay
+ * empty, because a default score would look like a rating.
  *
  * Excluded attributes are listed without scores. They keep a saved direct identifier
  * flag; otherwise saving unchanged entries would modify them.
  *
  * @param {Object} attribute - {attributeId, name, isExcluded}
- * @param {Object} [savedScores] - Saved scores and direct identifier flag.
+ * @param {Object} [savedScores] - Saved scores and direct identifier flag. Missing in a new
+ *   assessment.
  * @param {Object} scoringSystem
  */
 export function buildAttributeRow(attribute, savedScores, scoringSystem) {
+  const isEmpty =
+    attribute.isExcluded || (savedScores && isUnratedAttribute(savedScores));
+
   return {
     ...attribute,
     isDirectIdentifier: Boolean(savedScores?.isDirectIdentifier),
     ...mapScores((field) =>
-      attribute.isExcluded
+      isEmpty
         ? null
         : normalizeAttributeScaleValue(savedScores?.[field], field, {
             allowNull: false,
@@ -42,6 +47,14 @@ export function buildAttributeRow(attribute, savedScores, scoringSystem) {
     ),
   };
 }
+
+/**
+ * Selects the scores that apply to an activity: its own ones or those of the dataset
+ * assessment. An own entry is empty if the attribute was excluded when the activity was
+ * saved, and does not count after the attribute has been included again.
+ */
+export const selectActivityScores = (ownScores, assessmentScores) =>
+  ownScores && !isUnratedAttribute(ownScores) ? ownScores : assessmentScores;
 
 /** Lists the rows of all tables for the API. */
 export function buildTablesPayload(tables) {

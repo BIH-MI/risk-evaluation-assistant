@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.bihealth.mi.risk_assessment_api.model.assessment.BaseAssessment;
 import org.bihealth.mi.risk_assessment_api.model.dataset.Dataset;
+import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTableAttribute;
 import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringSystem;
 import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringSystemVersion;
 import org.hibernate.annotations.OnDelete;
@@ -14,6 +15,8 @@ import org.hibernate.annotations.OnDeleteAction;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Represents a high-level risk assessment performed on an entire Dataset.
@@ -65,5 +68,23 @@ public class DatasetAssessment extends BaseAssessment {
     @Override
     public Dataset assessedRecord() {
         return dataset;
+    }
+
+    /**
+     * Lists the current columns of the dataset that still have to be rated. A column that
+     * was added after the assessment has no entry, and one that was included again has an
+     * entry without ratings.
+     */
+    public List<DatasetTableAttribute> findUnratedColumns() {
+        Set<Long> assessedIds = tableAssessments.stream()
+                .flatMap(table -> table.getAttributes().stream())
+                .filter(rating -> !rating.isRatingMissing())
+                .map(rating -> rating.getAttribute().getId())
+                .collect(Collectors.toSet());
+
+        return dataset.getTables().stream()
+                .flatMap(table -> table.getAttributes().stream())
+                .filter(column -> !column.isExcluded() && !assessedIds.contains(column.getId()))
+                .toList();
     }
 }

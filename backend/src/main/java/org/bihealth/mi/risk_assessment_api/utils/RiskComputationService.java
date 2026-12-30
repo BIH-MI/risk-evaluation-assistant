@@ -84,6 +84,9 @@ public class RiskComputationService {
      *                               null if there is no recipient assessment
      * @param manualThreshold optional override for T; if null, T is derived from IMPACT
      * @param releaseModel release model; null if it was never recorded
+     * @param attributeRatingsMissing true if columns of the dataset still have to be rated.
+     *                                The ratings do not influence the values, but without them
+     *                                the assessment is not complete.
      * @return result object containing final threshold, context risk, bands, and diagnostics;
      *         it lists the reasons instead of a final threshold if inputs are missing or invalid
      */
@@ -92,12 +95,16 @@ public class RiskComputationService {
             ConfigurationVersion datasetConfigVersion,
             ConfigurationVersion recipientConfigVersion,
             Double manualThreshold,
-            ReleaseModel releaseModel
+            ReleaseModel releaseModel,
+            boolean attributeRatingsMissing
     ) {
         // STEP 0: Classify every category that is relevant for the release model.
         Map<String, CategoryResult> categories = classifyCategories(selectUsedAnswers(answers, releaseModel));
         Set<IncompleteReason> incompleteReasons = new LinkedHashSet<>(findAssessmentProblems(
                 answers, categories, datasetConfigVersion, recipientConfigVersion, releaseModel));
+        if (attributeRatingsMissing) {
+            incompleteReasons.add(IncompleteReason.ATTRIBUTE_RATINGS_MISSING);
+        }
 
         /*
          * STEP 1: Resolve T, the acceptable re-identification threshold.

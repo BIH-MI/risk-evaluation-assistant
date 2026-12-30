@@ -201,6 +201,8 @@ public class LeossAssessmentSeeder {
             dtaa.setAvailability(m[2] == null ? null : ((Number) m[2]).doubleValue());
             dtaa.setDistinguishability(m[3] == null ? null : ((Number) m[3]).doubleValue());
             tableAssessmentAttributeRepo.save(dtaa);
+            // The example activities are only created if all columns are rated.
+            dta.getAttributes().add(dtaa);
         }
     }
 

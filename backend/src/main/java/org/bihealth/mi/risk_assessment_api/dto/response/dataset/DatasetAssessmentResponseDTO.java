@@ -6,10 +6,13 @@ import org.bihealth.mi.risk_assessment_api.dto.response.configuration.Configurat
 import org.bihealth.mi.risk_assessment_api.dto.response.questionnaire.AnswerResponseDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.scoring.AttributeScoringSystemResponseDTO;
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetAssessment;
+import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTableAssessment;
 import org.bihealth.mi.risk_assessment_api.model.configuration.ConfigurationVersion;
 import org.bihealth.mi.risk_assessment_api.security.Permissions;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -75,8 +78,11 @@ public class DatasetAssessmentResponseDTO extends EditableRecordResponseDTO {
         this.answers = entity.getAnswers().stream()
                 .map(AnswerResponseDTO::new)
                 .collect(Collectors.toList());
-        this.tableAssessments = entity.getTableAssessments().stream()
-                .map(DatasetTableAssessmentResponseDTO::new)
+
+        Map<Long, DatasetTableAssessment> assessmentsByTable = entity.getTableAssessments().stream()
+                .collect(Collectors.toMap(assessment -> assessment.getTable().getId(), Function.identity()));
+        this.tableAssessments = entity.getDataset().getTables().stream()
+                .map(table -> new DatasetTableAssessmentResponseDTO(table, assessmentsByTable.get(table.getId())))
                 .collect(Collectors.toList());
     }
 }

@@ -18,7 +18,10 @@ function describeScore(attribute, field, scoringSystem, t) {
     property: field,
     label: t(`datasetAssessments.attributesTable.${field}`),
     value: score,
-    text: option?.label || String(score ?? ""),
+    text:
+      score == null
+        ? t("datasetAssessments.attributesTable.notRated")
+        : option?.label || String(score),
   };
 }
 

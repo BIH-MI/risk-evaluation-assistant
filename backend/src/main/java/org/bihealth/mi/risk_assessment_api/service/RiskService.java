@@ -243,7 +243,8 @@ public class RiskService {
                 datasetAssessment == null ? null : datasetAssessment.effectiveConfigurationVersion(),
                 recipientAssessment == null ? null : recipientAssessment.effectiveConfigurationVersion(),
                 manualThreshold,
-                releaseModel
+                releaseModel,
+                datasetAssessment != null && !datasetAssessment.findUnratedColumns().isEmpty()
         );
     }
 

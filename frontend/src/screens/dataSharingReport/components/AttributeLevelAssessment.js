@@ -38,6 +38,25 @@ function createScaleColumn({ field, label, scoringSystem }) {
   };
 }
 
+/** Shows a dash if the classification is unknown, because the attribute is not rated. */
+function ClassificationCell({ value }) {
+  return value === null ? (
+    <RATypography variant="caption" color="secondary">
+      -
+    </RATypography>
+  ) : (
+    <Checkbox checked={Boolean(value)} disabled />
+  );
+}
+
+ClassificationCell.propTypes = {
+  value: PropTypes.bool,
+};
+
+ClassificationCell.defaultProps = {
+  value: null,
+};
+
 /** Ratings and resulting classification of every attribute. */
 export default function AttributeLevelAssessment({
   effectiveTables,
@@ -71,6 +90,11 @@ export default function AttributeLevelAssessment({
                 {t("report.attributes.excluded")}
               </RATypography>
             )}
+            {row.original.isUnrated && (
+              <RATypography variant="caption" component="div" color="error">
+                {t("datasetAssessments.attributesTable.notRated")}
+              </RATypography>
+            )}
           </RABox>
         ),
       },
@@ -93,7 +117,7 @@ export default function AttributeLevelAssessment({
         accessor: "quasiIdentifier",
         width: "10%",
         align: "center",
-        Cell: ({ value }) => <Checkbox checked={Boolean(value)} disabled />,
+        Cell: ClassificationCell,
       },
       {
         Header: t(
@@ -103,7 +127,7 @@ export default function AttributeLevelAssessment({
         accessor: "sensitiveAttribute",
         width: "10%",
         align: "center",
-        Cell: ({ value }) => <Checkbox checked={Boolean(value)} disabled />,
+        Cell: ClassificationCell,
       },
     ],
     [scaleLabelsByField, scoringSystem, t]

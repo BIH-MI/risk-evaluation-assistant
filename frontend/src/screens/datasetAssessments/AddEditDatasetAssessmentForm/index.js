@@ -29,6 +29,7 @@ export default function AddEditDatasetAssessmentForm({ isViewMode = false }) {
     scoringSystem,
     questionnaire,
     categoriesWithMissingAnswers,
+    unratedAttributes,
     previousAssessments,
     language,
     activeCategoryCode,
@@ -137,6 +138,13 @@ export default function AddEditDatasetAssessmentForm({ isViewMode = false }) {
                   categories: categoriesWithMissingAnswers
                     .map((category) => getCategoryName(category, t))
                     .join(", "),
+                })}
+              </RATypography>
+            )}
+            {unratedAttributes.length > 0 && (
+              <RATypography variant="caption" color="error" mt={1}>
+                {t("datasetAssessments.form.ratingsMissing", {
+                  attributes: unratedAttributes.join(", "),
                 })}
               </RATypography>
             )}

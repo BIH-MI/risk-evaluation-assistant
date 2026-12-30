@@ -51,4 +51,15 @@ public class DataSharingActivityTableAssessmentAttribute {
     // Activity-specific direct identifier flag.
     @Column(name = "is_direct_identifier", nullable = false)
     private boolean isDirectIdentifier;
+
+    /**
+     * Tells whether this entry has no ratings that could replace those of the dataset
+     * assessment. This happens if the column was excluded when the activity was saved and
+     * has been included again since.
+     */
+    public boolean isRatingMissing() {
+        boolean isRated = sensitivity != null && replicability != null
+                && availability != null && distinguishability != null;
+        return !isRated && !isDirectIdentifier && !tableAssessmentAttribute.getAttribute().isExcluded();
+    }
 }

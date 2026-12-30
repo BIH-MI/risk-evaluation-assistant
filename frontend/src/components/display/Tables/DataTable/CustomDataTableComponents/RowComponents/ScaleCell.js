@@ -63,6 +63,10 @@ const ScaleSelectedValue = React.memo(({ option }) => {
     );
 });
 
+/**
+ * Score of an attribute. Attributes that are not scored show a dash. If a score is only
+ * missing, the emptyText takes its place in the selection.
+ */
 export function ScaleCell({
     initialValue,
     onCommit = () => {},
@@ -70,6 +74,7 @@ export function ScaleCell({
     field,
     scoringSystem,
     options,
+    emptyText = '',
 }) {
     const scaleOptions = useMemo(
         () => {
@@ -107,7 +112,7 @@ export function ScaleCell({
         onCommit(next);
     }, [field, onCommit, scoringSystem]);
 
-    if (value == null) {
+    if (value == null && !emptyText) {
         return (
             <RABox display="flex" justifyContent="center">
                 <RATypography variant="caption" color="secondary">-</RATypography>
@@ -121,14 +126,19 @@ export function ScaleCell({
                 variant="outlined"
                 select
                 size="small"
-                value={value}
+                value={value ?? ''}
                 onChange={handleChange}
                 inputProps={{ 'data-cell': true }}
                 inputRef={ref}
                 sx={sxSelect}
                 disabled={disabled}
                 SelectProps={{
-                  renderValue: () => (
+                  displayEmpty: true,
+                  renderValue: () => value == null ? (
+                    <RATypography variant="caption" color="error" noWrap>
+                      {emptyText}
+                    </RATypography>
+                  ) : (
                     <ScaleSelectedValue
                       option={selectedOption}
                     />
@@ -181,6 +191,7 @@ const areScaleCellPropsEqual = (prev, next) =>
     prev.field === next.field &&
     prev.commitKey === next.commitKey &&
     prev.options === next.options &&
+    prev.emptyText === next.emptyText &&
     getScoringSystemMemoKey(prev.scoringSystem) === getScoringSystemMemoKey(next.scoringSystem);
 
 export const MemoScaleCell = React.memo(ScaleCell, areScaleCellPropsEqual);

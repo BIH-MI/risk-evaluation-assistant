@@ -1,6 +1,8 @@
+import { isUnratedAttribute } from "components/display/Tables/DataTable/CustomDataTableComponents/DatasetTablesAssessment/utils/assessmentTableUtils";
 import {
   buildAttributeRow,
   buildTablesPayload,
+  selectActivityScores,
 } from "components/display/Tables/DataTable/CustomDataTableComponents/DatasetTablesAssessment/utils/attributeRows";
 import {
   describeAttributeScores,
@@ -40,7 +42,8 @@ const getAttributes = (tables) =>
   tables.flatMap(({ attributes }) => attributes);
 
 /**
- * Lists all attributes of a dataset assessment with the scores for an activity.
+ * Lists the attributes of a dataset assessment with the scores for an activity. Attributes
+ * that were added to the dataset since are left out until they are rated in the assessment.
  *
  * Overridden scores belong to the attributes of one assessment. Their attributeId
  * therefore refers to the assessed attribute, not to the column of the dataset.
@@ -54,22 +57,26 @@ export function buildActivityTables(datasetAssessment, overriddenScores = []) {
     overriddenScores.map((attribute) => [attribute.attributeId, attribute])
   );
 
-  return datasetAssessment.tableAssessments.map((table) => ({
-    tableId: table.id,
-    tableName: table.tableName,
-    attributes: table.attributes.map((attribute) =>
-      buildAttributeRow(
-        {
-          attributeId: attribute.id,
-          datasetAttributeId: attribute.attributeId,
-          name: attribute.name,
-          isExcluded: attribute.isExcluded,
-        },
-        scoresById.get(attribute.id) || attribute,
-        datasetAssessment.attributeScoringSystem
-      )
-    ),
-  }));
+  return datasetAssessment.tableAssessments
+    .map((table) => ({
+      tableId: table.id,
+      tableName: table.tableName,
+      attributes: table.attributes
+        .filter((attribute) => attribute.id && !isUnratedAttribute(attribute))
+        .map((attribute) =>
+          buildAttributeRow(
+            {
+              attributeId: attribute.id,
+              datasetAttributeId: attribute.attributeId,
+              name: attribute.name,
+              isExcluded: attribute.isExcluded,
+            },
+            selectActivityScores(scoresById.get(attribute.id), attribute),
+            datasetAssessment.attributeScoringSystem
+          )
+        ),
+    }))
+    .filter(({ attributes }) => attributes.length > 0);
 }
 
 /** Scores of the dataset assessment by dataset column, shown next to overridden ones. */

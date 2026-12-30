@@ -334,14 +334,24 @@ function buildAttributeExportRows({
     value === null
       ? t("attributeProfiling.notAvailable")
       : t(value ? "common.yes" : "common.no");
+  const classification = ({ isUnrated }, value) =>
+    isUnrated
+      ? t("datasetAssessments.attributesTable.notRated")
+      : yesOrNo(value);
 
   const attributeRows = tableSections.flatMap((tableSection) =>
     tableSection.rows.map((attribute) => ({
       [text("tableName")]: tableSection.tableName,
       [text("name")]: attribute.name,
       [text("directIdentifier")]: yesOrNo(attribute.directIdentifier),
-      [text("quasiIdentifier")]: yesOrNo(attribute.quasiIdentifier),
-      [text("sensitiveAttribute")]: yesOrNo(attribute.sensitiveAttribute),
+      [text("quasiIdentifier")]: classification(
+        attribute,
+        attribute.quasiIdentifier
+      ),
+      [text("sensitiveAttribute")]: classification(
+        attribute,
+        attribute.sensitiveAttribute
+      ),
       [text("excluded")]: yesOrNo(attribute.isExcluded),
       ...buildStatisticsCells(attribute.statistics, t),
     }))

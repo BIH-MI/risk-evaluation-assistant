@@ -8,6 +8,7 @@ import org.bihealth.mi.risk_assessment_api.dto.request.dataset.DatasetTableAsses
 import org.bihealth.mi.risk_assessment_api.dto.request.questionnaire.AnswerRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.DeletionImpactDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.dataset.DatasetAssessmentResponseDTO;
+import org.bihealth.mi.risk_assessment_api.exception.RefusedActionException;
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetAssessment;
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTableAssessment;
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTableAssessmentAttribute;
@@ -103,8 +104,8 @@ public class DatasetAssessmentService {
     /**
      * Updates an existing DatasetAssessment.
      *
-     * <p>The request must include all required answers. Existing answers and table
-     * scores are updated in place, and missing rows are created.
+     * <p>The request must include all required answers and ratings. Existing answers and
+     * table scores are updated in place, and missing rows are created.
      * Accepted activities that use this assessment return to review if answers or
      * attribute scores change.</p>
      */
@@ -219,6 +220,22 @@ public class DatasetAssessmentService {
         AnswerRequestDTO.applyAllTo(assessment, DATASET_PHASE, dto.getAnswers());
         if (dto.getTableAssessments() != null) {
             dto.getTableAssessments().forEach(table -> applyTableScores(assessment, table));
+        }
+        requireCompleteRatings(assessment);
+    }
+
+    /**
+     * No column may be left out unnoticed. The form requires all ratings as well, but it
+     * does not know columns that were added to the dataset after it was opened.
+     */
+    private void requireCompleteRatings(DatasetAssessment assessment) {
+        List<String> unratedColumns = assessment.findUnratedColumns().stream()
+                .map(DatasetTableAttribute::getName)
+                .toList();
+        if (!unratedColumns.isEmpty()) {
+            throw new RefusedActionException("ATTRIBUTE_RATINGS_MISSING",
+                    "Rate all attributes before saving the assessment. Ratings are missing for: "
+                            + String.join(", ", unratedColumns));
         }
     }
 

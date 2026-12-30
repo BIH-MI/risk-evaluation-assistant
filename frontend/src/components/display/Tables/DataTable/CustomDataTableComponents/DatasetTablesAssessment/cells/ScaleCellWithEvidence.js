@@ -117,6 +117,11 @@ function ScaleCellWithEvidence({
           disabled={isReadOnly || !receivesScaleScore}
           commitKey={`${tableId}:${attribute.attributeId}:${field}`}
           initialValue={receivesScaleScore ? attribute[field] : null}
+          emptyText={
+            receivesScaleScore
+              ? t("datasetAssessments.attributesTable.notRated")
+              : ""
+          }
           onCommit={(val) => {
             if (!receivesScaleScore) return;
             changeAttr(tableId, attribute.attributeId, {

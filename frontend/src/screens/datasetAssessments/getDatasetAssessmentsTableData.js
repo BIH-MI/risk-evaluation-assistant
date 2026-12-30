@@ -1,9 +1,11 @@
 import React from "react";
 import RABox from "components/layout/RABox";
+import RATypography from "components/display/RATypography";
 import {
   EditIconButton,
   CancelIconButton,
 } from "components/input/RAButton/FixStyledButtons";
+import { isUnratedAttribute } from "components/display/Tables/DataTable/CustomDataTableComponents/DatasetTablesAssessment/utils/assessmentTableUtils";
 import DateTimeDisplay from "components/display/Tables/DataTable/CustomDataTableComponents/DateTimeDisplay";
 import LabeledAvatar from "../../components/display/Tables/DataTable/CustomDataTableComponents/LabeledAvatar";
 import RecordLink from "components/display/Tables/DataTable/CustomDataTableComponents/RecordLink";
@@ -77,6 +79,11 @@ export default function getDatasetAssessmentsTableData(
                 shape="square"
               />
             </RecordLink>
+            {row.original.hasUnratedAttributes && (
+              <RATypography variant="caption" color="error" component="div">
+                {t("datasetAssessments.table.ratingsMissing")}
+              </RATypography>
+            )}
           </RABox>
         </Tooltip>
       ),
@@ -196,6 +203,9 @@ export default function getDatasetAssessmentsTableData(
     creationDate: a.creationDate,
     lastModifiedDate: a.lastModifiedDate,
     creatorUsername: a.creatorUsername,
+    hasUnratedAttributes: a.tableAssessments.some(({ attributes }) =>
+      attributes.some(isUnratedAttribute)
+    ),
   }));
 
   return { columns, rows };

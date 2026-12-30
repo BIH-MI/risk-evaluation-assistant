@@ -4,9 +4,14 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTableAssessment;
+import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTableAssessmentAttribute;
+import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTable;
+import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTableAttribute;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -17,7 +22,7 @@ import java.util.stream.Collectors;
 @NoArgsConstructor
 @AllArgsConstructor
 public class DatasetTableAssessmentResponseDTO {
-    // Table assessment ID.
+    // Table assessment ID; null if the table was added after the assessment.
     private Long id;
 
     // Underlying dataset table metadata.
@@ -28,18 +33,26 @@ public class DatasetTableAssessmentResponseDTO {
     private List<DatasetTableAssessmentAttributeResponseDTO> attributes;
 
     /**
-     * Constructor to map a DatasetTableAssessment entity to this DTO.
+     * Constructor to map a table and its assessment to this DTO.
      *
-     * @param entity The entity to map from.
+     * <p>All current columns are listed, so that nobody overlooks a column without
+     * ratings.</p>
+     *
+     * @param table  The table of the dataset.
+     * @param entity Its assessment; null if the table was added after the assessment.
      */
-    public DatasetTableAssessmentResponseDTO(DatasetTableAssessment entity) {
-        this.id = entity.getId();
-        this.tableName = entity.getTable().getName();
-        this.tableId = entity.getTable().getId();
-        this.attributes = entity.getAttributes()
-                .stream()
-                .sorted(Comparator.comparing(attr -> attr.getAttribute().getId()))
-                .map(DatasetTableAssessmentAttributeResponseDTO::new)
+    public DatasetTableAssessmentResponseDTO(DatasetTable table, DatasetTableAssessment entity) {
+        Map<Long, DatasetTableAssessmentAttribute> ratings = entity == null
+                ? Map.of()
+                : entity.getAttributes().stream()
+                .collect(Collectors.toMap(rating -> rating.getAttribute().getId(), Function.identity()));
+
+        this.id = entity == null ? null : entity.getId();
+        this.tableName = table.getName();
+        this.tableId = table.getId();
+        this.attributes = table.getAttributes().stream()
+                .sorted(Comparator.comparing(DatasetTableAttribute::getId))
+                .map(column -> new DatasetTableAssessmentAttributeResponseDTO(column, ratings.get(column.getId())))
                 .collect(Collectors.toList());
     }
 }

@@ -11,6 +11,8 @@ public enum IncompleteReason {
     // Dataset and recipient were assessed with different risk models.
     CONFIGURATION_MISMATCH,
     REQUIRED_ANSWERS_MISSING,
+    // A column was added to the dataset or included again after the assessment.
+    ATTRIBUTE_RATINGS_MISSING,
     // A score is not covered by exactly one risk band.
     RISK_BANDS_INVALID,
     IMPACT_CLASSIFICATION_MISSING,

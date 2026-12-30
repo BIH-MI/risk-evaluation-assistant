@@ -10,7 +10,6 @@ import org.bihealth.mi.risk_assessment_api.enums.MeasurementScale;
 import org.bihealth.mi.risk_assessment_api.model.activity.ReleaseModel;
 import org.bihealth.mi.risk_assessment_api.model.configuration.ConfigurationProvenance;
 
-import java.time.Instant;
 import java.time.temporal.Temporal;
 import java.util.List;
 
@@ -46,12 +45,11 @@ public record ActivitySnapshotDTO(
     public static final int SCHEMA_VERSION = 2;
 
     /**
-     * Identifies the decision. Its review entry contains the name and comment of the reviewer.
+     * Identifies the reviewer. The review entry of the snapshot contains the time, the
+     * comment, and the user name. The name alone is not enough, because administrators can
+     * link it to another account later.
      */
     public record AcceptanceSnapshot(
-            Long reviewEntryId,
-            // In UTC.
-            Instant acceptedAt,
             // Keycloak account of the reviewer. It is only stored and never sent to the client.
             String accountId
     ) {

@@ -85,7 +85,7 @@ public class ActivitySnapshotService {
      * An export of the accepted state therefore needs no later calculation and does not
      * depend on the current records.</p>
      *
-     * @param acceptance review entry of the decision, which must have been saved already
+     * @param acceptance review entry of the decision
      * @param result     result of the activity that was checked for the acceptance. It must
      *                   contain all answers, which are moved to the copies of the assessments.
      */
@@ -99,8 +99,7 @@ public class ActivitySnapshotService {
 
         ActivitySnapshotDTO content = new ActivitySnapshotDTO(
                 ActivitySnapshotDTO.SCHEMA_VERSION,
-                new AcceptanceSnapshot(acceptance.getId(), acceptance.getCreationInstant(),
-                        userAccountService.getAccountId(acceptance.getUsername())),
+                new AcceptanceSnapshot(userAccountService.getAccountId(acceptance.getUsername())),
                 activity.getName(),
                 activity.getDescription(),
                 activity.getReleaseModel(),
@@ -140,9 +139,7 @@ public class ActivitySnapshotService {
             ObjectNode content = (ObjectNode) objectMapper.readTree(snapshot.getContent());
             // Snapshots of version 1 do not state it.
             content.putIfAbsent("schemaVersion", IntNode.valueOf(1));
-            if (content.path("acceptance") instanceof ObjectNode acceptance) {
-                acceptance.remove("accountId");
-            }
+            content.remove("acceptance");
             removeOriginalNames(content);
             if (isAdmin) {
                 return content;

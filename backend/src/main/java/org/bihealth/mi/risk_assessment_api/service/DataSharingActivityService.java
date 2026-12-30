@@ -188,8 +188,6 @@ public class DataSharingActivityService {
         ActivityReviewEntry entry = activity.recordReview(dto.getStatus(), ReviewChangeReason.REVIEWER_DECISION,
                 comment, dto.getNextReassessmentDate(), username);
         if (accepted) {
-            // Gives the entry its ID, which the snapshot contains.
-            entityManager.persist(entry);
             entry.setSnapshot(snapshotService.capture(entry, calculateAcceptedResult(activity)));
         }
     }

@@ -3,18 +3,23 @@ package org.bihealth.mi.risk_assessment_api.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.IntNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO;
+import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.AcceptanceSnapshot;
 import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.AnswerSnapshot;
 import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.AssessmentSnapshot;
 import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.AttributeScoringSnapshot;
 import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.AttributeSnapshot;
 import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.ConfigurationSnapshot;
+import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.DatasetSnapshot;
 import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.RecipientSnapshot;
+import org.bihealth.mi.risk_assessment_api.dto.response.activity.ActivitySnapshotDTO.TableSnapshot;
 import org.bihealth.mi.risk_assessment_api.dto.response.configuration.ConfigurationResponseDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.report.GenericRiskResponseDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.report.GenericRiskResponseDTO.QuestionResult;
+import org.bihealth.mi.risk_assessment_api.model.activity.ActivityReviewEntry;
 import org.bihealth.mi.risk_assessment_api.model.activity.ActivitySnapshot;
 import org.bihealth.mi.risk_assessment_api.model.activity.DataSharingActivity;
 import org.bihealth.mi.risk_assessment_api.model.assessment.AttributeRating;
@@ -24,6 +29,7 @@ import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetAsses
 import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTableAssessmentAttribute;
 import org.bihealth.mi.risk_assessment_api.model.assessment.recipient.RecipientAssessment;
 import org.bihealth.mi.risk_assessment_api.model.configuration.ConfigurationVersion;
+import org.bihealth.mi.risk_assessment_api.model.dataset.Dataset;
 import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTable;
 import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTableAttribute;
 import org.bihealth.mi.risk_assessment_api.model.recipient.Recipient;
@@ -69,6 +75,7 @@ public class ActivitySnapshotService {
     private final DatasetAssessmentRepository datasetAssessmentRepository;
     private final RecipientAssessmentRepository recipientAssessmentRepository;
     private final RecipientRepository recipientRepository;
+    private final UserAccountService userAccountService;
     private final ObjectMapper objectMapper;
 
     /**
@@ -78,10 +85,12 @@ public class ActivitySnapshotService {
      * An export of the accepted state therefore needs no later calculation and does not
      * depend on the current records.</p>
      *
-     * @param result result of the activity that was checked for the acceptance. It must
-     *               contain all answers, which are moved to the copies of the assessments.
+     * @param acceptance review entry of the decision, which must have been saved already
+     * @param result     result of the activity that was checked for the acceptance. It must
+     *                   contain all answers, which are moved to the copies of the assessments.
      */
-    public ActivitySnapshot capture(DataSharingActivity activity, GenericRiskResponseDTO result) {
+    public ActivitySnapshot capture(ActivityReviewEntry acceptance, GenericRiskResponseDTO result) {
+        DataSharingActivity activity = acceptance.getActivity();
         AssessmentSnapshot datasetAssessment =
                 toSnapshot(activity.getDatasetAssessment(), activity, result.getDatasetQuestions());
         AssessmentSnapshot recipientAssessment =
@@ -89,6 +98,9 @@ public class ActivitySnapshotService {
         removeAnswers(result);
 
         ActivitySnapshotDTO content = new ActivitySnapshotDTO(
+                ActivitySnapshotDTO.SCHEMA_VERSION,
+                new AcceptanceSnapshot(acceptance.getId(), acceptance.getCreationInstant(),
+                        userAccountService.getAccountId(acceptance.getUsername())),
                 activity.getName(),
                 activity.getDescription(),
                 activity.getReleaseModel(),
@@ -116,7 +128,8 @@ public class ActivitySnapshotService {
 
     /**
      * Returns a snapshot without the records that the user cannot view. Only administrators
-     * get the details of the scoring.
+     * get the details of the scoring. Nobody gets the account of the reviewer, whose name is
+     * part of the review history.
      *
      * <p>A missing assessment is hidden from the user, while null means that the
      * activity had none.</p>
@@ -125,6 +138,11 @@ public class ActivitySnapshotService {
     public JsonNode read(ActivitySnapshot snapshot, String username, boolean isAdmin) {
         try {
             ObjectNode content = (ObjectNode) objectMapper.readTree(snapshot.getContent());
+            // Snapshots of version 1 do not state it.
+            content.putIfAbsent("schemaVersion", IntNode.valueOf(1));
+            if (content.path("acceptance") instanceof ObjectNode acceptance) {
+                acceptance.remove("accountId");
+            }
             if (isAdmin) {
                 return content;
             }
@@ -212,13 +230,14 @@ public class ActivitySnapshotService {
                 ? null
                 : assessment.getAttributeScoringSystemVersion().getName();
         return toSnapshot(assessment, assessment.getDataset().getName(), questions,
-                scoringSystemName, copyAttributes(activity), copyAttributeScoring(assessment));
+                scoringSystemName, copyAttributes(activity), copyAttributeScoring(assessment),
+                copyDataset(assessment.getDataset()));
     }
 
     private AssessmentSnapshot toSnapshot(RecipientAssessment assessment, List<QuestionResult> questions) {
         return assessment == null
                 ? null
-                : toSnapshot(assessment, assessment.getRecipient().getName(), questions, null, null, null);
+                : toSnapshot(assessment, assessment.getRecipient().getName(), questions, null, null, null, null);
     }
 
     private AssessmentSnapshot toSnapshot(
@@ -227,7 +246,8 @@ public class ActivitySnapshotService {
             List<QuestionResult> questions,
             String scoringSystemName,
             List<AttributeSnapshot> attributes,
-            AttributeScoringSnapshot attributeScoring
+            AttributeScoringSnapshot attributeScoring,
+            DatasetSnapshot dataset
     ) {
         ConfigurationVersion configuration = assessment.effectiveConfigurationVersion();
         Map<Long, String> answers = assessment.getAnswers().stream()
@@ -251,7 +271,8 @@ public class ActivitySnapshotService {
                 assessment.getCreationTime(),
                 copyConfiguration(assessment),
                 questions,
-                attributeScoring
+                attributeScoring,
+                dataset
         );
     }
 
@@ -269,7 +290,8 @@ public class ActivitySnapshotService {
                 configuration.getCategories(),
                 configuration.getRiskMatrix(),
                 configuration.getThresholds(),
-                configuration.getMinimumEquivalenceClassSize()
+                configuration.getMinimumEquivalenceClassSize(),
+                configuration.getId()
         );
     }
 
@@ -280,8 +302,17 @@ public class ActivitySnapshotService {
                 : new AttributeScoringSnapshot(
                         scoringSystem.getVersionNumber(),
                         assessment.getAttributeIdentifiabilityThreshold(),
-                        assessment.getAttributeSensitivityThreshold()
+                        assessment.getAttributeSensitivityThreshold(),
+                        scoringSystem.getScoringSystem().getId()
                 );
+    }
+
+    private DatasetSnapshot copyDataset(Dataset dataset) {
+        List<TableSnapshot> tables = dataset.getTables().stream()
+                .sorted(Comparator.comparing(DatasetTable::getId))
+                .map(table -> new TableSnapshot(table.getId(), table.getName(), table.getOriginalTableName()))
+                .toList();
+        return new DatasetSnapshot(dataset.getId(), dataset.getVersion(), tables);
     }
 
     /**
@@ -341,6 +372,11 @@ public class ActivitySnapshotService {
                 rating.getReplicability(),
                 rating.getAvailability(),
                 rating.getDistinguishability(),
+                column.getId(),
+                column.getTable().getId(),
+                column.getOriginalColumnName(),
+                column.getDataType(),
+                column.getMeasurementScale(),
                 override != null && !column.isExcluded() && override.changesRating(),
                 classification.quasiIdentifier(),
                 classification.sensitiveAttribute()

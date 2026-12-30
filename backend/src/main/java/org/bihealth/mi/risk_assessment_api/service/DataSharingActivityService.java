@@ -188,7 +188,9 @@ public class DataSharingActivityService {
         ActivityReviewEntry entry = activity.recordReview(dto.getStatus(), ReviewChangeReason.REVIEWER_DECISION,
                 comment, dto.getNextReassessmentDate(), username);
         if (accepted) {
-            entry.setSnapshot(snapshotService.capture(activity, calculateAcceptedResult(activity)));
+            // Gives the entry its ID, which the snapshot contains.
+            entityManager.persist(entry);
+            entry.setSnapshot(snapshotService.capture(entry, calculateAcceptedResult(activity)));
         }
     }
 
@@ -318,7 +320,11 @@ public class DataSharingActivityService {
 
     /**
      * An acceptance only applies to the assessment version that the reviewer has seen.
-     * The lock delays changes of the assessment until the acceptance is saved.
+     *
+     * <p>The first lock delays changes of the assessment until the acceptance is saved. The
+     * second one waits for nothing: it checks before the transaction ends that nobody has
+     * changed the dataset or recipient in the meantime. The snapshot copies values of these
+     * records and must not mix two versions of them.</p>
      */
     private void requireReviewedVersion(BaseAssessment assessment, Long reviewedVersion, String username, boolean isAdmin) {
         if (assessment == null) {
@@ -327,6 +333,7 @@ public class DataSharingActivityService {
         requireUse(AccessPolicy.permissionsFor(assessment, username, isAdmin));
         assessment.requireVersion(reviewedVersion);
         entityManager.lock(assessment, LockModeType.PESSIMISTIC_READ);
+        entityManager.lock(assessment.assessedRecord(), LockModeType.OPTIMISTIC);
     }
 
     /**

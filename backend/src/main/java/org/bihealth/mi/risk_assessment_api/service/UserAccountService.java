@@ -65,6 +65,17 @@ public class UserAccountService {
     }
 
     /**
+     * Returns the permanent ID of the Keycloak account that a name in the records belongs to.
+     */
+    @Transactional(readOnly = true)
+    public String getAccountId(String username) {
+        return userAccountRepository.findByUsername(username)
+                .map(UserAccount::getAccountId)
+                .orElseThrow(() -> new IllegalStateException(
+                        "The user name '" + username + "' is not linked to an account."));
+    }
+
+    /**
      * Shares a record with the given users. Users who are new for this record must have an
      * account; the existing ones are kept in any case.
      *

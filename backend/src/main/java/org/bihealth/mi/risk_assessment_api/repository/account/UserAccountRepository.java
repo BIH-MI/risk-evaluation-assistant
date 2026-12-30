@@ -8,11 +8,14 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 public interface UserAccountRepository extends JpaRepository<UserAccount, String> {
 
     boolean existsByUsername(String username);
+
+    Optional<UserAccount> findByUsername(String username);
 
     List<UserAccount> findByUsernameIn(Collection<String> usernames);
 

@@ -13,8 +13,8 @@ const ARC = {
  * Small speedometer for a share from 0 to 1. The needle points to the left at 0, upwards
  * at 0.5 and to the right at 1. Without a share, only the empty arc is visible.
  *
- * The share is not rounded. The arc is blue at every position, because the gauge shows an
- * amount and not a risk. The parent provides the text, also for screen readers.
+ * The arc is blue at every position, because the gauge shows an amount and not a risk. The
+ * parent provides the text for the same share, also for screen readers.
  */
 export default function ContributionGauge({ share }) {
   const { palette } = useTheme();

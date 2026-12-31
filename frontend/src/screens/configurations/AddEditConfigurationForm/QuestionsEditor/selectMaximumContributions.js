@@ -13,10 +13,47 @@ const getMaximumScore = ({ weight, options }) =>
   (weight ?? 1) *
   Math.max(0, ...(options || []).map(({ score }) => score ?? 0));
 
+// The percentages are shown with one decimal place, so 100.0 % are 1000 tenths.
+const TENTHS_PER_CATEGORY = 1000;
+
+/**
+ * Shares of the questions of one category, rounded to tenths of a percent.
+ *
+ * They are rounded together, because percentages that are rounded one by one can add up to
+ * 99.7 %, for example. All shares are first rounded down. The missing tenths then go to the
+ * largest remainders, and to the first questions if remainders are equal (largest remainder
+ * method).
+ */
+function getRoundedShares(maximumScores) {
+  const categoryScore = maximumScores.reduce((sum, score) => sum + score, 0);
+  if (!(categoryScore > 0)) return maximumScores.map(() => null);
+
+  const parts = maximumScores.map((score) => {
+    const exactTenths = (score * TENTHS_PER_CATEGORY) / categoryScore;
+    const tenths = Math.floor(exactTenths);
+    // Rounded, because the last binary digits of equal remainders can differ.
+    const remainder = Math.round((exactTenths - tenths) * 1e6);
+    return { tenths, remainder };
+  });
+  const allocatedTenths = parts.reduce((sum, { tenths }) => sum + tenths, 0);
+
+  // Sorting keeps the order of questions with equal remainders.
+  [...parts]
+    .sort((a, b) => b.remainder - a.remainder)
+    .slice(0, TENTHS_PER_CATEGORY - allocatedTenths)
+    .forEach((part) => {
+      part.tenths += 1;
+    });
+
+  return parts.map(({ tenths }) => tenths / TENTHS_PER_CATEGORY);
+}
+
 /**
  * Share of the normalized category score that each question can contribute at most, as a
  * map from question keys to fractions. In a category with the maximum weighted scores
  * 30, 15 and 5, for example, the first question can contribute 30 / 50 = 0.6.
+ *
+ * The shares are rounded for the display only. The risk calculation does not use them.
  *
  * The shares apply if all questions of the category are answered. High-risk triggers are
  * not part of them, because they replace the classification regardless of the score.
@@ -29,23 +66,22 @@ const getMaximumScore = ({ weight, options }) =>
 export const selectMaximumContributions = createSelector(
   (state) => state.configurations.configDetails?.questions,
   (questions = []) => {
-    const categoryScores = new Map();
-    questions.forEach((question) => {
-      const { categoryCode } = question;
-      const previousScore = categoryScores.get(categoryCode) ?? 0;
-      categoryScores.set(
-        categoryCode,
-        previousScore + getMaximumScore(question)
+    const contributions = new Map();
+    const categoryCodes = new Set(
+      questions.map(({ categoryCode }) => categoryCode)
+    );
+
+    categoryCodes.forEach((code) => {
+      const categoryQuestions = questions.filter(
+        ({ categoryCode }) => categoryCode === code
+      );
+      const shares = getRoundedShares(categoryQuestions.map(getMaximumScore));
+
+      categoryQuestions.forEach((question, index) =>
+        contributions.set(getQuestionKey(question), shares[index])
       );
     });
 
-    return new Map(
-      questions.map((question) => {
-        const categoryScore = categoryScores.get(question.categoryCode);
-        const share =
-          categoryScore > 0 ? getMaximumScore(question) / categoryScore : null;
-        return [getQuestionKey(question), share];
-      })
-    );
+    return contributions;
   }
 );

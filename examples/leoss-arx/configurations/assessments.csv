@@ -1,0 +1,7 @@
+configuration,assessment,category,weighted_score,maximum_score,level,parameter,value
+el_emam,dataset,Impact,53,590,Low,overall_risk,0.09
+el_emam,trusted_institute,Controls,1130,1130,High,attack_probability,0.15
+el_emam,trusted_institute,Likelihood,0,205,Low,attack_probability,0.15
+sphn,dataset,Impact,30,257,Medium,overall_risk,0.075
+sphn,trusted_institute,Controls,630,730,High,attack_probability,0.3
+sphn,trusted_institute,Likelihood,15,80,Medium,attack_probability,0.3

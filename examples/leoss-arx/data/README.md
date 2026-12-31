@@ -1,52 +1,19 @@
 # Input data
 
-The example needs the file `LEOSS_dataset_v3.csv`. Copy it into this folder or pass its path to `run_all.sh` or `run.sh`.
-
-This example uses a modified version of the LEOSS Public Use File containing 10,020 records and 16 attributes. The input dataset is not included in this repository. Reproducing the reported results requires the same dataset version.
-
-Git ignores all data files in this folder. Never commit patient-level data. The scripts process the file on your computer only and never change it.
-
-## Check the file
-
-The file `LEOSS_dataset_v3.csv.sha256` contains the checksum of the correct dataset version. `run_all.sh` compares it automatically. If the dataset is in this folder, you can also check it yourself.
-
-On macOS:
-
-```bash
-shasum -a 256 -c LEOSS_dataset_v3.csv.sha256
-```
-
-On Linux:
-
-```bash
-sha256sum -c LEOSS_dataset_v3.csv.sha256
-```
-
-The answer `LEOSS_dataset_v3.csv: OK` means that the file is correct. Programs such as Excel can change dates and separators when they save a CSV file. Keep an unchanged copy.
-
-## Difference from the original file
-
-The original LEOSS Public Use File is available on [Zenodo](https://doi.org/10.5281/zenodo.4059716) under the license CC BY 4.0. It cannot replace the input of this example:
-
-| | Original Public Use File | Dataset of this example |
-| --- | --- | --- |
-| Age | Age groups | Age in years |
-| Date of diagnosis | Month and year | Day, month and year. The exact dates are artificial. |
-| Insurance number | Not included | Artificial numbers |
-
-The dataset of this example is therefore not the official LEOSS Public Use File, and its results do not apply to the original file.
+The analysis needs the file `LEOSS_dataset_v3.csv` in this folder or at another place on your computer. Git ignores all data files in this folder. Never commit patient-level data.
 
 ## Format
 
 | Property | Value |
 | --- | --- |
 | Size | 10,020 records, one per person, and 16 columns |
-| Format | CSV with a header line, semicolons between the columns, no quotation marks |
-| Encoding | UTF-8 |
+| Format | CSV with a header line, without quotation marks |
+| Delimiter | Semicolon |
+| Encoding and line endings | UTF-8, CRLF |
 | Dates | Day, month and year without leading zeros, such as `7.4.2020` |
-| Missing values | There are no empty cells. `n/a` means that the patient did not have this phase. `unknown/missing` means that the value is not known. |
+| Missing values | No empty cells. `n/a` means that the patient did not have this phase. `unknown/missing` means that the value is not known. The analysis keeps both as normal categories. |
 
-The analysis keeps `n/a` and `unknown/missing` as normal categories. The columns must have these names and this order:
+The columns must have these names and this order:
 
 | Column | Values |
 | --- | --- |
@@ -60,3 +27,28 @@ The analysis keeps `n/a` and `unknown/missing` as normal categories. The columns
 | `Superinfection.in.uncomplicated.phase`, `Superinfection.in.complicated.phase`, `Superinfection.in.critical.phase` | `bacterial`, `fungal`, `bacterial&fungal`, `none`, `n/a`, `unknown/missing` |
 | `Symptoms.in.recovery.phase` | `yes`, `no`, `n/a`, `unknown/missing` |
 | `Last.known.patient.status` | Status at the last contact, `unknown/missing` |
+
+## Check the file
+
+`run_all.sh` compares the file with the checksum in `LEOSS_dataset_v3.csv.sha256`. You can also check a file in this folder yourself, on macOS with the first and on Linux with the second command:
+
+```bash
+shasum -a 256 -c LEOSS_dataset_v3.csv.sha256
+```
+
+```bash
+sha256sum -c LEOSS_dataset_v3.csv.sha256
+```
+
+## Origin
+
+The dataset is a modified version of the LEOSS Public Use File, but not the official file. The original is available on [Zenodo](https://doi.org/10.5281/zenodo.4059716) under the license CC BY 4.0. It cannot replace the input of this example:
+
+| | Public Use File on Zenodo | Dataset of this example |
+| --- | --- | --- |
+| Records | 2,145 | 10,020 |
+| Age | Five age groups | Age in years |
+| Date of diagnosis | Month and year | Day, month and year. The exact dates are artificial. |
+| Insurance number | Not included | Artificial numbers |
+
+It is not documented which version of the Public Use File was used and how the additional records, ages, dates and insurance numbers were created. The license of the original file does not automatically apply to the modified dataset. No separate terms for the use and distribution of the modified dataset are documented.

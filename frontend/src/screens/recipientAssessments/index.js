@@ -5,11 +5,15 @@ import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
+import CopyDialog from "components/feedback/CopyDialog";
 import DeletionDialog from "components/feedback/DeletionDialog";
 import FormLoading from "components/feedback/FormLoading";
 import RABox from "components/layout/RABox";
 import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
-import { fetchRecipientAssessmentDeletionImpactApi } from "api/recipientAssessments";
+import {
+  copyRecipientAssessmentApi,
+  fetchRecipientAssessmentDeletionImpactApi,
+} from "api/recipientAssessments";
 
 import getRecipientAssessmentsTableData from "./getRecipientAssessmentsTableData";
 import {
@@ -17,6 +21,7 @@ import {
   fetchRecipientAssessmentsByRecipientId,
   deleteRecipientAssessment,
 } from "store/recipientAssessments/recipientAssessmentsThunks";
+import { useRecordCopy } from "hooks/editing/useRecordCopy";
 import { useRecordDeletion } from "hooks/editing/useRecordDeletion";
 import { useSessionExpired } from "hooks/session/useSessionExpired";
 
@@ -67,6 +72,19 @@ export default function RecipientAssessments() {
     });
   }, [items]);
 
+  const { requestCopy, copyDialog, copyAlert } = useRecordCopy({
+    records: sortedAssessments,
+    copyRecord: (assessment, name) =>
+      copyRecipientAssessmentApi(
+        assessment.recipientId,
+        assessment.id,
+        assessment.version,
+        name,
+        token
+      ),
+    reload: loadAssessments,
+  });
+
   const { requestDeletion, deletionDialog, deletionAlert } = useRecordDeletion({
     loadImpact: (assessment) =>
       fetchRecipientAssessmentDeletionImpactApi(
@@ -96,10 +114,11 @@ export default function RecipientAssessments() {
       getRecipientAssessmentsTableData(
         sortedAssessments,
         handleEdit,
+        requestCopy,
         requestDeletion,
         t
       ),
-    [sortedAssessments, handleEdit, requestDeletion, t]
+    [sortedAssessments, handleEdit, requestCopy, requestDeletion, t]
   );
 
   if (!isLoaded) return <FormLoading />;
@@ -117,6 +136,8 @@ export default function RecipientAssessments() {
         />
       </RABox>
 
+      {copyDialog && <CopyDialog {...copyDialog} />}
+
       <DeletionDialog
         {...deletionDialog}
         title={t("recipientAssessments.list.confirmDeletionTitle")}
@@ -127,6 +148,7 @@ export default function RecipientAssessments() {
 
       <RAFloatingAlertStack
         alerts={[
+          copyAlert,
           deletionAlert,
           {
             id: "failed",

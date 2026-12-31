@@ -67,6 +67,25 @@ export async function addDatasetAssessmentApi(datasetId, newAssessment, token) {
     return res.json();
 }
 
+/** Creates a copy of the version of an assessment that the user has seen. */
+export async function copyDatasetAssessmentApi(datasetId, assessmentId, version, name, token) {
+    const res = await fetch(
+        `${apiUrl}/api/datasets/${datasetId}/assessments/${assessmentId}/copy`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ version, name }),
+        }
+    );
+    if (!res.ok) {
+        await handleApiError(res, "Failed to copy dataset assessment");
+    }
+    return res.json();
+}
+
 export async function updateDatasetAssessmentApi(
     datasetId,
     assessmentId,

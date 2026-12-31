@@ -152,6 +152,22 @@ public class RecipientController {
         return new ResponseEntity<>(recipientAssessmentService.createAssessment(recipientId, dto, username, isAdmin), HttpStatus.CREATED);
     }
 
+    /**
+     * Creates an independent copy of a recipient assessment for the same recipient.
+     */
+    @PostMapping("/{recipientId}/assessments/{assessmentId}/copy")
+    public ResponseEntity<RecipientAssessmentResponseDTO> copyAssessment(
+            @PathVariable Long recipientId,
+            @PathVariable Long assessmentId,
+            @Validated @RequestBody CopyRequestDTO dto,
+            JwtAuthenticationToken token
+    ) {
+        String username = SecurityUtils.getUsername(token);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+        return new ResponseEntity<>(
+                recipientAssessmentService.copyAssessment(recipientId, assessmentId, dto, username, isAdmin), HttpStatus.CREATED);
+    }
+
     @PutMapping("/{recipientId}/assessments/{assessmentId}")
     public ResponseEntity<RecipientAssessmentResponseDTO> updateAssessment(
             @PathVariable Long recipientId,

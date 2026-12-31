@@ -1,7 +1,10 @@
 package org.bihealth.mi.risk_assessment_api.service;
 
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
+import org.bihealth.mi.risk_assessment_api.dto.request.CopyRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.dataset.DatasetAssessmentRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.dataset.DatasetTableAssessmentAttributeRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.dataset.DatasetTableAssessmentRequestDTO;
@@ -47,6 +50,7 @@ public class DatasetAssessmentService {
     private final AttributeScoringSystemService attributeScoringSystemService;
 
     private final DependentActivityService dependentActivityService;
+    private final EntityManager entityManager;
 
     /**
      * Retrieves all assessments. Admins see all, regular users those of their own
@@ -94,6 +98,42 @@ public class DatasetAssessmentService {
 
         applyRequest(assessment, dto);
         return save(assessment, username, isAdmin);
+    }
+
+    /**
+     * Creates an independent assessment of the same dataset with the saved answers and ratings of
+     * an existing one.
+     *
+     * <p>Both refer to the same dataset, configuration version, and scoring system version. The
+     * answers and ratings are new records, so that changes only affect one of the assessments. As
+     * for every new assessment, the user has to manage the dataset.</p>
+     */
+    public DatasetAssessmentResponseDTO copyDatasetAssessment(Long datasetId, Long assessmentId, CopyRequestDTO dto, String username, boolean isAdmin) {
+        DatasetAssessment source = findAssessment(datasetId, assessmentId);
+        AccessPolicy.permissionsFor(source.getDataset(), username, isAdmin).requireEdit();
+        source.requireVersion(dto.getVersion());
+        // Refuses the copy at the end if somebody changes the assessment while it is read. This
+        // neither blocks nor changes the original.
+        entityManager.lock(source, LockModeType.OPTIMISTIC);
+        source.requireAvailableConfiguration();
+
+        DatasetAssessment copy = new DatasetAssessment();
+        copy.setDataset(source.getDataset());
+        copy.setCreatorUsername(username);
+        copy.setName(dto.getName());
+        copy.setDescription(source.getDescription());
+        copy.setConfiguration(source.getConfiguration());
+        copy.setConfigurationVersion(source.effectiveConfigurationVersion());
+        copy.setAttributeScoringSystem(source.getAttributeScoringSystem());
+        copy.setAttributeScoringSystemVersion(source.getAttributeScoringSystemVersion());
+        copy.setAttributeIdentifiabilityThreshold(source.getAttributeIdentifiabilityThreshold());
+        copy.setAttributeSensitivityThreshold(source.getAttributeSensitivityThreshold());
+        AnswerRequestDTO.applyAllTo(copy, DATASET_PHASE, AnswerRequestDTO.answersOf(source));
+        for (DatasetTableAssessment table : source.getTableAssessments()) {
+            copyRatings(table, addTableAssessment(copy, table.getTable()));
+        }
+        requireCompleteRatings(copy);
+        return save(copy, username, isAdmin);
     }
 
     /**
@@ -276,6 +316,24 @@ public class DatasetAssessmentService {
         tableAssessment.setTable(table);
         assessment.getTableAssessments().add(tableAssessment);
         return tableAssessment;
+    }
+
+    /**
+     * Copies all ratings of a table. This includes the ratings that a column had before it was
+     * excluded, because they count again as soon as the column is included.
+     */
+    private void copyRatings(DatasetTableAssessment source, DatasetTableAssessment copy) {
+        for (DatasetTableAssessmentAttribute rating : source.getAttributes()) {
+            DatasetTableAssessmentAttribute ratingCopy = new DatasetTableAssessmentAttribute();
+            ratingCopy.setAssessment(copy);
+            ratingCopy.setAttribute(rating.getAttribute());
+            ratingCopy.setDirectIdentifier(rating.isDirectIdentifier());
+            ratingCopy.setSensitivity(rating.getSensitivity());
+            ratingCopy.setReplicability(rating.getReplicability());
+            ratingCopy.setAvailability(rating.getAvailability());
+            ratingCopy.setDistinguishability(rating.getDistinguishability());
+            copy.getAttributes().add(ratingCopy);
+        }
     }
 
     private void applyAttributeScores(

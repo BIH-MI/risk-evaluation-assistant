@@ -69,6 +69,25 @@ export async function addRecipientAssessmentApi(recipientId, newAssessment, toke
     return response.json();
 }
 
+/** Creates a copy of the version of an assessment that the user has seen. */
+export async function copyRecipientAssessmentApi(recipientId, assessmentId, version, name, token) {
+    const response = await fetch(
+        `${apiUrl}/api/recipients/${recipientId}/assessments/${assessmentId}/copy`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({ version, name }),
+        }
+    );
+    if (!response.ok) {
+        await handleApiError(response, "Failed to copy recipient assessment");
+    }
+    return response.json();
+}
+
 export async function updateRecipientAssessmentApi(
     recipientId,
     assessmentId,

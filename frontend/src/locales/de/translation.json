@@ -108,7 +108,10 @@
         "400": "„{{name}}“ kann nicht kopiert werden, weil der Eintrag die aktuellen Anforderungen an neue Einträge nicht erfüllt.",
         "403": "Sie dürfen „{{name}}“ nicht kopieren, oder Sie haben keinen Zugriff mehr auf einen verknüpften Eintrag.",
         "404": "„{{name}}“ wurde in der Zwischenzeit gelöscht.",
-        "STALE_VERSION": "„{{name}}“ wurde in der Zwischenzeit geändert und nicht kopiert. Die Liste zeigt jetzt den aktuellen Stand. Prüfen Sie ihn, bevor Sie es erneut versuchen."
+        "STALE_VERSION": "„{{name}}“ wurde in der Zwischenzeit geändert und nicht kopiert. Die Liste zeigt jetzt den aktuellen Stand. Prüfen Sie ihn, bevor Sie es erneut versuchen.",
+        "CONFIGURATION_UNAVAILABLE": "„{{name}}“ kann nicht kopiert werden, weil die Konfiguration nicht mehr für neue Bewertungen verfügbar ist.",
+        "SCORING_SYSTEM_UNAVAILABLE": "„{{name}}“ kann nicht kopiert werden, weil das Attribut-Bewertungssystem nicht mehr für neue Bewertungen verfügbar ist.",
+        "ATTRIBUTE_RATINGS_MISSING": "„{{name}}“ kann nicht kopiert werden, weil einige Attribute des Datensatzes noch nicht bewertet wurden."
       }
     },
     "unavailableRecord": {

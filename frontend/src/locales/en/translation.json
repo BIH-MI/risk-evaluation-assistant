@@ -106,7 +106,10 @@
         "400": "“{{name}}” cannot be copied because it does not meet the current requirements for new records.",
         "403": "You are not allowed to copy “{{name}}”, or you no longer have access to a linked record.",
         "404": "“{{name}}” was deleted in the meantime.",
-        "STALE_VERSION": "“{{name}}” was changed in the meantime and has not been copied. The list now shows the current version. Check it before you try again."
+        "STALE_VERSION": "“{{name}}” was changed in the meantime and has not been copied. The list now shows the current version. Check it before you try again.",
+        "CONFIGURATION_UNAVAILABLE": "“{{name}}” cannot be copied because its configuration is no longer available for new assessments.",
+        "SCORING_SYSTEM_UNAVAILABLE": "“{{name}}” cannot be copied because its attribute scoring system is no longer available for new assessments.",
+        "ATTRIBUTE_RATINGS_MISSING": "“{{name}}” cannot be copied because some attributes of the dataset have not been rated yet."
       }
     },
     "unavailableRecord": {

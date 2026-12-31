@@ -164,6 +164,24 @@ public class DatasetController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    /**
+     * Creates an independent copy of a dataset assessment for the same dataset.
+     */
+    @PostMapping("/{datasetId}/assessments/{assessmentId}/copy")
+    public ResponseEntity<DatasetAssessmentResponseDTO> copyDatasetAssessment(
+            @PathVariable Long datasetId,
+            @PathVariable Long assessmentId,
+            @Validated @RequestBody CopyRequestDTO dto,
+            JwtAuthenticationToken token
+    ) {
+        String username = SecurityUtils.getUsername(token);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+
+        DatasetAssessmentResponseDTO copy =
+                datasetAssessmentService.copyDatasetAssessment(datasetId, assessmentId, dto, username, isAdmin);
+        return ResponseEntity.status(HttpStatus.CREATED).body(copy);
+    }
+
     @PutMapping("/{datasetId}/assessments/{assessmentId}")
     public ResponseEntity<DatasetAssessmentResponseDTO> updateDatasetAssessment(
             @PathVariable Long datasetId,

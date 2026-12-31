@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.bihealth.mi.risk_assessment_api.exception.RefusedActionException;
 import org.bihealth.mi.risk_assessment_api.model.assessment.BaseAssessment;
 import org.bihealth.mi.risk_assessment_api.model.dataset.Dataset;
 import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTableAttribute;
@@ -60,6 +61,19 @@ public class DatasetAssessment extends BaseAssessment {
     @Override
     public Dataset assessedRecord() {
         return dataset;
+    }
+
+    /**
+     * The same applies to an archived scoring system. Earlier versions of an active one stay
+     * valid, because assessments keep the version they were made with.
+     */
+    @Override
+    public void requireAvailableConfiguration() {
+        super.requireAvailableConfiguration();
+        if (attributeScoringSystem != null && !attributeScoringSystem.isActive()) {
+            throw new RefusedActionException("SCORING_SYSTEM_UNAVAILABLE",
+                    "The attribute scoring system of the assessment is no longer available for new assessments.");
+        }
     }
 
     /**

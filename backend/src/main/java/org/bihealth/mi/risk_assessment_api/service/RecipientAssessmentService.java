@@ -1,7 +1,10 @@
 package org.bihealth.mi.risk_assessment_api.service;
 
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
+import org.bihealth.mi.risk_assessment_api.dto.request.CopyRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.questionnaire.AnswerRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.recipient.RecipientAssessmentRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.DeletionImpactDTO;
@@ -33,6 +36,7 @@ public class RecipientAssessmentService {
     private final ConfigurationService configurationService;
 
     private final DependentActivityService dependentActivityService;
+    private final EntityManager entityManager;
 
     /**
      * Returns the recipient assessments that a user can view. Administrators see all assessments,
@@ -74,6 +78,38 @@ public class RecipientAssessmentService {
         selectConfiguration(assessment, dto);
         applyRequest(assessment, dto);
         return save(assessment, username, isAdmin);
+    }
+
+    /**
+     * Creates an independent assessment of the same recipient with the saved contact details and
+     * answers of an existing one.
+     *
+     * <p>Both refer to the same recipient and configuration version. The answers are new records,
+     * so that changes only affect one of the assessments. As for every new assessment, the user has
+     * to manage the recipient.</p>
+     */
+    public RecipientAssessmentResponseDTO copyAssessment(Long recipientId, Long assessmentId, CopyRequestDTO dto, String username, boolean isAdmin) {
+        RecipientAssessment source = findAssessment(recipientId, assessmentId);
+        AccessPolicy.permissionsFor(source.getRecipient(), username, isAdmin).requireEdit();
+        source.requireVersion(dto.getVersion());
+        // Refuses the copy at the end if somebody changes the assessment while it is read. This
+        // neither blocks nor changes the original.
+        entityManager.lock(source, LockModeType.OPTIMISTIC);
+        source.requireAvailableConfiguration();
+
+        RecipientAssessment copy = new RecipientAssessment();
+        copy.setRecipient(source.getRecipient());
+        copy.setCreatorUsername(username);
+        copy.setName(dto.getName());
+        copy.setDescription(source.getDescription());
+        copy.setContactName(source.getContactName());
+        copy.setEmail(source.getEmail());
+        copy.setTelephone(source.getTelephone());
+        copy.setDepartment(source.getDepartment());
+        copy.setConfiguration(source.getConfiguration());
+        copy.setConfigurationVersion(source.effectiveConfigurationVersion());
+        AnswerRequestDTO.applyAllTo(copy, RECIPIENT_PHASE, AnswerRequestDTO.answersOf(source));
+        return save(copy, username, isAdmin);
     }
 
     /**

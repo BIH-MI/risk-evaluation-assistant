@@ -9,6 +9,7 @@ import { isUnratedAttribute } from "components/display/Tables/DataTable/CustomDa
 import DateTimeDisplay from "components/display/Tables/DataTable/CustomDataTableComponents/DateTimeDisplay";
 import LabeledAvatar from "../../components/display/Tables/DataTable/CustomDataTableComponents/LabeledAvatar";
 import RecordLink from "components/display/Tables/DataTable/CustomDataTableComponents/RecordLink";
+import CopyRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/CopyRecordButton";
 import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/ViewRecordButton";
 import Tooltip from "@mui/material/Tooltip";
 
@@ -19,6 +20,7 @@ import Tooltip from "@mui/material/Tooltip";
 export default function getDatasetAssessmentsTableData(
   assessments,
   onEdit,
+  onCopy,
   onDelete,
   t
 ) {
@@ -168,6 +170,10 @@ export default function getDatasetAssessmentsTableData(
                   />
                 </span>
               </Tooltip>
+            )}
+
+            {permissions.canEdit && (
+              <CopyRecordButton onClick={() => onCopy(row.original)} />
             )}
 
             {permissions.canDelete && (

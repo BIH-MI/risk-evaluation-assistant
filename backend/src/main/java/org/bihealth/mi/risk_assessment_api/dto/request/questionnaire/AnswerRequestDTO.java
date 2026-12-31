@@ -25,6 +25,16 @@ public class AnswerRequestDTO {
     private Long selectedOptionId;
 
     /**
+     * Lists the saved answers of an assessment. A copy submits them again, so that it gets its own
+     * records and has to pass the same checks as a new assessment.
+     */
+    public static List<AnswerRequestDTO> answersOf(BaseAssessment assessment) {
+        return assessment.getAnswers().stream()
+                .map(answer -> new AnswerRequestDTO(answer.getQuestion().getId(), answer.getSelectedOption().getId()))
+                .toList();
+    }
+
+    /**
      * Records all submitted answers and checks that no required answer is missing, including those
      * of tabs the user did not open. A saved answer from an earlier edit must not fill a gap in the
      * submission. An option with zero points is an answer like any other.

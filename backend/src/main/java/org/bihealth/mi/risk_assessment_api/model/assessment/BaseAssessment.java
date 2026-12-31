@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.bihealth.mi.risk_assessment_api.exception.RefusedActionException;
 import org.bihealth.mi.risk_assessment_api.model.EditableEntity;
 import org.bihealth.mi.risk_assessment_api.model.Shareable;
 import org.bihealth.mi.risk_assessment_api.model.configuration.Configuration;
@@ -72,6 +73,20 @@ public abstract class BaseAssessment extends EditableEntity {
     public boolean usesOutdatedConfiguration() {
         return configurationVersion != null
                 && configurationVersion.getVersionNumber() < configuration.getCurrentVersion();
+    }
+
+    /**
+     * Refuses a copy if new assessments can no longer use the configuration of this one, because it
+     * was archived or a newer version was published.
+     *
+     * <p>The answers belong to the questions of one version. REA never transfers them to another
+     * one, because the questions and scores can have changed.</p>
+     */
+    public void requireAvailableConfiguration() {
+        if (!configuration.isActive() || usesOutdatedConfiguration()) {
+            throw new RefusedActionException("CONFIGURATION_UNAVAILABLE",
+                    "The configuration of the assessment is no longer available for new assessments.");
+        }
     }
 
     /**

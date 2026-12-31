@@ -5,11 +5,15 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
+import CopyDialog from "components/feedback/CopyDialog";
 import DeletionDialog from "components/feedback/DeletionDialog";
 import FormLoading from "components/feedback/FormLoading";
 import RABox from "components/layout/RABox";
 import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
-import { fetchDatasetAssessmentDeletionImpactApi } from "api/datasetAssessments";
+import {
+  copyDatasetAssessmentApi,
+  fetchDatasetAssessmentDeletionImpactApi,
+} from "api/datasetAssessments";
 
 import getDatasetAssessmentsTableData from "./getDatasetAssessmentsTableData";
 import {
@@ -18,6 +22,7 @@ import {
   deleteDatasetAssessment,
 } from "store/datasetAssessments/datasetAssessmentsThunks";
 
+import { useRecordCopy } from "hooks/editing/useRecordCopy";
 import { useRecordDeletion } from "hooks/editing/useRecordDeletion";
 import { useSessionExpired } from "hooks/session/useSessionExpired";
 
@@ -64,6 +69,19 @@ export default function DatasetAssessments() {
     });
   }, [assessments]);
 
+  const { requestCopy, copyDialog, copyAlert } = useRecordCopy({
+    records: sortedAssessments,
+    copyRecord: (assessment, name) =>
+      copyDatasetAssessmentApi(
+        assessment.datasetId,
+        assessment.id,
+        assessment.version,
+        name,
+        token
+      ),
+    reload: loadAssessments,
+  });
+
   const { requestDeletion, deletionDialog, deletionAlert } = useRecordDeletion({
     loadImpact: (assessment) =>
       fetchDatasetAssessmentDeletionImpactApi(
@@ -94,10 +112,11 @@ export default function DatasetAssessments() {
       getDatasetAssessmentsTableData(
         sortedAssessments,
         handleEdit,
+        requestCopy,
         requestDeletion,
         t
       ),
-    [sortedAssessments, handleEdit, requestDeletion, t]
+    [sortedAssessments, handleEdit, requestCopy, requestDeletion, t]
   );
 
   if (!isLoaded) return <FormLoading />;
@@ -116,6 +135,8 @@ export default function DatasetAssessments() {
         />
       </RABox>
 
+      {copyDialog && <CopyDialog {...copyDialog} />}
+
       <DeletionDialog
         {...deletionDialog}
         title={t("datasetAssessments.list.confirmDeletionTitle")}
@@ -126,6 +147,7 @@ export default function DatasetAssessments() {
 
       <RAFloatingAlertStack
         alerts={[
+          copyAlert,
           deletionAlert,
           {
             id: "failed",

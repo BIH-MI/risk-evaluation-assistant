@@ -1,0 +1,5 @@
+scenario,scenario_name,configuration,configuration_name,configuration_version,release_model,overall_risk,attack_probability,risk_metric,risk_threshold,min_class_size
+trusted_institute,Trusted Institute,el_emam,El Emam Risk Exposure Model,1,NON_PUBLIC,0.09,0.15,AVERAGE,0.6,3
+trusted_institute,Trusted Institute,sphn,SPHN Risk Assessment Framework (v2.1.2),1,NON_PUBLIC,0.075,0.3,AVERAGE,0.25,3
+open_data_release,Open Data Release,el_emam,El Emam Risk Exposure Model,1,PUBLIC,0.09,1,MAXIMUM,0.09,12
+open_data_release,Open Data Release,sphn,SPHN Risk Assessment Framework (v2.1.2),1,PUBLIC,0.075,1,MAXIMUM,0.075,14

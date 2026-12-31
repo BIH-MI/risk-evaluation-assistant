@@ -1,0 +1,17 @@
+column,rea_name,data_type,measurement_scale,direct_identifier,quasi_identifier,sensitive_attribute,excluded,arx_role,hierarchy
+Insurance.number,insurance_number,STRING,NOMINAL,yes,no,no,no,IDENTIFYING,
+Age.at.diagnosis,age_at_diagnosis,INTEGER,RATIO,no,yes,no,no,QUASI_IDENTIFYING,age
+Sex,gender,STRING,NOMINAL,no,yes,no,no,QUASI_IDENTIFYING,sex
+Date.of.Diagnosis,date_of_diagnosis,DATETIME,INTERVAL,no,yes,no,no,QUASI_IDENTIFYING,diagnosis_date
+Uncomplicated.phase,uncomplicated_phase,BOOLEAN,NOMINAL,no,no,no,no,INSENSITIVE,
+Complicated.phase,complicated_phase,BOOLEAN,NOMINAL,no,no,no,no,INSENSITIVE,
+Critical.phase,critical_phase,BOOLEAN,NOMINAL,no,no,yes,no,INSENSITIVE,
+Recovery.phase,recovery_phase,BOOLEAN,NOMINAL,no,no,no,no,INSENSITIVE,
+Vasopressors.in.complicated.phase,vasopressors_in_complicated_phase,STRING,NOMINAL,no,no,yes,no,INSENSITIVE,
+Vasopressors.in.critical.phase,vasopressors_in_critical_phase,STRING,NOMINAL,no,no,yes,no,INSENSITIVE,
+Invasive.ventilation.in.critical.phase,invasive_ventilation_in_critical_phase,STRING,NOMINAL,no,no,yes,no,INSENSITIVE,
+Superinfection.in.uncomplicated.phase,superinfection_uncomplicated_phase,STRING,NOMINAL,no,no,no,no,INSENSITIVE,
+Superinfection.in.complicated.phase,superinfection_complicated_phase,STRING,NOMINAL,no,no,no,no,INSENSITIVE,
+Superinfection.in.critical.phase,superinfection_critical_phase,STRING,NOMINAL,no,no,no,no,INSENSITIVE,
+Symptoms.in.recovery.phase,symptoms_in_recovery_phase,STRING,NOMINAL,no,no,no,no,INSENSITIVE,
+Last.known.patient.status,last_known_patient_status,STRING,NOMINAL,no,no,yes,no,INSENSITIVE,

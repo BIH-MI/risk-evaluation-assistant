@@ -1,0 +1,13 @@
+# Patient-level data and everything derived from them stay on the local computer.
+/data/*
+!/data/README.md
+/output/
+*.csv
+!/configurations/*.csv
+!/results/summary.csv
+*.log
+*.tmp
+
+# Downloaded library and compiled classes
+/lib/
+/build/

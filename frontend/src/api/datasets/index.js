@@ -49,6 +49,24 @@ export async function addDatasetApi(newDataset, token) {
   return response.json();
 }
 
+/** Creates a copy of the version of a dataset that the user has seen. */
+export async function copyDatasetApi(datasetId, version, name, token) {
+  const response = await fetch(`${apiUrl}/api/datasets/${datasetId}/copy`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ version, name }),
+  });
+
+  if (!response.ok) {
+    await handleApiError(response, "Failed to copy dataset");
+  }
+
+  return response.json();
+}
+
 export async function updateDatasetApi(datasetId, updatedDataset, token) {
   const response = await fetch(`${apiUrl}/api/datasets/${datasetId}`, {
     method: "PUT",

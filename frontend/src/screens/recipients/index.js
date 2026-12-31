@@ -5,11 +5,15 @@ import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
+import CopyDialog from "components/feedback/CopyDialog";
 import DeletionDialog from "components/feedback/DeletionDialog";
 import FormLoading from "components/feedback/FormLoading";
 import RABox from "components/layout/RABox";
 import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
-import { fetchRecipientDeletionImpactApi } from "api/recipients";
+import {
+  copyRecipientApi,
+  fetchRecipientDeletionImpactApi,
+} from "api/recipients";
 
 import {
   deleteRecipient,
@@ -18,6 +22,7 @@ import {
 import getRecipientsTableData from "./getRecipientsTableData";
 
 import { fetchRecipientAssessments } from "../../store/recipientAssessments/recipientAssessmentsThunks";
+import { useRecordCopy } from "hooks/editing/useRecordCopy";
 import { useRecordDeletion } from "hooks/editing/useRecordDeletion";
 import { useSessionExpired } from "hooks/session/useSessionExpired";
 
@@ -52,6 +57,13 @@ export default function Recipients() {
     });
   }, [rawRecipients]);
 
+  const { requestCopy, copyDialog, copyAlert } = useRecordCopy({
+    records: recipients,
+    copyRecord: ({ id, version }, name) =>
+      copyRecipientApi(id, version, name, token),
+    reload: () => dispatch(fetchRecipients(token)),
+  });
+
   const { requestDeletion, deletionDialog, deletionAlert } = useRecordDeletion({
     loadImpact: ({ id }) => fetchRecipientDeletionImpactApi(id, token),
     deleteRecord: ({ id, version }) =>
@@ -81,6 +93,7 @@ export default function Recipients() {
       getRecipientsTableData(
         recipients,
         handleEdit,
+        requestCopy,
         requestDeletion,
         handleViewAssessments,
         handleAddAssessment,
@@ -89,6 +102,7 @@ export default function Recipients() {
     [
       recipients,
       handleEdit,
+      requestCopy,
       requestDeletion,
       handleViewAssessments,
       handleAddAssessment,
@@ -112,6 +126,8 @@ export default function Recipients() {
         />
       </RABox>
 
+      {copyDialog && <CopyDialog {...copyDialog} />}
+
       <DeletionDialog
         {...deletionDialog}
         title={t("recipients.list.deleteTitle")}
@@ -122,6 +138,7 @@ export default function Recipients() {
 
       <RAFloatingAlertStack
         alerts={[
+          copyAlert,
           deletionAlert,
           {
             id: "failed",

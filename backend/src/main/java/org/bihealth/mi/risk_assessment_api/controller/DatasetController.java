@@ -1,5 +1,6 @@
 package org.bihealth.mi.risk_assessment_api.controller;
 
+import org.bihealth.mi.risk_assessment_api.dto.request.CopyRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.dataset.DatasetRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.dataset.DatasetAssessmentRequestDTO;
 
@@ -55,6 +56,20 @@ public class DatasetController {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
         return ResponseEntity.status(HttpStatus.CREATED).body(datasetService.addDataset(dto, username, isAdmin));
+    }
+
+    /**
+     * Creates an independent copy of a dataset, without its assessments.
+     */
+    @PostMapping("/{id}/copy")
+    public ResponseEntity<DatasetResponseDTO> copyDataset(
+            @PathVariable Long id,
+            @Validated @RequestBody CopyRequestDTO dto,
+            JwtAuthenticationToken token
+    ) {
+        String username = SecurityUtils.getUsername(token);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+        return ResponseEntity.status(HttpStatus.CREATED).body(datasetService.copyDataset(id, dto, username, isAdmin));
     }
 
     /**

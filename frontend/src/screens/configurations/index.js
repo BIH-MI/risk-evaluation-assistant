@@ -163,14 +163,14 @@ export default function Configurations() {
 
       <RADialog
         open={forkDialogOpen}
-        title={t("configurations.dialogs.forkTitle", "Fork Configuration")}
+        title={t("configurations.dialogs.forkTitle", "Create a copy")}
         onClose={handleForkClose}
         onConfirm={handleForkConfirm}
         cancelText={t("common.cancel", "Cancel")}
         confirmText={
           isForking
             ? t("common.saving")
-            : t("configurations.dialogs.createFork", "Create Fork")
+            : t("configurations.dialogs.createFork", "Create copy")
         }
         confirmDisabled={isForking}
       >

@@ -5,17 +5,19 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
+import CopyDialog from "components/feedback/CopyDialog";
 import DeletionDialog from "components/feedback/DeletionDialog";
 import FormLoading from "components/feedback/FormLoading";
 import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
 import RABox from "components/layout/RABox";
-import { fetchDatasetDeletionImpactApi } from "api/datasets";
+import { copyDatasetApi, fetchDatasetDeletionImpactApi } from "api/datasets";
 import getDatasetsTableData from "./getDatasetsTableData";
 
 import {
   deleteDataset,
   fetchDatasets,
 } from "../../store/datasets/datasetsThunks";
+import { useRecordCopy } from "hooks/editing/useRecordCopy";
 import { useRecordDeletion } from "hooks/editing/useRecordDeletion";
 import { useSessionExpired } from "hooks/session/useSessionExpired";
 
@@ -45,6 +47,13 @@ export default function Datasets() {
     if (!token) return;
     dispatch(fetchDatasets(token)).then(() => setIsLoaded(true));
   }, [dispatch, token]);
+
+  const { requestCopy, copyDialog, copyAlert } = useRecordCopy({
+    records: datasets,
+    copyRecord: ({ id, version }, name) =>
+      copyDatasetApi(id, version, name, token),
+    reload: () => dispatch(fetchDatasets(token)),
+  });
 
   const { requestDeletion, deletionDialog, deletionAlert } = useRecordDeletion({
     loadImpact: ({ id }) => fetchDatasetDeletionImpactApi(id, token),
@@ -79,6 +88,7 @@ export default function Datasets() {
       getDatasetsTableData(
         datasets,
         handleEdit,
+        requestCopy,
         requestDeletion,
         handleViewAssessments,
         handleAddAssessment,
@@ -87,6 +97,7 @@ export default function Datasets() {
     [
       datasets,
       handleEdit,
+      requestCopy,
       requestDeletion,
       handleViewAssessments,
       handleAddAssessment,
@@ -112,6 +123,8 @@ export default function Datasets() {
         />
       </RABox>
 
+      {copyDialog && <CopyDialog {...copyDialog} />}
+
       <DeletionDialog
         {...deletionDialog}
         title={t("datasets.dialog.confirmDeletionTitle")}
@@ -122,6 +135,7 @@ export default function Datasets() {
 
       <RAFloatingAlertStack
         alerts={[
+          copyAlert,
           deletionAlert,
           {
             id: "failed",

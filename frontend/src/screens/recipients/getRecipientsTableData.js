@@ -9,6 +9,7 @@ import DateTimeDisplay from "components/display/Tables/DataTable/CustomDataTable
 import SharedUsersList from "components/display/Tables/DataTable/CustomDataTableComponents/SharedUsersList";
 import LabeledAvatar from "components/display/Tables/DataTable/CustomDataTableComponents/LabeledAvatar";
 import RecordLink from "components/display/Tables/DataTable/CustomDataTableComponents/RecordLink";
+import CopyRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/CopyRecordButton";
 import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/ViewRecordButton";
 import Tooltip from "@mui/material/Tooltip";
 import RAButton from "components/input/RAButton";
@@ -16,6 +17,7 @@ import RAButton from "components/input/RAButton";
 export default function getRecipientsTableData(
   recipients,
   onEdit,
+  onCopy,
   onDelete,
   onViewAssessments,
   onAddAssessment,
@@ -122,6 +124,8 @@ export default function getRecipientsTableData(
                     <EditIconButton size="small" onClick={() => onEdit(id)} />
                   </span>
                 </Tooltip>
+
+                <CopyRecordButton onClick={() => onCopy(row.original)} />
 
                 <Tooltip
                   title={t(

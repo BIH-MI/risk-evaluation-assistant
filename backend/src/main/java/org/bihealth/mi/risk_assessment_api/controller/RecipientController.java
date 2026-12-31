@@ -1,5 +1,6 @@
 package org.bihealth.mi.risk_assessment_api.controller;
 
+import org.bihealth.mi.risk_assessment_api.dto.request.CopyRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.recipient.RecipientRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.recipient.RecipientAssessmentRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.DeletionImpactDTO;
@@ -56,6 +57,20 @@ public class RecipientController {
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
         return new ResponseEntity<>(recipientService.createRecipient(dto, username, isAdmin), HttpStatus.CREATED);
+    }
+
+    /**
+     * Creates an independent copy of a recipient, without its assessments.
+     */
+    @PostMapping("/{id}/copy")
+    public ResponseEntity<RecipientResponseDTO> copyRecipient(
+            @PathVariable Long id,
+            @Validated @RequestBody CopyRequestDTO dto,
+            JwtAuthenticationToken token
+    ) {
+        String username = SecurityUtils.getUsername(token);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+        return new ResponseEntity<>(recipientService.copyRecipient(id, dto, username, isAdmin), HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")

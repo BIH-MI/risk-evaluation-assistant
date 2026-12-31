@@ -46,6 +46,20 @@ export async function addRecipientApi(newRecipient, token) {
     return resp.json();
 }
 
+/** Creates a copy of the version of a recipient that the user has seen. */
+export async function copyRecipientApi(id, version, name, token) {
+    const resp = await fetch(`${apiUrl}/api/recipients/${id}/copy`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ version, name }),
+    });
+    if (!resp.ok) await handleApiError(resp, "Failed to copy recipient");
+    return resp.json();
+}
+
 export async function updateRecipientApi(id, updated, token) {
     const resp = await fetch(`${apiUrl}/api/recipients/${id}`, {
         method: "PUT",

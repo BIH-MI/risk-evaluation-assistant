@@ -2,6 +2,7 @@ package org.bihealth.mi.risk_assessment_api.service;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.bihealth.mi.risk_assessment_api.dto.request.CopyRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.recipient.RecipientRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.DeletionImpactDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.recipient.RecipientResponseDTO;
@@ -60,6 +61,25 @@ public class RecipientService {
         userAccountService.share(recipient, dto.getSharedUsernames());
         applyRequest(recipient, dto);
         return save(recipient, username, isAdmin);
+    }
+
+    /**
+     * Creates an independent recipient with the saved details of an existing one.
+     *
+     * <p>The copy belongs to the user who creates it. The assessments and the shared users of the
+     * original are not copied.</p>
+     */
+    public RecipientResponseDTO copyRecipient(Long id, CopyRequestDTO dto, String username, boolean isAdmin) {
+        Recipient source = findRecipient(id);
+        AccessPolicy.permissionsFor(source, username, isAdmin).requireEdit();
+        source.requireVersion(dto.getVersion());
+
+        // All details are read at once from a single row, so they always belong together.
+        RecipientRequestDTO details = new RecipientRequestDTO();
+        details.setName(dto.getName());
+        details.setDescription(source.getDescription());
+        details.setOrganizationLink(source.getOrganizationLink());
+        return createRecipient(details, username, isAdmin);
     }
 
     /**

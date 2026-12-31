@@ -96,6 +96,21 @@
       "blocked": "Dieser Eintrag kann nicht gelöscht werden, weil er in Datenfreigabe-Aktivitäten anderer Benutzer oder in bereits akzeptierten Aktivitäten verwendet wird.",
       "failed": "Der Eintrag konnte nicht gelöscht werden."
     },
+    "copy": {
+      "title": "Kopie erstellen",
+      "nameLabel": "Name",
+      "label": "Kopie",
+      "confirm": "Kopie erstellen",
+      "inProgress": "Kopie wird erstellt...",
+      "success": "Kopie erfolgreich erstellt.",
+      "errors": {
+        "general": "Die Kopie konnte nicht erstellt werden.",
+        "400": "„{{name}}“ kann nicht kopiert werden, weil der Eintrag die aktuellen Anforderungen an neue Einträge nicht erfüllt.",
+        "403": "Sie dürfen „{{name}}“ nicht kopieren, oder Sie haben keinen Zugriff mehr auf einen verknüpften Eintrag.",
+        "404": "„{{name}}“ wurde in der Zwischenzeit gelöscht.",
+        "STALE_VERSION": "„{{name}}“ wurde in der Zwischenzeit geändert und nicht kopiert. Die Liste zeigt jetzt den aktuellen Stand. Prüfen Sie ihn, bevor Sie es erneut versuchen."
+      }
+    },
     "unavailableRecord": {
       "label": "Nicht verfügbar",
       "explanation": "Dieser Eintrag ist nicht für Sie freigegeben, oder Ihr Zugriff wurde entzogen."
@@ -510,7 +525,7 @@
     },
     "alerts": {
       "loadError": "Fehler beim Laden der Konfigurationen.",
-      "forkError": "Fehler beim Duplizieren der Konfiguration.",
+      "forkError": "Fehler beim Kopieren der Konfiguration.",
       "setDefaultError": "Fehler beim Festlegen der Standardkonfiguration.",
       "archiveError": "Fehler beim Archivieren der Konfiguration."
     },
@@ -573,7 +588,7 @@
       "noBands": "Keine Schwellenwerte für das Gesamtrisiko in der Kategorie Auswirkung definiert."
     },
     "dialogs": {
-      "forkTitle": "Konfiguration abspalten",
+      "forkTitle": "Kopie erstellen",
       "forkDesc": "Erstellen Sie eine neue eigenständige Kopie von <strong>{{name}}</strong>.",
       "forkNewName": "Neuer Konfigurationsname",
       "forkDefaultName": "{{name}} (Kopie)",

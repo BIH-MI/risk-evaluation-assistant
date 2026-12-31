@@ -1,7 +1,10 @@
 package org.bihealth.mi.risk_assessment_api.service;
 
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
+import org.bihealth.mi.risk_assessment_api.dto.request.CopyRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.dataset.*;
 import org.bihealth.mi.risk_assessment_api.dto.response.DeletionImpactDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.dataset.DatasetResponseDTO;
@@ -34,6 +37,8 @@ public class DatasetService {
 
     private final DependentActivityService dependentActivityService;
 
+    private final EntityManager entityManager;
+
     /**
      * Returns the datasets that a user can view. Administrators see all datasets, other users their
      * own and those shared with them.
@@ -54,6 +59,52 @@ public class DatasetService {
         Dataset dataset = dto.toEntity(username);
         userAccountService.share(dataset, dto.getSharedUsernames());
         return save(dataset, username, isAdmin);
+    }
+
+    /**
+     * Creates an independent dataset with the saved tables, attributes, and statistics of an
+     * existing one.
+     *
+     * <p>The copy belongs to the user who creates it. The assessments and the shared users of the
+     * original are not copied.</p>
+     */
+    public DatasetResponseDTO copyDataset(Long id, CopyRequestDTO dto, String username, boolean isAdmin) {
+        Dataset source = findDataset(id);
+        AccessPolicy.permissionsFor(source, username, isAdmin).requireEdit();
+        source.requireVersion(dto.getVersion());
+        // Refuses the copy at the end if somebody changes the dataset while it is read. This
+        // neither blocks nor changes the original.
+        entityManager.lock(source, LockModeType.OPTIMISTIC);
+
+        Dataset copy = new Dataset();
+        copy.setCreatorUsername(username);
+        copy.setName(dto.getName());
+        copy.setDescription(source.getDescription());
+        source.getTables().forEach(table -> copy.getTables().add(copyTable(table, copy)));
+        return save(copy, username, isAdmin);
+    }
+
+    private DatasetTable copyTable(DatasetTable source, Dataset dataset) {
+        DatasetTable copy = new DatasetTable(source.getName(), dataset);
+        copy.setCreatorUsername(dataset.getCreatorUsername());
+        source.getAttributes().forEach(attribute -> copy.getAttributes().add(copyAttribute(attribute, copy)));
+        return copy;
+    }
+
+    /**
+     * The statistics are copied, because REA does not store the imported file and cannot calculate
+     * them again.
+     */
+    private DatasetTableAttribute copyAttribute(DatasetTableAttribute source, DatasetTable table) {
+        DatasetTableAttribute copy = new DatasetTableAttribute(table, source.getName(), source.getDataType());
+        copy.setOriginalColumnName(source.getOriginalColumnName());
+        copy.setMeasurementScale(source.getMeasurementScale());
+        copy.setExcluded(source.isExcluded());
+        copy.setRecordCount(source.getRecordCount());
+        copy.setMissingCount(source.getMissingCount());
+        copy.setDistinctNonMissingValueCount(source.getDistinctNonMissingValueCount());
+        copy.setSingletonNonMissingRecordCount(source.getSingletonNonMissingRecordCount());
+        return copy;
     }
 
     /**

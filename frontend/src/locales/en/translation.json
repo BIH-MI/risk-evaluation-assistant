@@ -94,6 +94,21 @@
       "blocked": "This record cannot be deleted because it is used by data sharing activities of other users or by activities that have already been accepted.",
       "failed": "The record could not be deleted."
     },
+    "copy": {
+      "title": "Create a copy",
+      "nameLabel": "Name",
+      "label": "Copy",
+      "confirm": "Create copy",
+      "inProgress": "Creating copy...",
+      "success": "Copy created successfully.",
+      "errors": {
+        "general": "The copy could not be created.",
+        "400": "“{{name}}” cannot be copied because it does not meet the current requirements for new records.",
+        "403": "You are not allowed to copy “{{name}}”, or you no longer have access to a linked record.",
+        "404": "“{{name}}” was deleted in the meantime.",
+        "STALE_VERSION": "“{{name}}” was changed in the meantime and has not been copied. The list now shows the current version. Check it before you try again."
+      }
+    },
     "unavailableRecord": {
       "label": "Not available",
       "explanation": "This record is not shared with you, or your access was withdrawn."
@@ -508,7 +523,7 @@
     },
     "alerts": {
       "loadError": "Failed to load configurations.",
-      "forkError": "Failed to fork configuration.",
+      "forkError": "Failed to copy configuration.",
       "setDefaultError": "Failed to set default configuration.",
       "archiveError": "Failed to archive configuration."
     },
@@ -566,11 +581,11 @@
       "noBands": "No overall risk thresholds defined in the Impact category."
     },
     "dialogs": {
-      "forkTitle": "Fork Configuration",
+      "forkTitle": "Create a copy",
       "forkDesc": "Create a new standalone copy of <strong>{{name}}</strong>.",
       "forkNewName": "New Configuration Name",
-      "forkDefaultName": "{{name}} Fork",
-      "createFork": "Create Fork",
+      "forkDefaultName": "{{name}} (Copy)",
+      "createFork": "Create copy",
       "archiveTitle": "Archive Configuration",
       "archiveDesc": "Archive {{name}}? Existing assessments will keep using their saved configuration version, but this configuration will no longer be selectable for new assessments.",
       "archive": "Archive",

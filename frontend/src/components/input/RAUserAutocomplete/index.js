@@ -70,10 +70,16 @@ const autocompleteSx = {
   // The theme defines dark chips for all fields of this kind.
   "& .MuiAutocomplete-tag": {
     maxWidth: "100%",
+    // Height of two lines, so that chips with only a username are as high as the others.
+    minHeight: "2.5rem",
     p: 0.5,
     bgcolor: "action.selected",
     "&.Mui-focusVisible": { bgcolor: "action.focus", boxShadow: 1 },
-    "& .MuiChip-label": { p: 0 },
+    "& .MuiChip-label": {
+      p: 0,
+      // Read-only chips have no delete icon between the text and their round edge.
+      "&:last-child": { pr: 1 },
+    },
     "& .MuiChip-deleteIcon": { mx: 0.5, color: "text.main" },
   },
 };

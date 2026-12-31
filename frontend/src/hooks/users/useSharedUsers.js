@@ -20,7 +20,15 @@ export function useSharedUsers() {
 
   const setSharedUsernames = useCallback(
     (usernames) => {
-      setSharedUsers(usernames.map(toUnknownUser));
+      // Names that the form already knows are kept. The backend cannot look up a newly
+      // selected user before the record is saved, because the account is not linked yet.
+      setSharedUsers((current) =>
+        usernames.map(
+          (username) =>
+            current.find((user) => user.username === username) ||
+            toUnknownUser(username)
+        )
+      );
       if (usernames.length === 0) return;
 
       fetchUsersByUsernames(usernames)

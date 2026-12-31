@@ -4,11 +4,11 @@ The example reads the file `LEOSS_dataset_v3.csv`. Place it in this folder or pa
 
 ## Source
 
-The file was derived from the LEOSS Public Use File for the REA publication. The insurance numbers and the exact dates of diagnosis are artificial.
+This example uses a modified version of the LEOSS Public Use File containing 10,020 records and 16 attributes. The input dataset is not included in this repository. Reproducing the reported results requires the same dataset version.
 
-The official Public Use File is available on [Zenodo](https://doi.org/10.5281/zenodo.4059716) under the license CC BY 4.0. It cannot replace the input of this example: it contains age groups instead of exact ages, the month and year instead of the exact date, and no insurance number.
+The insurance numbers and the exact dates of diagnosis in the modified version are artificial.
 
-The derived file is not included in this repository. Please ask the authors of REA for access.
+The original Public Use File is available on [Zenodo](https://doi.org/10.5281/zenodo.4059716) under the license CC BY 4.0. It cannot replace the input of this example: it contains age groups instead of exact ages, the month and year instead of the exact date, and no insurance number.
 
 ## Format
 

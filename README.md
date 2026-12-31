@@ -92,7 +92,7 @@ Back up the PostgreSQL data and the Keycloak accounts before you update an exist
 
 ## Example
 
-A standalone example demonstrates how to apply REA's anonymization requirements with the ARX Java API. It uses a dataset derived from the LEOSS Public Use File. See the [LEOSS anonymization example](./examples/leoss-arx/).
+A standalone example demonstrates how to apply REA's anonymization requirements with the ARX Java API. It uses a modified version of the LEOSS Public Use File. See the [LEOSS anonymization example](./examples/leoss-arx/).
 
 ## Developer Documentation
 

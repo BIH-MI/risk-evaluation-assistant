@@ -1,6 +1,6 @@
 # LEOSS Anonymization Example
 
-This example applies anonymization requirements from REA with an external tool. It anonymizes a dataset derived from the LEOSS Public Use File with the Java API of [ARX](https://arx.deidentifier.org) 3.9.1, for two release scenarios and two risk configurations.
+This example applies anonymization requirements from REA with an external tool. It anonymizes a modified version of the LEOSS Public Use File with the Java API of [ARX](https://arx.deidentifier.org) 3.9.1, for two release scenarios and two risk configurations.
 
 | Who | Decides |
 | --- | --- |
@@ -117,16 +117,16 @@ The program compares the unrounded values with the requirement. It also checks t
 
 - The risks assume that each person has one record and that an attacker knows the age, sex and date of diagnosis of a person in the data. Other attacks are not covered. A passed check does not prove anonymity.
 - The sensitive attributes are not protected. If all records of a class have the same value, this value is revealed for everyone in the class.
-- The input file is partly artificial. The results are not clinical findings and do not describe the risk of real patients.
+- The input file is a modified version of the LEOSS Public Use File and partly artificial. The results do not apply to the original file. They are not clinical findings and do not describe the risk of real patients.
 - Other hierarchies, suppression limits or quality models can lead to other results. For example, if the hierarchies contained all ages from 0 to 120 and all days of 2020 and 2021, ARX would select 10 years and quarters for the Open Data Release with the El Emam configuration.
 
 ## References
 
-- LEOSS Public Use File: Jakob CEM, Kohlmayer F, Meurers T, Vehreschild JJ, Prasser F. Zenodo; 2020. [doi:10.5281/zenodo.4059716](https://doi.org/10.5281/zenodo.4059716) (CC BY 4.0)
+- Original LEOSS Public Use File: Jakob CEM, Kohlmayer F, Meurers T, Vehreschild JJ, Prasser F. Zenodo; 2020. [doi:10.5281/zenodo.4059716](https://doi.org/10.5281/zenodo.4059716) (CC BY 4.0)
 - Anonymization of LEOSS: Jakob CEM, Kohlmayer F, Meurers T, Vehreschild JJ, Prasser F. Design and evaluation of a data anonymization pipeline to promote Open Science on COVID-19. Sci Data. 2020;7:435. [doi:10.1038/s41597-020-00773-y](https://doi.org/10.1038/s41597-020-00773-y)
 - ARX: Prasser F, Eicher J, Spengler H, Bild R, Kuhn KA. Flexible data anonymization using ARX—current status and challenges ahead. Softw Pract Exp. 2020;50(7):1277–1304. [doi:10.1002/spe.2812](https://doi.org/10.1002/spe.2812). ARX is licensed under the Apache License 2.0.
 - El Emam K. De-identifying health data for secondary use: a framework. Version 6. 2008. [PDF](https://www.ehealthinformation.ca/web/default/files/wp-files/2008-A-framework.pdf)
 - Information and Privacy Commissioner of Ontario. De-identification Guidelines for Structured Data. 2025. [PDF](https://www.ipc.on.ca/en/media/5946/download)
 - Swiss Personalized Health Network. Risk assessment template. Version 2.1.2. 2025. [XLSX](https://sphn.ch/wp-content/uploads/2025/08/Template-risk-assessment-v2.1.2.xlsx)
 
-We thank the LEOSS study group for providing the Public Use File.
+We thank the LEOSS study group for providing the original Public Use File.

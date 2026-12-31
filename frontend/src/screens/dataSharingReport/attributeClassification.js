@@ -116,8 +116,8 @@ export function getAttributeThresholds(datasetAssessment, scoringSystem) {
 
 /**
  * Users can try out other thresholds in the report. They are not saved, and the acceptance
- * of an activity does not refer to them. This note keeps such a report apart from the saved
- * assessment; it is empty if the thresholds are the saved ones.
+ * of an activity does not refer to them. This note keeps such an Excel export apart from the
+ * saved assessment; it is empty if the thresholds are the saved ones.
  */
 export function getTemporaryThresholdNote(
   { identifiabilityThreshold, sensitivityThreshold, savedAttributeThresholds },

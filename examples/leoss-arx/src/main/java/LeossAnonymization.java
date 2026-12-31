@@ -41,7 +41,13 @@ public class LeossAnonymization {
     static final Path RESULTS = OUTPUT.resolve("results");
     private static final Path SUMMARY = RESULTS.resolve("summary.csv");
 
-    // These settings do not come from REA. They were chosen for this experiment.
+    // Only files of these types in these folders are deleted before a new run.
+    private static final List<String> FOLDERS = List.of("", "releases", "results", "figures", "tables",
+            "publication/main/figures", "publication/main/tables", "publication/supplementary/figures",
+            "publication/supplementary/tables", "publication/captions");
+    private static final String FILE_TYPES = "*.{csv,html,txt,pdf,svg,png,tif,docx}";
+
+    // These settings do not come from REA. They were chosen for this example.
     static final double SUPPRESSION_LIMIT = 0.1;
     static final double EQUAL_WEIGHTS = 0.5;
 
@@ -74,8 +80,9 @@ public class LeossAnonymization {
     }
 
     /**
-     * Deletes the results of the last run, including the report, the figures and the tables that
-     * run_all.sh creates from them. A failed run therefore leaves no old results behind.
+     * Deletes the results of the last run, including the report, the figures, the tables and the
+     * publication files that run_all.sh creates from them. A failed run therefore leaves no old
+     * results behind.
      */
     private static void clearOutput(Path inputFile) throws IOException {
         Files.createDirectories(RELEASES);
@@ -83,9 +90,10 @@ public class LeossAnonymization {
         if (inputFile.toRealPath().startsWith(OUTPUT.toRealPath())) {
             throw new IllegalArgumentException("The input file must not be in the output folder.");
         }
-        for (Path folder : List.of(OUTPUT, RELEASES, RESULTS, OUTPUT.resolve("figures"), OUTPUT.resolve("tables"))) {
+        for (String name : FOLDERS) {
+            Path folder = OUTPUT.resolve(name);
             if (Files.isDirectory(folder)) {
-                try (DirectoryStream<Path> files = Files.newDirectoryStream(folder, "*.{csv,html,txt,pdf,svg,png,docx}")) {
+                try (DirectoryStream<Path> files = Files.newDirectoryStream(folder, FILE_TYPES)) {
                     for (Path file : files) {
                         Files.delete(file);
                     }
@@ -181,7 +189,7 @@ public class LeossAnonymization {
             configuration.addPrivacyModel(new AverageReidentificationRisk(requirement.riskThreshold()));
         }
 
-        // Chosen for this experiment. All values of a column get the same level. Of all
+        // Chosen for this example. All values of a column get the same level. Of all
         // combinations of levels that meet the requirement, ARX selects the one with the lowest loss.
         configuration.setAlgorithm(AnonymizationAlgorithm.OPTIMAL);
         configuration.setSuppressionLimit(SUPPRESSION_LIMIT);

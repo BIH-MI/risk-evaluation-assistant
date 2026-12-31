@@ -63,7 +63,7 @@ label_runs <- function(results) {
 # Some figures show identical releases only once, so that they do not suggest a difference.
 unique_releases <- function(results) {
   experiments <- label_runs(results)
-  content <- results$verification$content_checksum
+  content <- results$verification$release_checksum
   experiments$shared <- duplicated(content) | duplicated(content, fromLast = TRUE)
   experiments$release_label <- ifelse(experiments$shared, paste0(experiments$scenario_name, ", both configurations"),
                                       as.character(experiments$label))

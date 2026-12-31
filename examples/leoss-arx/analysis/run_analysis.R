@@ -1,10 +1,10 @@
 # Verifies the releases of ARX and creates the figures, the tables and the report.
 #
-#   Rscript analysis/run_analysis.R
+#   Rscript --vanilla analysis/run_analysis.R
 #     Creates the figures, the tables and the report from the existing results. This form does not
 #     need the dataset. It stops if the results do not belong to the current files.
 #
-#   Rscript analysis/run_analysis.R <input file>
+#   Rscript --vanilla analysis/run_analysis.R <input file>
 #     Calculates the results first. run_all.sh uses this form after the two Java programs.
 #
 # Start both forms in the folder examples/leoss-arx.
@@ -37,16 +37,23 @@ calculate_results <- function(input) {
   attributes <- read_attributes()
   requirements <- read_requirements()
   summary <- read_result("summary")
+  candidates <- read_result("candidates")
+  suppression_limit <- read_result("settings")$suppression_limit
 
   # run_all.sh has completed the first four of the eight steps.
   start_step(5, 8, "Verifying the privacy risks in R")
   releases <- lapply(seq_len(nrow(requirements)), function(i) {
-    verify_release(requirements[i, ], records, attributes, summary)
+    verify_release(requirements[i, ], records, attributes, summary, suppression_limit)
   })
   verification <- do.call(rbind, lapply(releases, `[[`, "result"))
-  candidates <- read_result("candidates")
-  verify_candidates(records, attributes, read_result("runs"), candidates, read_result("settings")$suppression_limit)
-  verify_selection(candidates)
+  calculated <- verify_candidates(records, attributes, read_result("runs"), candidates, suppression_limit)
+  verify_selection(candidates, verification)
+  selected <- match(verification$dataset, ifelse(candidates$selected == "yes", candidates$run, NA))
+  verification$information_loss <- calculated[selected, "information_loss"]
+  verification$loss_difference_from_arx <- abs(verification$information_loss - candidates$information_loss[selected])
+  write_result(compare_with_arx(calculated, candidates), "comparison")
+  write_result(select_with_complete_hierarchies(records, attributes, read_result("runs"), candidates,
+                                                suppression_limit), "hierarchies")
   original_sizes <- class_sizes(class_keys(records, quasi_identifiers(attributes)$column))
   write_result(verification, "verification")
   write_result(summarize_classes(original_sizes), "original")
@@ -83,18 +90,17 @@ create_report <- function() {
 
 print_summary <- function(results, figures, tables) {
   met <- results$verification$risk_limit_met & results$verification$class_size_met
+  counts <- count_runs(results)
   cat(sprintf(paste(
     "",
-    "Primary experiments:         %d of %d meet their requirement",
-    "Evaluated transformations:   %s (%d requirements, %d combinations of levels each)",
-    "Sensitivity configurations:  %d",
-    "Figures and tables:          %d and %d",
+    "Primary runs:                %d of %d meet their requirement",
+    "Other runs:                  %d for the sensitivity analysis, %d with a single criterion",
+    "Evaluations:                 %s (%d runs with %d combinations of levels each)",
     "Privacy verification:        passed, the risks in R and Java are equal",
+    "Figures and tables:          %d and %d",
     "Report:                      output/report.html\n", sep = "\n"),
-    sum(met), length(met),
-    number(nrow(results$candidates)), nrow(results$runs), results$settings$combinations_of_levels,
-    sum(results$runs$analysis != "primary"),
-    length(figures), length(tables)))
+    sum(met), length(met), counts$sensitivity, counts$single_criterion,
+    number(counts$evaluations), counts$total, counts$combinations, length(figures), length(tables)))
 }
 
 main <- function(input) {

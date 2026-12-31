@@ -36,9 +36,9 @@ write_result <- function(data, name) {
 
 # Everything that the figures, the tables and the report need. None of these files contains records.
 read_all_results <- function() {
-  names <- c("experiments", "original", "verification", "class_sizes", "runs", "candidates", "regression",
-             "settings", "environment")
-  c(list(requirements = read_requirements(), attributes = read_attributes()),
+  names <- c("experiments", "original", "verification", "class_sizes", "runs", "candidates", "comparison",
+             "hierarchies", "regression", "settings", "environment")
+  c(list(requirements = read_requirements(), attributes = read_attributes(), assessments = read_assessments()),
     sapply(names, read_result, simplify = FALSE))
 }
 
@@ -46,16 +46,29 @@ read_attributes <- function() {
   read.csv("configurations/attributes.csv", na.strings = character())
 }
 
-# Reads the requirements and checks them with the rules of REA.
+# Results of the assessments in REA that lead to the requirements.
+read_assessments <- function() {
+  read.csv("configurations/assessments.csv")
+}
+
+# Reads the requirements and checks them with the results of the assessments and the rules of REA.
 read_requirements <- function() {
   requirements <- read.csv("configurations/requirements.csv")
   requirements$run <- paste(requirements$scenario, requirements$configuration, sep = "_")
 
+  assessments <- read_assessments()
+  value_of <- function(assessment) {
+    assessments$value[match(paste(requirements$configuration, assessment),
+                            paste(assessments$configuration, assessments$assessment))]
+  }
   threshold <- pmin(1, requirements$overall_risk / requirements$attack_probability)
   # A result such as 20.000000000000004 must lead to a class size of 20 and not of 21.
   class_size <- ceiling(round(1 / requirements$risk_threshold, 9))
   public <- requirements$release_model == "PUBLIC"
   stopifnot(
+    "requirements.csv does not match the assessments in assessments.csv." =
+      identical(requirements$overall_risk, value_of("dataset")) &&
+      identical(as.numeric(requirements$attack_probability), ifelse(public, 1, value_of(requirements$scenario))),
     "A risk threshold is not min(1, overall risk / attack probability)." =
       all(abs(threshold - requirements$risk_threshold) < TOLERANCE),
     "A class size of a public release is not the smallest k with 1 / k <= threshold." =
@@ -138,7 +151,7 @@ class_size_distribution <- function(dataset, sizes) {
 
 # Returns the result of the verification and which original records are in the release. The second
 # part is needed for the regression and is never written to a file.
-verify_release <- function(requirement, records, attributes, summary) {
+verify_release <- function(requirement, records, attributes, summary, suppression_limit) {
   quasi <- quasi_identifiers(attributes)
   release <- read_records(file.path(RELEASES, paste0(requirement$run, ".csv")))
   reported <- summary[paste(summary$scenario, summary$configuration, sep = "_") == requirement$run, ]
@@ -153,12 +166,14 @@ verify_release <- function(requirement, records, attributes, summary) {
   expected[quasi$column] <- Map(generalize, records[quasi$column], unlist(reported[quasi$level_column]))
   release_keys <- class_keys(release, quasi$column)
   retained <- class_keys(expected, quasi$column) %in% release_keys
-  released_records <- sort(class_keys(release, released_columns))
+  # This method sorts by the codes of the characters, as in Java, in every language setting.
+  released_records <- sort(class_keys(release, released_columns), method = "radix")
   stopifnot(
     "A release contains records that do not come from the input file." =
-      identical(sort(class_keys(expected[retained, ], released_columns)), released_records),
+      identical(sort(class_keys(expected[retained, ], released_columns), method = "radix"), released_records),
     "A release contains suppressed records." =
-      !paste(rep(REMOVED, nrow(quasi)), collapse = "|") %in% release_keys)
+      !paste(rep(REMOVED, nrow(quasi)), collapse = "|") %in% release_keys,
+    "More records are suppressed than allowed." = sum(!retained) <= suppression_limit * nrow(records))
 
   sizes <- class_sizes(release_keys)
   verified <- summarize_classes(sizes)
@@ -180,7 +195,9 @@ verify_release <- function(requirement, records, attributes, summary) {
       verified$records + reported$suppressed_records == nrow(records))
 
   # Two releases with the same checksum contain the same records, regardless of their order.
-  verified$content_checksum <- digest::digest(released_records, algo = "sha256")
+  # ReleaseCheck.java calculates the checksum in the same way.
+  verified$release_checksum <- digest::digest(paste(released_records, collapse = "\n"), algo = "sha256",
+                                              serialize = FALSE)
   list(result = cbind(dataset = requirement$run, verified),
        distribution = class_size_distribution(requirement$run, sizes),
        release = release, retained = retained)
@@ -188,20 +205,19 @@ verify_release <- function(requirement, records, attributes, summary) {
 
 # ---- Verification of all evaluated transformations -----------------------------------------------
 
-# Information loss of the values of one column: the share of the other values of the column that
+# Information loss of the values of one column: the share of the other values of the hierarchy that
 # belong to the same group. It is 0 for an exact and 1 for a removed value.
-value_loss <- function(values, groups) {
-  first <- !duplicated(values)
-  values_in_group <- table(groups[first])
-  as.vector(values_in_group[groups] - 1) / (sum(first) - 1)
+value_loss <- function(groups, level, hierarchy_values) {
+  values_in_group <- table(generalize(hierarchy_values, level))
+  as.vector(values_in_group[groups] - 1) / (length(hierarchy_values) - 1)
 }
 
-# Applies one combination of levels. Returns one row per class with its size and its total loss for
-# each quasi-identifier.
-classes_after_generalization <- function(records, quasi, levels) {
-  groups <- Map(generalize, records[quasi$column], levels)
-  loss <- mapply(value_loss, records[quasi$column], groups)
-  classes <- rowsum(cbind(size = 1, loss), class_keys(groups, quasi$column))
+# Applies one combination of levels to the quasi-identifiers. Returns one row per class with its size
+# and its total loss for each quasi-identifier.
+classes_after_generalization <- function(quasi_records, levels, hierarchy_values) {
+  groups <- Map(generalize, quasi_records, levels)
+  loss <- mapply(value_loss, groups, levels, hierarchy_values)
+  classes <- rowsum(cbind(size = 1, loss), class_keys(groups, names(groups)))
   # ARX treats records without any quasi-identifier as suppressed, so that nothing is released.
   if (all(levels == "removed")) classes[0, , drop = FALSE] else classes
 }
@@ -235,19 +251,28 @@ evaluate_classes <- function(classes, run, original_records, suppression_limit) 
   result
 }
 
-# Repeats all evaluations of SupplementaryAnalysis.java without ARX and compares the results.
+# Applies every requirement to every combination of levels. The rows have the order of candidates.csv.
+evaluate_combinations <- function(quasi_records, runs, combinations, suppression_limit, hierarchy_values) {
+  classes <- lapply(seq_len(nrow(combinations)), function(i) {
+    classes_after_generalization(quasi_records, unlist(combinations[i, ]), hierarchy_values)
+  })
+  do.call(rbind, lapply(seq_len(nrow(runs)), function(i) {
+    t(sapply(classes, evaluate_classes, runs[i, ], nrow(quasi_records), suppression_limit))
+  }))
+}
+
+# Repeats all evaluations of SupplementaryAnalysis.java without ARX and compares the results. Returns
+# the calculated values.
 verify_candidates <- function(records, attributes, runs, candidates, suppression_limit) {
   quasi <- quasi_identifiers(attributes)
   combinations <- unique(candidates[quasi$level_column])
   stopifnot("The evaluated combinations of levels are not complete." =
               identical(candidates$run, rep(runs$run, each = nrow(combinations))))
 
-  classes <- lapply(seq_len(nrow(combinations)), function(i) {
-    classes_after_generalization(records, quasi, unlist(combinations[i, ]))
-  })
-  calculated <- do.call(rbind, lapply(seq_len(nrow(runs)), function(i) {
-    t(sapply(classes, evaluate_classes, runs[i, ], nrow(records), suppression_limit))
-  }))
+  quasi_records <- records[quasi$column]
+  # As in Java, the hierarchies contain the values that occur in the dataset.
+  calculated <- evaluate_combinations(quasi_records, runs, combinations, suppression_limit,
+                                      lapply(quasi_records, unique))
   reported <- as.matrix(candidates[colnames(calculated)])
   stopifnot(
     "R and ARX disagree about the feasible combinations of levels." =
@@ -255,15 +280,81 @@ verify_candidates <- function(records, attributes, runs, candidates, suppression
       identical(unname(is.na(calculated[, "average_risk"])), candidates$feasible == "no"),
     "R and ARX calculate different results for a combination of levels." =
       max(abs(calculated - reported), na.rm = TRUE) < TOLERANCE)
+  calculated
 }
 
-# ARX must have selected the only feasible combination with the lowest loss.
-verify_selection <- function(candidates) {
+# Largest difference between R and ARX for each measure in all evaluations.
+compare_with_arx <- function(calculated, candidates) {
+  differences <- abs(calculated - as.matrix(candidates[colnames(calculated)]))
+  data.frame(measure = colnames(calculated), largest_difference = apply(differences, 2, max, na.rm = TRUE),
+             row.names = NULL)
+}
+
+# Rows of the feasible combinations with the lowest loss. More than one combination can have it.
+optimal_rows <- function(candidates) {
+  which(candidates$information_loss <= min(candidates$information_loss, Inf, na.rm = TRUE) + TOLERANCE)
+}
+
+# ARX must have selected one of the best feasible combinations in every run, unless there is none. The
+# releases of the main program must contain the same records as those of the selected combinations.
+verify_selection <- function(candidates, verification) {
   for (run in split(candidates, candidates$run)) {
-    lowest <- which(run$information_loss < min(run$information_loss, Inf, na.rm = TRUE) + TOLERANCE)
-    stopifnot("ARX has not selected the combination of levels with the lowest loss." =
-                length(lowest) <= 1 && identical(lowest, which(run$selected == "yes")))
+    selected <- which(run$selected == "yes")
+    stopifnot(
+      "A run has no selected combination of levels or more than one." =
+        length(selected) == min(1, sum(run$feasible == "yes")),
+      "ARX has not selected a combination of levels with the lowest loss." = selected %in% optimal_rows(run))
   }
+  selected <- candidates[candidates$selected == "yes", ]
+  stopifnot("A release differs from the evaluation of the selected combination of levels." =
+              identical(selected$release_checksum[match(verification$dataset, selected$run)],
+                        verification$release_checksum))
+}
+
+# The information loss depends on the values in the hierarchies, but the classes and risks do not. This
+# function selects the best combination of each primary run for hierarchies with all ages from 0 to 120
+# and with all days of the years in the dataset.
+select_with_complete_hierarchies <- function(records, attributes, runs, candidates, suppression_limit) {
+  quasi <- quasi_identifiers(attributes)
+  combinations <- unique(candidates[quasi$level_column])
+  years <- range(generalize(records$Date.of.Diagnosis, "year"))
+  days <- seq(as.Date(paste0(years[1], "-01-01")), as.Date(paste0(years[2], "-12-31")), by = "day")
+  # The dates of the dataset have no leading zeros.
+  days <- paste(as.integer(format(days, "%d")), as.integer(format(days, "%m")), format(days, "%Y"), sep = ".")
+  hierarchy_values <- list(age = as.character(0:120), sex = c("Female", "Male"), diagnosis_date = days)
+
+  primary <- runs[runs$analysis == "primary", ]
+  evaluated <- evaluate_combinations(records[quasi$column], primary, combinations, suppression_limit,
+                                     hierarchy_values[quasi$hierarchy])
+  loss <- split(evaluated[, "information_loss"], rep(seq_len(nrow(primary)), each = nrow(combinations)))
+  best <- vapply(loss, which.min, integer(1))
+  data.frame(run = primary$run, combinations[best, ], information_loss = mapply(`[`, loss, best), row.names = NULL)
+}
+
+# ---- Runs and privacy criteria -------------------------------------------------------------------
+
+# Several runs have the same requirement, and several evaluations lead to the same release. A
+# requirement is effectively the same as another one if both are met by the same releases in every
+# dataset. In classes of at least k records, a limit of 1 / k or more for the average risk has no effect.
+count_runs <- function(results) {
+  runs <- results$runs
+  candidates <- results$candidates
+  feasible <- candidates$feasible == "yes"
+  effective_limit <- ifelse(runs$risk_metric == "AVERAGE" &
+                              runs$risk_limit < 1 / runs$required_min_class_size - TOLERANCE, runs$risk_limit, 1)
+  different <- function(...) nrow(unique(data.frame(...)))
+  list(
+    primary = sum(runs$analysis == "primary"),
+    sensitivity = sum(!runs$analysis %in% c("primary", "single_criterion")),
+    single_criterion = sum(runs$analysis == "single_criterion"),
+    total = nrow(runs),
+    different_requirements = different(runs$risk_metric, runs$risk_limit, runs$required_min_class_size),
+    effective_requirements = different(runs$required_min_class_size, effective_limit),
+    combinations = results$settings$combinations_of_levels,
+    evaluations = nrow(candidates),
+    feasible_evaluations = sum(feasible),
+    different_releases = different(candidates$release_checksum[feasible]),
+    different_selected_releases = different(candidates$release_checksum[candidates$selected == "yes"]))
 }
 
 # ---- Logistic regression -------------------------------------------------------------------------
@@ -275,16 +366,19 @@ age_in_decades <- function(age) {
 }
 
 # Estimates how age and sex are associated with a documented critical phase. The column "values"
-# tells whether the original or the released values of the records were used.
+# tells whether the original or the released values of the records were used. If the model cannot be
+# estimated, the column "status" contains the reason and there are no estimates.
 fit_regression <- function(dataset, values, records) {
   stopifnot("The outcome of the regression has unexpected values." =
               all(records$Critical.phase %in% c("yes", "no")))
   critical <- records$Critical.phase == "yes"
   result <- data.frame(dataset, values, term = c("age", "sex"), records = nrow(records), events = sum(critical),
-                       coefficient = NA, standard_error = NA, odds_ratio = NA, lower = NA, upper = NA,
-                       p_quadratic_age = NA)
-  if (any(records[c("Age.at.diagnosis", "Sex")] == REMOVED)) {
-    return(result) # The model cannot be estimated without age or sex.
+                       status = "estimated", coefficient = NA, standard_error = NA, odds_ratio = NA, lower = NA,
+                       upper = NA, p_quadratic_age = NA)
+  # This is always the case if an attribute was removed.
+  if (length(unique(records$Age.at.diagnosis)) == 1 || length(unique(records$Sex)) == 1) {
+    result$status <- "age or sex has only one value"
+    return(result)
   }
 
   age <- age_in_decades(records$Age.at.diagnosis)
@@ -292,8 +386,10 @@ fit_regression <- function(dataset, values, records) {
   stopifnot("Age or sex has missing values." = !anyNA(age) && !anyNA(sex))
   model <- glm(critical ~ age + sex, family = binomial)
   # The estimates are only valid if the algorithm converges and no group determines the outcome.
-  stopifnot("The regression has not converged." = model$converged,
-            "The regression has separated groups." = all(abs(fitted(model) - 0.5) < 0.5 - 1e-6))
+  if (!model$converged || any(abs(fitted(model) - 0.5) >= 0.5 - 1e-6)) {
+    result$status <- if (model$converged) "a group determines the outcome" else "the algorithm did not converge"
+    return(result)
+  }
 
   estimates <- coef(summary(model))[c("age", "sexMale"), ]
   result$coefficient <- estimates[, "Estimate"]
@@ -331,9 +427,9 @@ coefficient_changes <- function(regression) {
     same_direction = sign(released$coefficient) == sign(reference$coefficient))
 }
 
-# ---- Results of the main experiment --------------------------------------------------------------
+# ---- Results of the primary runs -----------------------------------------------------------------
 
-# Combines the requirement, the verified result and the runtime of each primary experiment.
+# Combines the requirement, the verified result and the runtime of each primary run.
 summarize_experiments <- function(requirements, summary, verification) {
   verified <- verification[match(requirements$run, verification$dataset), ]
   data.frame(

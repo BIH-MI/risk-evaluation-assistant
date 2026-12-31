@@ -18,13 +18,13 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * Shows which alternatives ARX had in the main experiment and what other requirements would lead
+ * Shows which alternatives ARX had in the primary runs and what other requirements would lead
  * to. Start it with run_all.sh.
  *
- * <p>For every requirement, the program repeats the search of the main experiment and also runs
+ * <p>For every requirement, the program repeats the search of the primary runs and also runs
  * ARX once for each combination of generalization levels. The search alone is not sufficient,
  * because ARX skips combinations that cannot be the best one. The data, the hierarchies and all
- * other settings are the same as in the main experiment. No releases are written, only aggregate
+ * other settings are the same as in the primary runs. No releases are written, only aggregate
  * values.</p>
  */
 public class SupplementaryAnalysis {
@@ -78,7 +78,7 @@ public class SupplementaryAnalysis {
         LeossAnonymization.writeResults(results.stream().map(RunResult::run).toList(), folder.resolve("runs.csv"));
         LeossAnonymization.writeResults(candidates, folder.resolve("candidates.csv"));
         LeossAnonymization.writeResults(List.of(settings(combinations.size())), folder.resolve("settings.csv"));
-        System.out.printf("%d requirements with %d combinations of levels each: %d evaluations%n",
+        System.out.printf("%d runs with %d combinations of levels each: %d evaluations%n",
                 runs.size(), combinations.size(), candidates.size());
     }
 
@@ -90,7 +90,7 @@ public class SupplementaryAnalysis {
         }
         List<Candidate> candidates = combinations.stream().map(levels -> evaluate(run.requirement(), levels)).toList();
         List<Integer> selected = selectedLevels(search, candidates);
-        return new RunResult(describe(run, search), candidates.stream()
+        return new RunResult(describe(run, search, !selected.isEmpty()), candidates.stream()
                 .map(candidate -> describe(run, candidate, candidate.levels().equals(selected))).toList());
     }
 
@@ -130,7 +130,7 @@ public class SupplementaryAnalysis {
         return combinations;
     }
 
-    /** Lets ARX apply one combination of levels under the conditions of the main experiment. */
+    /** Lets ARX apply one combination of levels under the conditions of the primary runs. */
     private Candidate evaluate(Requirement requirement, List<Integer> levels) {
         ARXResult result = apply(requirement, levels, LeossAnonymization.SUPPRESSION_LIMIT);
         ReleaseCheck check = check(requirement, result);
@@ -182,9 +182,12 @@ public class SupplementaryAnalysis {
         return check;
     }
 
-    /** Returns the levels that the search has selected, after comparing them with the evaluation. */
+    /**
+     * Returns the levels that the search has selected, after comparing them with the evaluation. There
+     * are none if no combination is feasible, even if ARX offers the one without any quasi-identifier.
+     */
     private List<Integer> selectedLevels(ARXResult search, List<Candidate> candidates) {
-        if (!search.isResultAvailable()) {
+        if (candidates.stream().allMatch(candidate -> candidate.check() == null)) {
             return List.of();
         }
         ARXNode optimum = search.getGlobalOptimum();
@@ -197,7 +200,7 @@ public class SupplementaryAnalysis {
         return levels;
     }
 
-    private Map<String, Object> describe(Run run, ARXResult search) {
+    private Map<String, Object> describe(Run run, ARXResult search, boolean solved) {
         Map<String, Object> row = new LinkedHashMap<>();
         row.put("run", run.name());
         row.put("analysis", run.analysis());
@@ -208,8 +211,8 @@ public class SupplementaryAnalysis {
 
         // ARX calls the value that it minimizes a score and advises against using scores as a measure
         // of data quality. The loss of each attribute comes from its separate quality statistics and
-        // shows that the score is the loss of the data in this experiment.
-        QualityMeasureColumnOriented granularity = search.isResultAvailable()
+        // shows that the score is the loss of the data in this example.
+        QualityMeasureColumnOriented granularity = solved
                 ? search.getOutput(false).getStatistics().getQualityStatistics().getGranularity() : null;
         for (Attribute attribute : quasiIdentifiers) {
             row.put(attribute.hierarchy() + "_loss",
@@ -238,6 +241,8 @@ public class SupplementaryAnalysis {
         row.put("average_risk", feasible ? check.averageRisk() : "");
         row.put("maximum_risk", feasible ? check.maximumRisk() : "");
         row.put("information_loss", candidate.loss());
+        // Shows which evaluations lead to the same release.
+        row.put("release_checksum", feasible ? check.checksum() : "");
         return row;
     }
 

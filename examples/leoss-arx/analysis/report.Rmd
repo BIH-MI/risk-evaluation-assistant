@@ -88,7 +88,7 @@ class_runs_of <- function(limit) class_runs[abs(class_runs$risk_limit - limit) <
 compared <- c("information_loss", "required_suppressed_records", "feasible_combinations", "levels")
 stopifnot(
   "All releases meet their requirement." = all(experiments$risk_limit_met & experiments$class_size_met),
-  "The releases for the trusted institute are identical." = length(unique(results$verification$content_checksum[1:2])) == 1,
+  "The releases for the trusted institute are identical." = length(unique(results$verification$release_checksum[1:2])) == 1,
   "The smallest class of the open data releases has the required size." =
     all(experiments$achieved_min_class_size == experiments$min_class_size),
   "The criteria have the described effects." =

@@ -41,6 +41,24 @@ export async function createDataSharingActivityApi(newActivity, token) {
     return response.json();
 }
 
+/** Creates a copy of the version of an activity that the user has seen. */
+export async function copyDataSharingActivityApi(id, version, name, token) {
+    const response = await fetch(`${apiUrl}/api/data-sharing-activities/${id}/copy`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ version, name }),
+    });
+
+    if (!response.ok) {
+        await handleApiError(response, "Failed to copy data sharing activity");
+    }
+
+    return response.json();
+}
+
 export async function updateDataSharingActivityApi(id, updatedActivity, token) {
     const response = await fetch(`${apiUrl}/api/data-sharing-activities/${id}`, {
         method: "PUT",

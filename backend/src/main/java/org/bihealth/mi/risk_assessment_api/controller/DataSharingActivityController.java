@@ -1,6 +1,7 @@
 package org.bihealth.mi.risk_assessment_api.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.bihealth.mi.risk_assessment_api.dto.request.CopyRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.activity.ActivityReviewRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.activity.DataSharingActivityRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.activity.ManualThresholdRequestDTO;
@@ -65,6 +66,23 @@ public class DataSharingActivityController {
 
         DataSharingActivityResponseDTO created = sharingService.create(dto, username, isAdmin);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    /**
+     * Creates an independent copy of an activity. It uses the same assessments and starts under
+     * review.
+     */
+    @PostMapping("/{id}/copy")
+    public ResponseEntity<DataSharingActivityResponseDTO> copyActivity(
+            @PathVariable Long id,
+            @Validated @RequestBody CopyRequestDTO dto,
+            JwtAuthenticationToken token
+    ) {
+        String username = SecurityUtils.getUsername(token);
+        boolean isAdmin = SecurityUtils.isAdminRole(token);
+
+        DataSharingActivityResponseDTO copy = sharingService.copy(id, dto, username, isAdmin);
+        return ResponseEntity.status(HttpStatus.CREATED).body(copy);
     }
 
     /**

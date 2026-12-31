@@ -5,6 +5,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
+import org.bihealth.mi.risk_assessment_api.dto.request.CopyRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.activity.ActivityReviewRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.activity.DataSharingActivityRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.request.activity.DataSharingActivityTableAssessmentRequestDTO;
@@ -12,6 +13,7 @@ import org.bihealth.mi.risk_assessment_api.dto.request.activity.DataSharingActiv
 import org.bihealth.mi.risk_assessment_api.dto.request.activity.ManualThresholdRequestDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.activity.DataSharingActivityResponseDTO;
 import org.bihealth.mi.risk_assessment_api.dto.response.report.GenericRiskResponseDTO;
+import org.bihealth.mi.risk_assessment_api.enums.IncompleteReason;
 import org.bihealth.mi.risk_assessment_api.enums.ReviewChangeReason;
 import org.bihealth.mi.risk_assessment_api.enums.ReviewStatus;
 import org.bihealth.mi.risk_assessment_api.exception.RefusedActionException;
@@ -101,6 +103,88 @@ public class DataSharingActivityService {
         applyRequest(activity, dto, username, isAdmin);
         activity.startReview();
         return save(activity, username, isAdmin);
+    }
+
+    /**
+     * Creates an independent activity with the saved settings and ratings of an existing one.
+     *
+     * <p>Both activities use the same assessments. The copy starts a review of its own. The review
+     * history of the original with its comments and accepted states is not copied, because these
+     * decisions only apply to the original.</p>
+     */
+    public DataSharingActivityResponseDTO copy(Long id, CopyRequestDTO dto, String username, boolean isAdmin) {
+        DataSharingActivity source = findEditableActivity(id, dto.getVersion(), username, isAdmin);
+        // Refuses the copy at the end if somebody changes the activity while it is read. This
+        // neither blocks nor changes the original.
+        entityManager.lock(source, LockModeType.OPTIMISTIC);
+        requireCompleteInputs(source);
+
+        DataSharingActivity copy = new DataSharingActivity();
+        copy.setCreatorUsername(username);
+        // This also checks whether the user may use the linked records.
+        applyRequest(copy, toRequest(source, dto.getName()), username, isAdmin);
+        copy.getDatasetAssessment().requireAvailableConfiguration();
+        if (copy.getRecipientAssessment() != null) {
+            copy.getRecipientAssessment().requireAvailableConfiguration();
+        }
+        source.getTableAssessments().forEach(table -> copyRatings(table, copy));
+        copy.setManualRiskThreshold(source.getManualRiskThreshold());
+        copy.startReview();
+        return save(copy, username, isAdmin);
+    }
+
+    /**
+     * Refuses the copy of an activity without a result, for example because its assessments use
+     * different configurations or columns were added to the dataset after the assessment.
+     */
+    private void requireCompleteInputs(DataSharingActivity activity) {
+        List<IncompleteReason> incompleteReasons = riskService.calculate(
+                activity.getDatasetAssessment(),
+                activity.getRecipientAssessment(),
+                activity.getManualRiskThreshold(),
+                activity.getReleaseModel()
+        ).getIncompleteReasons();
+        if (!incompleteReasons.isEmpty()) {
+            throw new RefusedActionException("RESULT_INCOMPLETE",
+                    "The activity cannot be copied because its risk assessment is incomplete: " + incompleteReasons);
+        }
+    }
+
+    private DataSharingActivityRequestDTO toRequest(DataSharingActivity source, String name) {
+        DataSharingActivityRequestDTO request = new DataSharingActivityRequestDTO();
+        request.setName(name);
+        request.setDescription(source.getDescription());
+        request.setReleaseModel(source.getReleaseModel());
+        request.setDatasetId(source.getDatasetAssessment().getDataset().getId());
+        request.setDatasetAssessmentId(source.getDatasetAssessment().getId());
+        if (source.getRecipient() != null) {
+            request.setRecipientId(source.getRecipient().getId());
+        }
+        if (source.getRecipientAssessment() != null) {
+            request.setRecipientAssessmentId(source.getRecipientAssessment().getId());
+        }
+        return request;
+    }
+
+    /**
+     * Copies the ratings of one table that apply only to the activity.
+     */
+    private void copyRatings(DataSharingActivityTableAssessment source, DataSharingActivity activity) {
+        DataSharingActivityTableAssessment copy = new DataSharingActivityTableAssessment();
+        copy.setDataSharingActivity(activity);
+        copy.setTable(source.getTable());
+        for (DataSharingActivityTableAssessmentAttribute rating : source.getAttributes()) {
+            DataSharingActivityTableAssessmentAttribute ratingCopy = new DataSharingActivityTableAssessmentAttribute();
+            ratingCopy.setTableAssessment(copy);
+            ratingCopy.setTableAssessmentAttribute(rating.getTableAssessmentAttribute());
+            ratingCopy.setDirectIdentifier(rating.isDirectIdentifier());
+            ratingCopy.setSensitivity(rating.getSensitivity());
+            ratingCopy.setReplicability(rating.getReplicability());
+            ratingCopy.setAvailability(rating.getAvailability());
+            ratingCopy.setDistinguishability(rating.getDistinguishability());
+            copy.getAttributes().add(ratingCopy);
+        }
+        activity.getTableAssessments().add(copy);
     }
 
     /**

@@ -2,6 +2,7 @@ import { useState } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 
+import RATypography from "components/display/RATypography";
 import RADialog from "components/feedback/RADialog";
 import RAInput from "components/input/RAInput";
 import RABox from "components/layout/RABox";
@@ -11,6 +12,7 @@ import { MAX_NAME_LENGTH } from "utils/copyName";
 export default function CopyDialog({
   suggestedName,
   isCopying,
+  note,
   onConfirm,
   onClose,
 }) {
@@ -41,6 +43,11 @@ export default function CopyDialog({
     >
       {/* The margin leaves room for the label above the field. */}
       <RABox mt={1}>
+        {note && (
+          <RATypography variant="body2" mb={2}>
+            {note}
+          </RATypography>
+        )}
         <RAInput
           label={t("common.copy.nameLabel")}
           fullWidth
@@ -58,7 +65,13 @@ export default function CopyDialog({
 CopyDialog.propTypes = {
   suggestedName: PropTypes.string.isRequired,
   isCopying: PropTypes.bool.isRequired,
+  /** Explains above the name what the user should know about the copy. */
+  note: PropTypes.string,
   /** (name) => void */
   onConfirm: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
+};
+
+CopyDialog.defaultProps = {
+  note: "",
 };

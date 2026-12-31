@@ -111,7 +111,8 @@
         "STALE_VERSION": "„{{name}}“ wurde in der Zwischenzeit geändert und nicht kopiert. Die Liste zeigt jetzt den aktuellen Stand. Prüfen Sie ihn, bevor Sie es erneut versuchen.",
         "CONFIGURATION_UNAVAILABLE": "„{{name}}“ kann nicht kopiert werden, weil die Konfiguration nicht mehr für neue Bewertungen verfügbar ist.",
         "SCORING_SYSTEM_UNAVAILABLE": "„{{name}}“ kann nicht kopiert werden, weil das Attribut-Bewertungssystem nicht mehr für neue Bewertungen verfügbar ist.",
-        "ATTRIBUTE_RATINGS_MISSING": "„{{name}}“ kann nicht kopiert werden, weil einige Attribute des Datensatzes noch nicht bewertet wurden."
+        "ATTRIBUTE_RATINGS_MISSING": "„{{name}}“ kann nicht kopiert werden, weil einige Attribute des Datensatzes noch nicht bewertet wurden.",
+        "RESULT_INCOMPLETE": "„{{name}}“ kann nicht kopiert werden, weil die Risikobewertung unvollständig ist. Der Bericht zeigt, was fehlt."
       }
     },
     "unavailableRecord": {
@@ -434,6 +435,7 @@
       "keepIt": "Nein, behalten",
       "delete": "Ja, löschen",
       "deleteWarning": "Wenn Sie diese Datenfreigabe-Aktivität löschen, werden auch ihr Prüfverlauf und ihre akzeptierten Stände endgültig gelöscht. Der Datensatz, der Empfänger und deren Bewertungen bleiben erhalten. Diese Aktion kann nicht rückgängig gemacht werden.",
+      "copyNote": "Die Kopie verwendet dieselben Bewertungen und erhält den Status „In Prüfung“.",
       "error": "Etwas ist schiefgelaufen. Bitte laden Sie die Seite neu."
     },
     "table": {

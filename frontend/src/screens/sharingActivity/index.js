@@ -5,16 +5,19 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import DataTable from "components/display/Tables/DataTable";
+import CopyDialog from "components/feedback/CopyDialog";
 import DeletionDialog from "components/feedback/DeletionDialog";
 import FormLoading from "components/feedback/FormLoading";
 import RABox from "components/layout/RABox";
 import RAFloatingAlertStack from "components/feedback/RAFloatingAlertStack";
+import { copyDataSharingActivityApi } from "api/dataSharingActivities";
 
 import getDataSharingActivitiesTableData from "./getDataSharingActivitiesTableData";
 import {
   fetchDataSharingActivities,
   deleteDataSharingActivity,
 } from "store/dataSharingActivities/dataSharingActivitiesThunks";
+import { useRecordCopy } from "hooks/editing/useRecordCopy";
 import { useRecordDeletion } from "hooks/editing/useRecordDeletion";
 import { useSessionExpired } from "hooks/session/useSessionExpired";
 
@@ -48,6 +51,13 @@ export default function DataSharingActivities() {
     });
   }, [rawActivities]);
 
+  const { requestCopy, copyDialog, copyAlert } = useRecordCopy({
+    records: activities,
+    copyRecord: ({ id, version }, name) =>
+      copyDataSharingActivityApi(id, version, name, token),
+    reload: () => dispatch(fetchDataSharingActivities(token)),
+  });
+
   const { requestDeletion, deletionDialog, deletionAlert } = useRecordDeletion({
     deleteRecord: ({ id, version }) =>
       dispatch(deleteDataSharingActivity({ id, version, token })).unwrap(),
@@ -74,11 +84,12 @@ export default function DataSharingActivities() {
       getDataSharingActivitiesTableData(
         activities,
         handleEdit,
+        requestCopy,
         requestDeletion,
         handleViewReport,
         t
       ),
-    [activities, handleEdit, requestDeletion, handleViewReport, t]
+    [activities, handleEdit, requestCopy, requestDeletion, handleViewReport, t]
   );
 
   // Rows from an earlier visit are shown at once and updated in the background.
@@ -106,6 +117,13 @@ export default function DataSharingActivities() {
         />
       </RABox>
 
+      {copyDialog && (
+        <CopyDialog
+          {...copyDialog}
+          note={t("dataSharingActivities.list.copyNote")}
+        />
+      )}
+
       <DeletionDialog
         {...deletionDialog}
         title={t("dataSharingActivities.list.confirmDeletionTitle")}
@@ -116,6 +134,7 @@ export default function DataSharingActivities() {
 
       <RAFloatingAlertStack
         alerts={[
+          copyAlert,
           deletionAlert,
           {
             id: "failed",

@@ -11,6 +11,7 @@ import LabeledAvatar from "components/display/Tables/DataTable/CustomDataTableCo
 import DateTimeDisplay from "components/display/Tables/DataTable/CustomDataTableComponents/DateTimeDisplay";
 import SharedUsersList from "components/display/Tables/DataTable/CustomDataTableComponents/SharedUsersList";
 import RecordLink from "components/display/Tables/DataTable/CustomDataTableComponents/RecordLink";
+import CopyRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/CopyRecordButton";
 import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTableComponents/ViewRecordButton";
 import IconLabel from "components/display/IconLabel";
 import ReviewStatusBadge from "components/display/ReviewStatusBadge";
@@ -63,6 +64,7 @@ function AssessmentCell({ name, variant, isAvailable }) {
 export default function getDataSharingActivitiesTableData(
   activities,
   onEdit,
+  onCopy,
   onDelete,
   onViewReport,
   t
@@ -214,6 +216,10 @@ export default function getDataSharingActivitiesTableData(
                   <EditIconButton size="small" onClick={() => onEdit(id)} />
                 </span>
               </Tooltip>
+            )}
+
+            {permissions.canEdit && (
+              <CopyRecordButton onClick={() => onCopy(row.original)} />
             )}
 
             <Tooltip

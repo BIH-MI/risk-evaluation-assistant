@@ -7,8 +7,7 @@ import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 
 /**
- * Renders an ISO date/time string in local time and in the selected language.
- * Reusable anywhere you need date + time.
+ * Shows a date with its time, in local time and in the selected language.
  */
 export default function DateTimeDisplay({ value }) {
   const { i18n } = useTranslation();

@@ -12,7 +12,6 @@ export default function SharedUsersList({
                                             avatarShape = 'circular',
                                             avatarSize = 'xs',
                                         }) {
-    // Determine which usernames to show and how many are hidden
     const visibleUsers = usernames.slice(0, maxVisible);
     const extraCount = usernames.length - maxVisible;
 

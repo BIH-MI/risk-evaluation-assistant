@@ -1,5 +1,3 @@
-// src/store/dataSharingActivities/dataSharingActivitiesSlice.js
-
 import { createSlice } from "@reduxjs/toolkit";
 import { getRejectedMessage } from "utils/errors";
 import {
@@ -12,10 +10,10 @@ import {
 } from "./dataSharingActivitiesThunks";
 
 const initialState = {
-    items: [],           // All activities
-    current: null,       // Single fetched activity (by ID)
+    items: [],
+    current: null,
     status: "idle",      // "idle" | "loading" | "succeeded" | "failed"
-    error: null,         // Error message, if any
+    error: null,
 };
 
 /** Replaces the previous version of an activity in the list and as the current one. */
@@ -99,7 +97,6 @@ const dataSharingActivitiesSlice = createSlice({
                 state.status = "succeeded";
                 const id = action.payload;
                 state.items = state.items.filter((a) => a.id !== id);
-                // If current was deleted, clear it
                 if (state.current && state.current.id === id) {
                     state.current = null;
                 }

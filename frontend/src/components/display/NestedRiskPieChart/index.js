@@ -17,7 +17,7 @@ const formatPercentage = (percentage) => {
   return `${Math.round(percentage)}%`;
 };
 
-// Calculates the center point of the specific donut slice to align labels inside it.
+// Places the label in the middle of its slice.
 const renderCustomLabel = ({
   cx,
   cy,

@@ -9,8 +9,8 @@ const normalizeLabel = (label) =>
     .toUpperCase();
 
 /**
- * A flexible bar chart component that handles dynamic Category risk bands.
- * Supports color inversion for "Protection" metrics (where High Score = Good).
+ * Shows the class of a category on a scale with all of its risk bands. With `invert`, the
+ * highest band is green, as for protective categories.
  */
 const RABarChart = ({
   value = "",

@@ -1,5 +1,3 @@
-// src/store/dataSharingActivities/dataSharingActivitiesThunks.js
-
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import {
     fetchDataSharingActivitiesApi,

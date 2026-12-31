@@ -119,7 +119,7 @@ export function EvidenceMetricRow({ label, value }) {
           fontWeight: 600,
           lineHeight: 1.4,
           textAlign: "right",
-          // Explicit: RABox defaults to the theme's dark text colour.
+          // Otherwise, RABox would use the dark text color of the theme.
           color: "var(--evidence-value, #F8FAFC)",
           // Aligned digits make values easy to compare across rows.
           fontVariantNumeric: "tabular-nums",

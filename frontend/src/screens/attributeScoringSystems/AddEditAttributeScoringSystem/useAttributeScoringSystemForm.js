@@ -249,9 +249,7 @@ export default function useAttributeScoringSystemForm({
     );
 
   /**
-   * Prevent accidental submission while editing numeric/text fields. Explicit
-   * Save remains the only submission action, except from controls where Enter
-   * is intentionally supported.
+   * The Enter key must not submit the form while a field is edited.
    */
   const handleFormKeyDown = useCallback((event) => {
     if (

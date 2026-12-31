@@ -53,8 +53,8 @@ function Sidenav({ color, brand, brandName, routes, ...rest }) {
   // that need the full width). `miniSidenav` means closed.
   const dockable = useSidenavDockable();
 
-  // Default per mode: open when docked, closed otherwise. Applied only when
-  // the mode changes, so a researcher's own toggle is kept while navigating.
+  // The sidebar starts open if it is docked and closed otherwise. This is only set when
+  // the mode changes, so the choice of the user is kept while navigating.
   useEffect(() => {
     setMiniSidenav(dispatch, !dockable);
   }, [dispatch, dockable]);
@@ -77,19 +77,13 @@ function Sidenav({ color, brand, brandName, routes, ...rest }) {
       );
     }
 
-    /**
-     The event listener that's calling the handleMiniSidenav function when resizing the window.
-     */
     window.addEventListener("resize", handleMiniSidenav);
 
-    // Call the handleMiniSidenav function to set the state with the initial value.
     handleMiniSidenav();
 
-    // Remove event listener on cleanup
     return () => window.removeEventListener("resize", handleMiniSidenav);
   }, [dispatch, location, transparentSidenav, whiteSidenav]);
 
-  // Render all the routes from the routes.js (All the visible items on the Sidenav)
   const renderRoutes = routes.map(
     ({ type, name, icon, title, noCollapse, key, href, route, adminOnly }) => {
       let returnValue;
@@ -226,13 +220,11 @@ function Sidenav({ color, brand, brandName, routes, ...rest }) {
   );
 }
 
-// Setting default values for the props of Sidenav
 Sidenav.defaultProps = {
   color: "info",
   brand: "",
 };
 
-// Typechecking props for the Sidenav
 Sidenav.propTypes = {
   color: PropTypes.oneOf([
     "primary",

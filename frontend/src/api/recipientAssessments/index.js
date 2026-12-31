@@ -1,8 +1,7 @@
 import { apiUrl, findRecord, handleApiError } from "api/httpClient";
 
 /**
- * Fetches all recipient assessments (global endpoint).
- * GET /api/recipients/assessments
+ * Loads the assessments of all recipients.
  */
 export async function fetchRecipientAssessmentsApi(token) {
     const response = await fetch(`${apiUrl}/api/recipients/assessments`, {
@@ -15,10 +14,6 @@ export async function fetchRecipientAssessmentsApi(token) {
     return response.json();
 }
 
-/**
- * Fetches all recipient assessments for a specific recipient.
- * GET /api/recipients/{recipientId}/assessments
- */
 export async function fetchRecipientAssessmentsByRecipientIdApi(recipientId, token) {
     const response = await fetch(
         `${apiUrl}/api/recipients/${recipientId}/assessments`,
@@ -56,10 +51,6 @@ export async function fetchRecipientAssessmentDeletionImpactApi(recipientId, ass
     return response.json();
 }
 
-/**
- * Adds a new recipient assessment under a specific recipient.
- * POST /api/recipients/{recipientId}/assessments
- */
 export async function addRecipientAssessmentApi(recipientId, newAssessment, token) {
     const response = await fetch(
         `${apiUrl}/api/recipients/${recipientId}/assessments`,
@@ -78,10 +69,6 @@ export async function addRecipientAssessmentApi(recipientId, newAssessment, toke
     return response.json();
 }
 
-/**
- * Updates an existing recipient assessment by ID.
- * PUT /api/recipients/{recipientId}/assessments/{assessmentId}
- */
 export async function updateRecipientAssessmentApi(
     recipientId,
     assessmentId,
@@ -106,8 +93,7 @@ export async function updateRecipientAssessmentApi(
 }
 
 /**
- * Deletes the version of a recipient assessment that the user has seen.
- * DELETE /api/recipients/{recipientId}/assessments/{assessmentId}
+ * Deletes the version of an assessment that the user has seen.
  */
 export async function deleteRecipientAssessmentApi(recipientId, assessmentId, version, token) {
     const response = await fetch(

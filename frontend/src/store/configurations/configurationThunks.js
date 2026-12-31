@@ -172,7 +172,6 @@ export const fetchConfiguration = createAsyncThunk(
       else if (data?.config) configData = data.config;
       else if (data?.data) configData = data.data;
 
-      // Package everything into a single configuration object
       return normalizeConfiguration(configData, data);
     } catch (error) {
       return rejectWithValue(toErrorDetails(error));

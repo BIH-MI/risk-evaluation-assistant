@@ -13,7 +13,6 @@ export default styled(Avatar)(({ theme, ownerState }) => {
       ? transparent.main
       : linearGradient(gradients[bgColor].main, gradients[bgColor].state);
 
-  // size value
   let sizeValue;
 
   switch (size) {

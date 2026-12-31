@@ -1,4 +1,3 @@
-// ── src/store/recipientAssessments/recipientAssessmentsSlice.js ──
 import { createSlice } from "@reduxjs/toolkit";
 import { getRejectedMessage } from "utils/errors";
 import {
@@ -10,7 +9,7 @@ import {
 } from "./recipientAssessmentsThunks";
 
 const initialState = {
-    items: [],      // array of recipientAssessment objects
+    items: [],
     status: "idle", // 'idle' | 'loading' | 'succeeded' | 'failed'
     error: null,
 };
@@ -27,7 +26,7 @@ const recipientAssessmentsSlice = createSlice({
             })
             .addCase(fetchRecipientAssessments.fulfilled, (state, action) => {
                 state.status = "succeeded";
-                state.items = action.payload; // expecting an array from API
+                state.items = action.payload;
             })
             .addCase(fetchRecipientAssessmentsByRecipientId.fulfilled, (state, action) => {
                   state.status = "succeeded";

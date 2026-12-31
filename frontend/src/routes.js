@@ -1,26 +1,21 @@
 /**
- All of the routes are added here
- You can add a new route, customize the routes and delete the routes here.
-
- Once you add a new route on this file it will be visible automatically on
- the Sidenav.
-
- For adding a new route you can follow the existing routes in the routes array.
- 1. The `type` key with the `collapse` value is used for a route.
- 2. The `type` key with the `title` value is used for a title inside the Sidenav.
- 3. The `type` key with the `divider` value is used for a divider between Sidenav items.
- 4. The `name` key is used for the name of the route on the Sidenav and for the page title in the
- navigation bar. It is a translation key.
- 5. The `key` key is used for the key of the route (It will help you with the key prop inside a loop).
- 6. The `icon` key is used for the icon of the route on the Sidenav, you have to add a node.
- 7. The `route` key is used to store the route location which is used for the react router.
- 8. The `href` key is used to store the external links location.
- 9. The `title` key is only for the item with the type of `title` and its used for the title text on the Sidenav.
- 10. The `component` key is used to store the component of its route.
- 11. The `adminOnly` key is used for pages that only administrators can open.
- 12. The `isRecordForm` key is used for forms that load their record only once, and for the report. They start
- again for every address, for example that of another record. The configuration editor switches to another
- record by itself.
+ * Pages of REA and entries of the sidebar.
+ *
+ * The `type` decides how the sidebar shows an entry: "collapse" as a link, "title" as a
+ * heading, and "divider" as a line. Entries with another type or without one are pages
+ * that do not appear in the sidebar.
+ *
+ * - `key`: unique name of the entry
+ * - `name`: translation key of the link and of the page title in the navigation bar
+ * - `title`: translation key of a heading
+ * - `icon`: icon of the link
+ * - `route`: address of the page
+ * - `component`: content of the page
+ * - `href`: address of an external page, instead of `route`
+ * - `adminOnly`: true if only administrators can open the page
+ * - `isRecordForm`: true if the page starts again for every address, for example that of
+ *   another record. Forms load their record only once, so they and the report need it.
+ *   The configuration editor changes to another record by itself.
  */
 
 import Icon from "@mui/material/Icon";

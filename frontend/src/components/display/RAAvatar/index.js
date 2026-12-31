@@ -32,7 +32,6 @@ const RAAvatar = forwardRef(({
     const [controller] = useMaterialUIController();
     const { darkMode } = controller;
 
-    // Initials mode: render initials with themed background
     const names = [firstName, lastName].filter(Boolean);
     if (variant === "initials" && names.length > 0) {
         const initials = names.map((name) => name[0].toUpperCase()).join("");
@@ -49,7 +48,6 @@ const RAAvatar = forwardRef(({
         );
     }
 
-    // Other variants: icon or default image
     let avatarSrc;
     switch (variant) {
         case "dataset":

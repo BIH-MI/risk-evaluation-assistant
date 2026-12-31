@@ -28,7 +28,6 @@ export default function LanguageMenu() {
         label={t("account.language")}
         aria-haspopup="menu"
         onClick={(event) => setAnchorElement(event.currentTarget)}
-        // Render the current active language flag instead of an Icon
         icon={
           i18n.language && i18n.language.startsWith("de") ? (
             <DE title="German" style={{ width: "20px", borderRadius: "2px" }} />

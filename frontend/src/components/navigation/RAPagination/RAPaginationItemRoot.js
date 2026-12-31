@@ -11,7 +11,6 @@ export default styled(RAButton)(({ theme, ownerState }) => {
   const { fontWeightRegular, size: fontSize } = typography;
   const { info, text } = palette;
 
-  // width, height, minWidth and minHeight values
   let sizeValue = pxToRem(36);
 
   if (paginationSize === "small") {

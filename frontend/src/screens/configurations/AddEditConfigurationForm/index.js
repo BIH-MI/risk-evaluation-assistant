@@ -42,17 +42,15 @@ export default function AddEditConfigurationForm() {
   const dispatch = useDispatch();
   const { t, i18n } = useTranslation();
 
-  // 1. Safely extract the ID from EITHER the URL param or the location state
   const rawId = paramId || location.state?.configId;
   const configId = rawId ? Number(rawId) : null;
 
-  // 2. Mode Detection
   const isViewRoute = Boolean(
     location.pathname.endsWith("/view") || location.state?.readOnly
   );
 
   const [currentStep, setCurrentStep] = useState(0);
-  // The preferred language of the user is the language of the application.
+  // Editing starts in the language of the application.
   const [editingLanguage, setEditingLanguage] = useState(i18n.resolvedLanguage);
   const {
     configuration,
@@ -147,7 +145,6 @@ export default function AddEditConfigurationForm() {
       gap={2}
       p={2}
     >
-      {/* Dynamic Page Title */}
       <RATypography variant="h4" fontWeight="bold" align="center">
         {isViewMode
           ? t("configurations.editor.viewTitle", "View Configuration")
@@ -156,7 +153,6 @@ export default function AddEditConfigurationForm() {
           : t("configurations.editor.createTitle", "Add New Configuration")}
       </RATypography>
 
-      {/* Configuration Core Details */}
       <Grid container spacing={2}>
         <Grid item xs={12} md={8}>
           <RAInput
@@ -255,7 +251,6 @@ export default function AddEditConfigurationForm() {
         </Grid>
       </Grid>
 
-      {/* Step Wizard Header */}
       <Stack
         direction={{ xs: "column", sm: "row" }}
         spacing={2}
@@ -281,7 +276,6 @@ export default function AddEditConfigurationForm() {
         ))}
       </Stack>
 
-      {/* Active Editor Step Content */}
       <Card
         sx={{
           minHeight: 400,
@@ -355,7 +349,6 @@ export default function AddEditConfigurationForm() {
             />
           </RABox>
 
-          {/* Step 1: Re-identification Thresholds */}
           {activeWizardStep.code === "IMPACT" && (
             <>
               <Divider sx={{ my: 2 }} />
@@ -380,7 +373,6 @@ export default function AddEditConfigurationForm() {
             </>
           )}
 
-          {/* Step 3: Context Risk Matrix */}
           {activeWizardStep.code === "LIKELIHOOD" && (
             <>
               <Divider sx={{ my: 2 }} />
@@ -406,7 +398,6 @@ export default function AddEditConfigurationForm() {
 
       <OutcomePreview isReadOnly={isViewMode} />
 
-      {/* Form Action Buttons */}
       {!isViewMode && (
         <RABox display="flex" justifyContent="center" flexWrap="wrap" gap={2}>
           <RAButton

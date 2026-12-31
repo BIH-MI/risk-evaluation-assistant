@@ -99,8 +99,7 @@ export default function ScoreOptionRow({
           </MenuItem>
         ))}
       </RAInput>
-      {/* Value control and delete action share one flex group so a longer
-          translated label never pushes the delete button away from the counter. */}
+      {/* Value and delete button stay together, even if a translated label is longer. */}
       <RABox
         display="flex"
         alignItems="center"

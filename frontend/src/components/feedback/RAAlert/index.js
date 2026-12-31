@@ -19,7 +19,7 @@ function RAAlert({
     if (onClose) onClose();
   }, [onClose]);
 
-  // Automatically trigger fade-out after 5 seconds, then unmount after the transition.
+  // The alert starts to disappear after 5 seconds and is removed after the transition.
   useEffect(() => {
     if (alertStatus === "mount" && !persistent) {
       const timer = setTimeout(handleAlertStatus, 5000);
@@ -31,7 +31,6 @@ function RAAlert({
     }
   }, [alertStatus, handleAlertStatus, persistent]);
 
-  // The base template for the alert
   const alertTemplate = (mount = true) => (
       <Fade in={mount} timeout={800}>
         <RAAlertRoot ownerState={{ color }} {...rest}>

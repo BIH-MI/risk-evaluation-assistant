@@ -11,8 +11,8 @@ import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTabl
 import Tooltip from "@mui/material/Tooltip";
 
 /**
- * Build react-table columns & rows for recipient assessments.
- * Uses LabeledAvatar and DateTimeDisplay for consistent styling.
+ * Columns and rows of the table of recipient assessments. The action buttons depend on
+ * what the user may do with an assessment.
  */
 export default function getRecipientAssessmentsTableData(
   assessments,

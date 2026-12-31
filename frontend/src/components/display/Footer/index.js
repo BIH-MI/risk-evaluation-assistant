@@ -13,7 +13,6 @@ function Footer({ company, links }) {
   const { href, name } = company;
   const { size } = typography;
 
-  // Helper function to map English names to translation keys
   const getTranslatedName = (englishName) => {
     switch (englishName) {
       case "About Us":
@@ -31,14 +30,12 @@ function Footer({ company, links }) {
     links.map((link) => (
       <RABox key={link.name} component="li" px={2} lineHeight={1}>
         {link.route ? (
-          /* Internal Route Link */
           <Link component={RouterLink} to={link.route}>
             <RATypography variant="button" fontWeight="regular" color="text">
               {getTranslatedName(link.name)}
             </RATypography>
           </Link>
         ) : (
-          /* External Href Link */
           <Link href={link.href} target="_blank">
             <RATypography variant="button" fontWeight="regular" color="text">
               {getTranslatedName(link.name)}

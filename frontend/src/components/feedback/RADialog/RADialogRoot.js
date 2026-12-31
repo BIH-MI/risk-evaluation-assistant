@@ -7,10 +7,6 @@ import {
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
 
-/**
- * RADialogRoot
- * – adapts the paper background based on darkMode
- */
 export const RADialogRoot = styled(MuiDialog)(({ theme, ownerState }) => ({
   "& .MuiPaper-root": {
     backgroundColor: ownerState.darkMode
@@ -19,36 +15,20 @@ export const RADialogRoot = styled(MuiDialog)(({ theme, ownerState }) => ({
   },
 }));
 
-/**
- * RADialogTitleRoot
- * – uses primary text color for title
- */
 export const RADialogTitleRoot = styled(MuiDialogTitle)(({ theme }) => ({
   color: theme.palette.text.primary,
 }));
 
-/**
- * RADialogContentRoot
- * – wrapper for the dialog’s content
- */
 export const RADialogContentRoot = styled(MuiDialogContent)(
   ({ theme }) => ({})
 );
 
-/**
- * RADialogContentTextRoot
- * – sets the body text color
- */
 export const RADialogContentTextRoot = styled(MuiDialogContentText)(
   ({ theme }) => ({
     color: theme.palette.text.primary,
   })
 );
 
-/**
- * RADialogActionsRoot
- * – custom padding for the action buttons row
- */
 export const RADialogActionsRoot = styled(MuiDialogActions)(({ theme }) => ({
   padding: theme.spacing(1, 3, 2),
 }));

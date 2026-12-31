@@ -13,8 +13,8 @@ import ViewRecordButton from "components/display/Tables/DataTable/CustomDataTabl
 import Tooltip from "@mui/material/Tooltip";
 
 /**
- * Build react-table columns & rows for dataset assessments. The action buttons
- * depend on what the user may do with an assessment.
+ * Columns and rows of the table of dataset assessments. The action buttons depend on what
+ * the user may do with an assessment.
  */
 export default function getDatasetAssessmentsTableData(
   assessments,

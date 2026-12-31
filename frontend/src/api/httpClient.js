@@ -10,11 +10,10 @@ function setSessionStatus(status) {
 }
 
 /**
- * Tracks whether the current access token has expired or was rejected by the
- * backend (401), or whether the backend refuses the account itself, because its
- * user name is already in use. The authentication guard owns the single user-facing
- * message for these states, so screens read them to avoid stacking their own error
- * on top.
+ * Tells whether the access token has expired or was rejected (401), and whether the
+ * backend refuses the account, because its user name is already in use. The
+ * authentication guard shows one message for each of these states, so the pages do not
+ * show another error.
  */
 export const sessionState = {
   subscribe(listener) {
@@ -28,10 +27,8 @@ export const sessionState = {
 };
 
 /**
- * Extracts the backend's actual error message from a failed response and
- * throws it as a standard Error. Spring's exception handlers return either a
- * JSON body ({message}/{error}) or plain text depending on which handler
- * matched, so both are tried before falling back to defaultMsg.
+ * Throws an Error with the message of a failed response. The backend sends it as JSON or
+ * as plain text; without a readable message, defaultMsg is used.
  */
 export async function handleApiError(res, defaultMsg) {
   if (res.status === 401) sessionState.expire();

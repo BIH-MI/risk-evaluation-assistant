@@ -6,7 +6,7 @@ import RAButtonRoot from "./RAButtonRoot";
 const RAButton = forwardRef(
   (
     {
-      color: colorProp, // rename to avoid shadowing
+      color: colorProp,
       variant,
       size,
       circular,
@@ -19,7 +19,8 @@ const RAButton = forwardRef(
     const [controller] = useMaterialUIController();
     const { darkMode, sidenavColor } = controller;
 
-    // Prefer the explicitly passed colorProp, else use the context’s sidenavColor
+    // Without a color of its own, a button has the color that the user selected for the
+    // sidebar.
     const color = colorProp || sidenavColor;
 
     return (
@@ -40,7 +41,7 @@ const RAButton = forwardRef(
 RAButton.defaultProps = {
   size: "medium",
   variant: "contained",
-  color: undefined, // let context fill this in
+  color: undefined,
   circular: false,
   iconOnly: false,
 };
@@ -48,7 +49,6 @@ RAButton.defaultProps = {
 RAButton.propTypes = {
   size: PropTypes.oneOf(["small", "medium", "large"]),
   variant: PropTypes.oneOf(["text", "contained", "outlined", "gradient"]),
-  // `color` may still be used to override the sidenavColor
   color: PropTypes.oneOf([
     "white",
     "primary",

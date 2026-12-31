@@ -25,7 +25,6 @@ function ReidentificationEditor({ isReadOnly }) {
   const dispatch = useDispatch();
   const { t } = useTranslation();
 
-  // Read thresholds and categories from configDetails
   const thresholds =
     useSelector((state) => state.configurations.configDetails?.thresholds) ||
     [];
@@ -33,7 +32,6 @@ function ReidentificationEditor({ isReadOnly }) {
     useSelector((state) => state.configurations.configDetails?.categories) ||
     [];
 
-  // Strictly fetch the fixed IMPACT category
   const impactCategory = categories.find((c) => c.code === "IMPACT");
   const impactBands = impactCategory?.riskBands || [];
 
@@ -45,7 +43,6 @@ function ReidentificationEditor({ isReadOnly }) {
     if (numericVal < 0) numericVal = 0;
     if (numericVal > 1) numericVal = 1;
 
-    // Load current active values into an array
     let currentValues = impactBands.map((b) => {
       const t = findThreshold(thresholds, b.label);
       return t ? t.thresholdValue : suggestThreshold(b.label);
@@ -53,20 +50,19 @@ function ReidentificationEditor({ isReadOnly }) {
 
     currentValues[index] = numericVal;
 
-    // Cascade up (less severe bands must be >= current band)
+    // A less severe impact class must not have a lower threshold.
     for (let i = index - 1; i >= 0; i--) {
       if (currentValues[i] < currentValues[i + 1]) {
         currentValues[i] = currentValues[i + 1];
       }
     }
-    // Cascade down (more severe bands must be <= current band)
+    // A more severe impact class must not have a higher threshold.
     for (let i = index + 1; i < currentValues.length; i++) {
       if (currentValues[i] > currentValues[i - 1]) {
         currentValues[i] = currentValues[i - 1];
       }
     }
 
-    // Dispatch the cascaded results
     impactBands.forEach((band, i) => {
       const target = findThreshold(thresholds, band.label);
       const newVal = currentValues[i];
@@ -78,7 +74,7 @@ function ReidentificationEditor({ isReadOnly }) {
       } else {
         dispatch(
           addThreshold({
-            _tempId: Date.now() + i, // prevent duplicate IDs during fast loops
+            _tempId: Date.now() + i, // Several thresholds can be added at the same time.
             riskClassification: band.label,
             thresholdValue: newVal,
           })

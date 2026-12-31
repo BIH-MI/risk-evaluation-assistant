@@ -76,7 +76,6 @@ function useMaterialUIController() {
   return context;
 }
 
-// Typechecking props for the MaterialUIControllerProvider
 MaterialUIControllerProvider.propTypes = {
   children: PropTypes.node.isRequired,
 };
@@ -104,7 +103,6 @@ LightModeProvider.propTypes = {
   children: PropTypes.node.isRequired,
 };
 
-// Context module functions
 const setMiniSidenav = (dispatch, value) =>
   dispatch({ type: "MINI_SIDENAV", value });
 const setTransparentSidenav = (dispatch, value) =>

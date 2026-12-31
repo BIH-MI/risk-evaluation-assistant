@@ -6,9 +6,8 @@ export const ATTRIBUTE_DIMENSIONS = Object.freeze([
 ]);
 
 /**
- * Score labels currently use REA's supported ordinal vocabulary.
- * Changing this list changes the scoring-system domain contract rather than
- * merely the editor UI.
+ * Labels that a score can have, from the lowest to the highest level. The backend accepts
+ * only these labels, see AttributeScoringSystemService.java.
  */
 export const SCORE_LABEL_ORDER = Object.freeze([
   "Low",
@@ -19,10 +18,8 @@ export const SCORE_LABEL_ORDER = Object.freeze([
 ]);
 
 /**
- * Translation keys for the predefined score labels, keyed by the label's
- * internal/persisted English value. The English value itself stays the
- * source of truth for storage, ordering and uniqueness checks — only the
- * rendered text is localized.
+ * Translation keys of the labels. The English labels are stored and compared, and only
+ * the displayed text is translated.
  */
 export const SCORE_LABEL_TRANSLATION_KEYS = Object.freeze({
   Low: "attributeScoringSystems.scoreOptions.labels.low",

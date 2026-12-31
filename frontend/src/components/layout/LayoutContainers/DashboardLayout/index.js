@@ -14,8 +14,7 @@ function DashboardLayout({ children }) {
   const [controller, dispatch] = useMaterialUIController();
   const { miniSidenav } = controller;
   const { pathname } = useLocation();
-  // The sidebar takes room only while docked and open; over the page (or
-  // closed) the page uses the full width.
+  // The page only makes room for the sidebar while it is docked and open.
   const sidenavDocked = useSidenavDockable() && !miniSidenav;
 
   useEffect(() => {
@@ -27,7 +26,7 @@ function DashboardLayout({ children }) {
       sx={({ transitions, functions: { pxToRem } }) => ({
         display: "flex",
         flexDirection: "column",
-        minHeight: "100vh", // fill the viewport
+        minHeight: "100vh",
         p: 3,
         marginLeft: sidenavDocked ? pxToRem(274) : 0,
         transition: transitions.create(["margin-left", "margin-right"], {
@@ -42,7 +41,6 @@ function DashboardLayout({ children }) {
         {children}
       </RABox>
 
-      {/* Footer will sit at bottom */}
       <Footer sx={{ marginTop: "auto" }} />
     </RABox>
   );

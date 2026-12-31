@@ -2,7 +2,6 @@ import RAButton from "components/input/RAButton";
 import PropTypes from "prop-types";
 import { forwardRef } from "react";
 
-// Material icons
 import AddIcon from "@mui/icons-material/Add";
 import CloseIcon from "@mui/icons-material/Close";
 import EditIcon from "@mui/icons-material/Edit";
@@ -14,22 +13,16 @@ import RemoveRedEyeIcon from "@mui/icons-material/RemoveRedEye";
 import StarIcon from "@mui/icons-material/Star";
 import { useMaterialUIController } from "context";
 
-// Hook that returns the inverse background key *and* its contrast text color
+// The buttons are dark in light mode and light in dark mode.
 const useInverseThemeColors = () => {
   const [controller] = useMaterialUIController();
 
-  // pick the opposite palette key
   const bgColor = controller.darkMode ? "white" : "dark";
-  // lookup its contrastText (falls back to text.primary)
   const textColor = controller.darkMode ? "dark" : "white";
 
   return { bgColor, textColor };
 };
 
-/**
- * A circular, icon‐only button for editing.
- * Background is the inverse theme color; icon uses its contrastText.
- */
 export const EditIconButton = forwardRef(({ onClick, ...rest }, ref) => {
   const { bgColor, textColor } = useInverseThemeColors();
 
@@ -57,10 +50,6 @@ EditIconButton.defaultProps = {
   onClick: undefined,
 };
 
-/**
- * A circular, icon‐only button for cancelling/closing.
- * Background is the inverse theme color; icon uses its contrastText.
- */
 export const CancelIconButton = forwardRef(({ onClick, ...rest }, ref) => {
   const { bgColor, textColor } = useInverseThemeColors();
 
@@ -88,10 +77,6 @@ CancelIconButton.defaultProps = {
   onClick: undefined,
 };
 
-/**
- * A circular, icon‐only button for triggering an assessment action.
- * Background is the inverse theme color; icon uses its contrastText.
- */
 export const AssessmentIconButton = forwardRef(({ onClick, ...rest }, ref) => {
   const { bgColor, textColor } = useInverseThemeColors();
 
@@ -119,10 +104,6 @@ AssessmentIconButton.defaultProps = {
   onClick: undefined,
 };
 
-/**
- * A circular, icon‐only button for forking.
- * Background is the inverse theme color; icon uses its contrastText.
- */
 export const ForkIconButton = forwardRef(({ onClick, ...rest }, ref) => {
   const { bgColor, textColor } = useInverseThemeColors();
 
@@ -150,10 +131,6 @@ ForkIconButton.defaultProps = {
   onClick: undefined,
 };
 
-/**
- * A circular, icon-only button for setting a default item.
- * Background is the inverse theme color; icon uses its contrastText.
- */
 export const DefaultIconButton = forwardRef(({ onClick, ...rest }, ref) => {
   const { bgColor, textColor } = useInverseThemeColors();
 
@@ -181,10 +158,6 @@ DefaultIconButton.defaultProps = {
   onClick: undefined,
 };
 
-/**
- * A circular, icon-only button for archiving.
- * Background is the inverse theme color; icon uses its contrastText.
- */
 export const ArchiveIconButton = forwardRef(({ onClick, ...rest }, ref) => {
   const { bgColor, textColor } = useInverseThemeColors();
 
@@ -223,7 +196,7 @@ export const FloatingAddButton = forwardRef(({ onClick, ...rest }, ref) => {
       iconOnly
       aria-label="add"
       variant="gradient"
-      color={sidenavColor} // matches your sidenav theme color
+      color={sidenavColor}
       circular
       size="medium"
       {...rest}
@@ -267,10 +240,6 @@ ReportIconButton.defaultProps = {
   onClick: undefined,
 };
 
-/**
- * A circular, icon-only button for viewing.
- * Background is the inverse theme color; icon uses its contrastText.
- */
 export const ViewIconButton = forwardRef(({ onClick, ...rest }, ref) => {
   const { bgColor, textColor } = useInverseThemeColors();
 

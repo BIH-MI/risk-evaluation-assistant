@@ -1,6 +1,5 @@
 import { apiUrl, handleApiError } from "api/httpClient";
 
-/** GET /api/data-sharing-activities */
 export async function fetchDataSharingActivitiesApi(token) {
     const response = await fetch(`${apiUrl}/api/data-sharing-activities`, {
         method: "GET",
@@ -13,7 +12,6 @@ export async function fetchDataSharingActivitiesApi(token) {
     return response.json();
 }
 
-/** GET /api/data-sharing-activities/{id} */
 export async function fetchDataSharingActivityByIdApi(id, token) {
     const response = await fetch(`${apiUrl}/api/data-sharing-activities/${id}`, {
         method: "GET",
@@ -26,7 +24,6 @@ export async function fetchDataSharingActivityByIdApi(id, token) {
     return response.json();
 }
 
-/** POST /api/data-sharing-activities */
 export async function createDataSharingActivityApi(newActivity, token) {
     const response = await fetch(`${apiUrl}/api/data-sharing-activities`, {
         method: "POST",
@@ -44,7 +41,6 @@ export async function createDataSharingActivityApi(newActivity, token) {
     return response.json();
 }
 
-/** PUT /api/data-sharing-activities/{id} */
 export async function updateDataSharingActivityApi(id, updatedActivity, token) {
     const response = await fetch(`${apiUrl}/api/data-sharing-activities/${id}`, {
         method: "PUT",
@@ -63,9 +59,9 @@ export async function updateDataSharingActivityApi(id, updatedActivity, token) {
 }
 
 /**
- * PUT /api/data-sharing-activities/{id}/manual-threshold
+ * Saves the manual risk threshold of an activity.
  *
- * @param {Object} change - {version, manualRiskThreshold}; null removes the saved threshold
+ * @param {Object} change - {version, manualRiskThreshold}; null removes the threshold
  */
 export async function updateManualRiskThresholdApi(id, change, token) {
     const response = await fetch(`${apiUrl}/api/data-sharing-activities/${id}/manual-threshold`, {
@@ -84,7 +80,7 @@ export async function updateManualRiskThresholdApi(id, change, token) {
     return response.json();
 }
 
-/** GET the assessments and the result that were accepted with a review decision */
+/** Loads the assessments and the result that were accepted with a review decision. */
 export async function fetchAcceptedStateApi(id, reviewEntryId, token) {
     const response = await fetch(
         `${apiUrl}/api/data-sharing-activities/${id}/review/${reviewEntryId}/accepted-state`,
@@ -98,7 +94,7 @@ export async function fetchAcceptedStateApi(id, reviewEntryId, token) {
     return response.json();
 }
 
-/** DELETE /api/data-sharing-activities/{id}; only the version that the user has seen */
+/** Deletes the version of an activity that the user has seen. */
 export async function deleteDataSharingActivityApi(id, version, token) {
     const response = await fetch(`${apiUrl}/api/data-sharing-activities/${id}?version=${version}`, {
         method: "DELETE",

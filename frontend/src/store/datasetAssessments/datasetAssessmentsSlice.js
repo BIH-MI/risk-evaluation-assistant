@@ -9,7 +9,7 @@ import {
 } from "./datasetAssessmentsThunks";
 
 const initialState = {
-  items: [],      // array of assessments
+  items: [],
   status: "idle",
   error: null,
 };

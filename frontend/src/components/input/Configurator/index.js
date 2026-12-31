@@ -1,20 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-// MUI Components
 import Divider from "@mui/material/Divider";
 import Grid from "@mui/material/Grid";
 import Icon from "@mui/material/Icon";
 import IconButton from "@mui/material/IconButton";
 import Switch from "@mui/material/Switch";
 
-// Custom components
 import RATypography from "components/display/RATypography";
 import ConfiguratorRoot from "components/input/Configurator/ConfiguratorRoot";
 import RAButton from "components/input/RAButton";
 import RABox from "components/layout/RABox";
 
-// Context
 import {
   setDarkMode,
   setFixedNavbar,
@@ -25,7 +22,6 @@ import {
   useMaterialUIController,
 } from "context";
 
-// Available sidebar colors
 const SIDENAV_COLORS = [
   "primary",
   "dark",
@@ -35,7 +31,6 @@ const SIDENAV_COLORS = [
   "error",
 ];
 
-// Button style generators
 const useButtonStyles = ({ darkMode }) => ({
   normal: ({
     functions: { pxToRem },
@@ -85,7 +80,7 @@ function Configurator() {
   const [disabled, setDisabled] = useState(false);
   const styles = useButtonStyles({ darkMode });
 
-  // Toggle disabled state based on screen width
+  // The sidebar styles are not used on small screens, see Sidenav.
   const handleResize = useCallback(() => {
     setDisabled(window.innerWidth <= 1200);
   }, []);
@@ -96,7 +91,6 @@ function Configurator() {
     return () => window.removeEventListener("resize", handleResize);
   }, [handleResize]);
 
-  // Handlers
   const close = () => setOpenConfigurator(dispatch, false);
 
   const applyDarkSidenav = () => {
@@ -112,7 +106,6 @@ function Configurator() {
 
   return (
     <ConfiguratorRoot variant="permanent" ownerState={{ openConfigurator }}>
-      {/* Header */}
       <RABox
         display="flex"
         justifyContent="space-between"
@@ -120,7 +113,6 @@ function Configurator() {
         px={3}
         py={2}
       >
-        {/* Translated Title */}
         <RATypography variant="h5">{t("configurator.title")}</RATypography>
         <Icon
           onClick={close}
@@ -136,7 +128,6 @@ function Configurator() {
 
       <Divider />
 
-      {/* Sidebar Colors */}
       <RABox px={3} py={2}>
         <RATypography variant="h6">
           {t("configurator.sidebarColor")}
@@ -185,7 +176,6 @@ function Configurator() {
 
       <Divider />
 
-      {/* Sidebar Types */}
       <RABox px={3} py={2}>
         <RATypography variant="h6">
           {t("configurator.sidebarStyle")}
@@ -220,7 +210,6 @@ function Configurator() {
 
       <Divider />
 
-      {/* Navbar & Theme Toggles */}
       <RABox px={3} py={2} display="flex" flexDirection="column" gap={2}>
         <RABox
           display="flex"

@@ -11,11 +11,11 @@ const resources = {
 };
 
 i18n
-  .use(LanguageDetector) // Automatically detects the user's browser language
-  .use(initReactI18next) // Passes the instance to react-i18next
+  .use(LanguageDetector)
+  .use(initReactI18next)
   .init({
     resources,
-    fallbackLng: "en", // Defaults to English if a translation is missing
+    fallbackLng: "en",
     interpolation: {
       escapeValue: false, // React already protects against XSS
     },

@@ -16,9 +16,8 @@ import {
 import { isCompatibleScale } from "utils/MeasurementScale";
 import { useDatasetPreviewColumns } from "../hooks/useDatasetPreviewColumns";
 
-// Narrower cell padding than the shared table default, so the columns fit
-// without horizontal scrolling on desktop. The fixed layout keeps column
-// widths from following each page's content. Scoped to this table.
+// With less padding, the columns fit on desktop without horizontal scrolling. The fixed
+// layout keeps their widths the same on every page of the table.
 const previewTableContainerSx = {
   "& table": { tableLayout: "fixed", minWidth: 1000 },
   "& thead th, & tbody td": { px: 1 },

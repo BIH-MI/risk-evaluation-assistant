@@ -6,9 +6,6 @@ export function useUsersApi() {
     const { user } = useAuth();
     const token = user?.access_token;
 
-    /**
-     * Search users by free-text
-     */
     const fetchUsers = useCallback(async (search) => {
         if (!token) throw new Error("Cannot fetch users without an access token");
 
@@ -32,9 +29,6 @@ export function useUsersApi() {
         }));
     }, [token]);
 
-    /**
-     * Batch fetch users by exact usernames
-     */
     const fetchUsersByUsernames = useCallback(async (usernames) => {
         if (!token) {
             throw new Error("Cannot fetch users without an access token");

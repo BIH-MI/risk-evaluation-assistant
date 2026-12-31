@@ -3,12 +3,9 @@ import PropTypes from 'prop-types';
 import RAInput from './index';
 
 /**
- * Like RAInput, but will only call onCommit(value) when the field
- * loses focus (onBlur) or Enter is pressed with a changed value, while still
- * updating its own internal state on every keystroke.
- *
- * If onCommit returns false, the value is rejected and the field shows the
- * previous one again.
+ * Like RAInput, but calls onCommit(value) only for a changed value, when the field loses
+ * the focus or Enter is pressed. If onCommit returns false, the value is rejected and the
+ * field shows the previous one again.
  */
 const OnBlurRAInput = forwardRef(function OnBlurRAInput(
     { value, onCommit, ...props },
@@ -16,7 +13,6 @@ const OnBlurRAInput = forwardRef(function OnBlurRAInput(
 ) {
     const [innerValue, setInnerValue] = useState(value ?? '');
 
-    // whenever the outside value changes, resync
     useEffect(() => {
         setInnerValue(value ?? '');
     }, [value]);

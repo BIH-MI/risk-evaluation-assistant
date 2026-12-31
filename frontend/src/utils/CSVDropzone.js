@@ -1,4 +1,3 @@
-// src/utils/CSVDropzone.js
 import React, { useCallback } from "react";
 import { Box, Typography } from "@mui/material";
 import { useDropzone } from "react-dropzone";
@@ -68,7 +67,7 @@ export function CSVDropzone({ onFilesAdded, onManualAdd, setError }) {
         size="small"
         variant="gradient"
         onClick={(e) => {
-          e.stopPropagation(); // Prevent dropzone click (file dialog)
+          e.stopPropagation(); // A click on the drop area opens the file selection.
           if (onManualAdd) onManualAdd();
         }}
       >

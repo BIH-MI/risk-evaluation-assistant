@@ -14,10 +14,8 @@ export default function LabeledAvatar({
                                       }) {
     if (!value) return null;
 
-    // Props for RAAvatar
     const avatarProps = { variant, src, size, shape, alt: value };
 
-    // Determine label style based on variant
     const isUser = variant === 'user';
 
     const typographyProps = {

@@ -38,14 +38,14 @@ function RiskMatrixEditor({ isReadOnly }) {
     useSelector((state) => state.configurations.configDetails?.categories) ||
     EMPTY_ARRAY;
 
-  // Identify the fixed categories
   const controlsCat = categories.find((c) => c.code === "CONTROLS");
   const likelihoodCat = categories.find((c) => c.code === "LIKELIHOOD");
 
   const controlsBands = controlsCat?.riskBands || EMPTY_ARRAY;
   const likelihoodBands = likelihoodCat?.riskBands || EMPTY_ARRAY;
 
-  // --- AUTO-GENERATE ALL COMBINATIONS ---
+  // Lists all combinations of controls and likelihood classes, also those that are not
+  // saved yet.
   const exhaustiveMatrix = useMemo(() => {
     const list = [];
     controlsBands.forEach((cBand) => {
@@ -53,7 +53,6 @@ function RiskMatrixEditor({ isReadOnly }) {
         const cLabel = cBand.label || "";
         const lLabel = lBand.label || "";
 
-        // Check if this combination already exists in the Redux store
         const existingRow = findMatrixRow(matrix, cLabel, lLabel);
 
         list.push({
@@ -72,7 +71,7 @@ function RiskMatrixEditor({ isReadOnly }) {
     return list;
   }, [controlsBands, likelihoodBands, matrix, isReadOnly]);
 
-  // --- ROW SPAN CALCULATOR FOR CLEAN UI ---
+  // Rows with the same controls class share one cell.
   const rowSpans = useMemo(() => {
     const spans = {};
     exhaustiveMatrix.forEach((row, index) => {
@@ -87,17 +86,15 @@ function RiskMatrixEditor({ isReadOnly }) {
         }
         spans[index] = spanCount;
       } else {
-        spans[index] = 0; // Hide this cell if it's part of a span
+        spans[index] = 0; // Covered by the cell above.
       }
     });
     return spans;
   }, [exhaustiveMatrix]);
 
-  // --- SMART UPDATE HANDLER ---
   const handleUpdateContextRisk = (cLabel, lLabel, val) => {
     if (isReadOnly) return;
 
-    // Find if it exists in the active state
     const targetRow = findMatrixRow(matrix, cLabel, lLabel);
 
     // A cleared field becomes 1.0, the strictest probability.
@@ -184,7 +181,6 @@ function RiskMatrixEditor({ isReadOnly }) {
 
               return (
                 <TableRow key={row.uid}>
-                  {/* Column 1: CONTROLS (Grouped via rowSpan) */}
                   {span > 0 && (
                     <TableCell
                       align="center"
@@ -206,7 +202,6 @@ function RiskMatrixEditor({ isReadOnly }) {
                     </TableCell>
                   )}
 
-                  {/* Column 2: LIKELIHOOD */}
                   <TableCell align="center" sx={{ verticalAlign: "middle" }}>
                     <RATypography
                       variant="button"
@@ -217,7 +212,6 @@ function RiskMatrixEditor({ isReadOnly }) {
                     </RATypography>
                   </TableCell>
 
-                  {/* Column 3: Context Risk Probability */}
                   <TableCell align="center">
                     <RABox sx={{ maxWidth: 100, mx: "auto", py: 0.5 }}>
                       <OnBlurRAInput

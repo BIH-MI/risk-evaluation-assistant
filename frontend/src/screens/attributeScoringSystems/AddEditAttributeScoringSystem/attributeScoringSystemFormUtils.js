@@ -16,8 +16,8 @@ const DEFAULT_SCORE_OPTIONS = Object.freeze([
 ]);
 
 /**
- * Client IDs are used only to keep unsaved score-option rows stable across
- * React renders. They are never serialized to the backend.
+ * Identifies a score option in the form until it is saved. The backend does not receive
+ * this ID.
  */
 export function createScoreOptionClientId() {
   if (
@@ -199,8 +199,9 @@ function getValueRange(orderedOptions) {
 }
 
 /**
- * Identifiability is scored as R + A + D, so the attainable range is the sum
- * of the minimum and maximum values configured for those three dimensions.
+ * The identifiability score is the sum of replicability, availability, and
+ * distinguishability. Its range is therefore the sum of their lowest and of their highest
+ * scores.
  */
 export function calculateScoringRanges(scoreOptions) {
   const replicabilityRange = calculateDimensionValueRange(
@@ -463,8 +464,8 @@ export function buildAttributeScoringSystemPayload(form, initialForm) {
         );
 
         /**
-         * Score-option order is derived from numeric score value. displayOrder is
-         * reconstructed during serialization and is never edited independently.
+         * The order of the options follows from their scores and cannot be edited
+         * separately.
          */
         optionsByDimension[dimension.key] = orderedOptions.map(
           (option, index) => ({

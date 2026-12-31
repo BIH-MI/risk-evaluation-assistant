@@ -31,8 +31,7 @@ export default function ScoreDimensionSection({
   const hasReachedOptionLimit = optionCount >= MAX_SCORE_OPTIONS_PER_DIMENSION;
   const canRemoveOptions = optionCount > MIN_SCORE_OPTIONS_PER_DIMENSION;
 
-  // Reuses the dimension-name keys from datasetAssessments.attributesTable
-  // since these ordinal dimensions are labeled identically app-wide.
+  // The attribute tables use the same names for the scores.
   const dimensionLabel = t(
     `datasetAssessments.attributesTable.${dimension.key}`,
     dimension.label

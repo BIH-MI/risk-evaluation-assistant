@@ -6,15 +6,11 @@ import RATypography from "components/display/RATypography";
 import RAAlert from "components/feedback/RAAlert";
 
 /**
- * Single reusable presentation for every application-controlled, user-facing
- * error (and related status) message: a fixed stack anchored to the
- * bottom-right corner of the viewport, stacked vertically with no overlap.
+ * Shows messages one above the other in the bottom right corner of the window. Every page
+ * has only one stack, because several would overlap.
  *
- * Screens own their own error state (e.g. `useState`/redux slices) and simply
- * describe what should currently be visible via `alerts`. Entries with no
- * `message` are skipped, so callers can pass permanently-shaped arrays such as
- * `[{ id: "saveError", message: saveError, onClose: clearSaveError }]`
- * without conditionally building the array themselves.
+ * Entries without a message are skipped, so a page can always pass all messages that it
+ * may have to show.
  */
 function RAFloatingAlertStack({ alerts }) {
   const theme = useTheme();

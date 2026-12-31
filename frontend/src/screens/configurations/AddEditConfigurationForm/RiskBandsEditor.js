@@ -24,7 +24,6 @@ import AddCircleIcon from "@mui/icons-material/AddCircle";
 
 const EMPTY_ARRAY = [];
 
-// --- DYNAMIC LABEL SEQUENCES ---
 const getPredefinedLabels = (categoryCode, count) => {
   const isControls = categoryCode === "CONTROLS";
   // Up to three controls bands use the names of the default configuration (LOW, MEDIUM,
@@ -67,10 +66,7 @@ const getPredefinedLabels = (categoryCode, count) => {
   }
 };
 
-// `onError` reports validation problems to the caller instead of rendering its
-// own floating alert - this editor is nested inside AddEditConfigurationForm,
-// which already owns one bottom-right alert stack. A second, independently
-// positioned stack here would visually overlap the parent's.
+// The form shows the errors, because a second stack of alerts would cover its own.
 function RiskBandsEditor({ categoryCode, isReadOnly, onError }) {
   const dispatch = useDispatch();
   const { t } = useTranslation();
@@ -90,25 +86,21 @@ function RiskBandsEditor({ categoryCode, isReadOnly, onError }) {
   const bands = category?.riskBands || EMPTY_ARRAY;
 
   /**
-   * Powerful Core Engine: Drives Max from Min & Sorts Automatically
+   * Sorts the bands by their minimum. Every band ends where the next one starts, so
+   * together they always cover the range from 0 to 100.
    */
   const enforceContinuousBands = (rawBands) => {
     if (!rawBands || rawBands.length === 0) return [];
     const newBands = JSON.parse(JSON.stringify(rawBands));
 
-    // 1. Sort the bands automatically by their requested minimum value
     newBands.sort((a, b) => Number(a.rangeMinimum) - Number(b.rangeMinimum));
 
-    // 2. Clamp the first band's minimum to strictly 0
     newBands[0].rangeMinimum = 0;
 
-    // 3. Drive the max values seamlessly from the subsequent min values
     for (let i = 0; i < newBands.length; i++) {
       if (i < newBands.length - 1) {
-        // The max of the current band is exactly the min of the next band
         newBands[i].rangeMaximum = newBands[i + 1].rangeMinimum;
       } else {
-        // The final band always ends at exactly 100
         newBands[i].rangeMaximum = 100;
       }
     }
@@ -123,14 +115,12 @@ function RiskBandsEditor({ categoryCode, isReadOnly, onError }) {
         isOutOfSync = true;
 
       for (let i = 1; i < bands.length; i++) {
-        // Check for gaps
         if (
           Number(bands[i].rangeMinimum) !== Number(bands[i - 1].rangeMaximum)
         ) {
           isOutOfSync = true;
           break;
         }
-        // Check if out of order
         if (Number(bands[i].rangeMinimum) < Number(bands[i - 1].rangeMinimum)) {
           isOutOfSync = true;
           break;
@@ -157,13 +147,12 @@ function RiskBandsEditor({ categoryCode, isReadOnly, onError }) {
       if (numVal < 0) numVal = 0;
       if (numVal > 100) numVal = 100;
 
-      // Assign the new minimum. The engine will instantly sort and snap all bounds.
       newBands[index].rangeMinimum = numVal;
     } else if (field === "label") {
       const trimmedValue = (value || "").trim();
 
       if (!trimmedValue) {
-        newBands[index].label = ""; // Allow user to temporarily blank it out
+        newBands[index].label = "";
       } else {
         const isDuplicate = newBands.some(
           (b, i) =>
@@ -178,7 +167,6 @@ function RiskBandsEditor({ categoryCode, isReadOnly, onError }) {
               "Label name must be unique."
             )
           );
-          // Reject and immediately erase the invalid name from the UI
           newBands[index].label = "";
         } else {
           newBands[index].label = trimmedValue;
@@ -320,7 +308,6 @@ function RiskBandsEditor({ categoryCode, isReadOnly, onError }) {
                   {t("configurations.riskBands.labelName")}
                 </RATypography>
               </TableCell>
-              {/* COMBINED RANGE HEADER */}
               <TableCell align="center" sx={{ width: "55%", borderColor }}>
                 <RATypography
                   variant="caption"
@@ -352,7 +339,6 @@ function RiskBandsEditor({ categoryCode, isReadOnly, onError }) {
 
               return (
                 <TableRow key={uid || index}>
-                  {/* LABEL COLUMN - Editable */}
                   <TableCell sx={{ borderColor }}>
                     <OnBlurRAInput
                       value={band.label || ""}
@@ -364,7 +350,6 @@ function RiskBandsEditor({ categoryCode, isReadOnly, onError }) {
                     />
                   </TableCell>
 
-                  {/* COMBINED RANGE COLUMN */}
                   <TableCell align="center" sx={{ borderColor }}>
                     <RABox
                       display="flex"
@@ -386,7 +371,7 @@ function RiskBandsEditor({ categoryCode, isReadOnly, onError }) {
                         onCommit={(v) => handleUpdate(index, "rangeMinimum", v)}
                         size="small"
                         inputProps={{ step: "0.01", min: 0, max: 100 }}
-                        sx={{ flex: 1 }} // Stretches to fill empty space
+                        sx={{ flex: 1 }}
                       />
                       <RATypography
                         variant="body1"
@@ -412,7 +397,6 @@ function RiskBandsEditor({ categoryCode, isReadOnly, onError }) {
                     </RABox>
                   </TableCell>
 
-                  {/* DELETE ACTION */}
                   {!isReadOnly && (
                     <TableCell align="center" sx={{ borderColor }}>
                       <IconButton

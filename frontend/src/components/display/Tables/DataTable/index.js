@@ -153,7 +153,6 @@ function DataTable({
 
   const customizedPageOptions = pageOptions.map((opt) => opt + 1);
 
-  // Determine if the search bar is visible
   const isSearchVisible = canSearch && searchColumnKey;
 
   const rowsToRender = showAllEntries ? rows : page;
@@ -167,13 +166,11 @@ function DataTable({
 
   return (
     <TableContainer sx={tableContainerSx}>
-      {/* Header: Search and Add Button */}
       <RABox
         display="flex"
         justifyContent={isSearchVisible ? "space-between" : "flex-end"}
         alignItems="center"
       >
-        {/* Left: Search input */}
         {isSearchVisible && (
           <RABox width="15rem" px={2} py={2}>
             <RAInput
@@ -189,7 +186,6 @@ function DataTable({
           </RABox>
         )}
 
-        {/* Top Right Button: Always visible here if canAdd is true */}
         {canAdd && (
           <RABox px={2} py={2}>
             <FloatingAddButton
@@ -200,7 +196,6 @@ function DataTable({
         )}
       </RABox>
 
-      {/* Table Head */}
       <Table {...getTableProps()}>
         <RABox component="thead">
           {headerGroups.map((hg, i) => (
@@ -228,7 +223,6 @@ function DataTable({
           ))}
         </RABox>
 
-        {/* Table body */}
         <TableBody {...getTableBodyProps()}>
           {rowsToRender.map((row, i) => {
             prepareRow(row);
@@ -266,7 +260,6 @@ function DataTable({
         </TableBody>
       </Table>
 
-      {/* Table footer - Hidden if showAllEntries is active */}
       {!showAllEntries && (
         <RABox
           display="flex"
@@ -333,7 +326,6 @@ function DataTable({
   );
 }
 
-// Setting default values for the props of DataTable
 DataTable.defaultProps = {
   entriesPerPage: { defaultValue: 10, entries: [10, 15, 20, 25] },
   canSearch: false,
@@ -350,7 +342,6 @@ DataTable.defaultProps = {
   rowHeight: undefined,
 };
 
-// Typechecking props for the DataTable
 DataTable.propTypes = {
   entriesPerPage: PropTypes.oneOfType([
     PropTypes.shape({

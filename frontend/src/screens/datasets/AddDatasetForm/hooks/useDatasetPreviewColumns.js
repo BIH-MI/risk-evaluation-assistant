@@ -82,7 +82,7 @@ export function useDatasetPreviewColumns(
       {
         Header: t("datasets.attributesTable.dataType"),
         accessor: "dataType",
-        // The select and the slot of the note.
+        // Includes the space for the note beside the select.
         width: 186,
         Cell: ({ row: { original } }) => (
           <RABox display="flex" alignItems="center" gap={0.5}>
@@ -94,8 +94,8 @@ export function useDatasetPreviewColumns(
                 }
               />
             </RABox>
-            {/* Fixed width keeps the selects aligned. The note explains the
-                detected STRING; it is moot once another type is chosen. */}
+            {/* The fixed width keeps the selects aligned. The note explains why STRING
+                was detected, so it is not needed for any other type. */}
             <RABox sx={{ width: 20, flexShrink: 0, display: "flex" }}>
               {original.typeNote && original.dataType === DataType.STRING && (
                 <DataTypeNote

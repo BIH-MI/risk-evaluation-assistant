@@ -1,4 +1,3 @@
-// src/utils/MeasurementScale.js
 import intervalIcon from "assets/images/icons/measurement-scales/interval.png";
 import nominalIcon from "assets/images/icons/measurement-scales/nominal.png";
 import ordinalIcon from "assets/images/icons/measurement-scales/ordinal.png";

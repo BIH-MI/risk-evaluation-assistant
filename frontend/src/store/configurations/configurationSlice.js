@@ -8,7 +8,7 @@ import {
 } from "./configurationThunks";
 
 const initialState = {
-  items: [], // Array of full configuration objects
+  items: [],
   configDetails: null, // Content of the editor, including unsaved changes
 };
 
@@ -45,7 +45,6 @@ const configurationSlice = createSlice({
       }
     },
 
-    // Category Editors
     updateRiskBandsForCategory: (state, action) => {
       const { categoryCode, bands } = action.payload;
       if (state.configDetails && state.configDetails.categories) {
@@ -56,7 +55,6 @@ const configurationSlice = createSlice({
       }
     },
 
-    // Question Editors
     addQuestion: (state, action) => {
       if (state.configDetails) {
         if (!state.configDetails.questions) state.configDetails.questions = [];
@@ -82,7 +80,6 @@ const configurationSlice = createSlice({
       }
     },
 
-    // Risk Matrix Editors
     addRiskMatrixRow: (state, action) => {
       if (state.configDetails) {
         if (!state.configDetails.riskMatrix)
@@ -101,7 +98,6 @@ const configurationSlice = createSlice({
       }
     },
 
-    // Threshold Editors
     addThreshold: (state, action) => {
       if (state.configDetails) {
         if (!state.configDetails.thresholds)

@@ -9,7 +9,6 @@ export default function DocumentationPage() {
 
   return (
     <RABox p={4}>
-      {/* ─── Overview ─────────────────────────────────────────────────── */}
       <RATypography variant="h5" fontWeight="bold" gutterBottom>
         {t("documentation.title", "Overview of the Application")}
       </RATypography>

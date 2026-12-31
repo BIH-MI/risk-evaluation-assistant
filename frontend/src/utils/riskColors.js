@@ -1,17 +1,19 @@
 import colors from "assets/theme/base/colors";
 
 /**
- * A universal color mapper for risk classifications, weights, and levels.
- * @param {string} label - The risk classification string (e.g., "COMPLIANT", "HIGH_RISK")
- * @param {Object} options - Optional parameters for inverted mapping
- * @param {boolean} options.isProtection - If true, reverses the logic (High = Green, Low = Red)
- * @returns {string} The hex color code from the theme
+ * Returns the color for the name of a risk class.
+ *
+ * @param {string} label - Name of the class, for example "HIGH".
+ * @param {Object} [options]
+ * @param {boolean} [options.isProtection=false] - For protective categories, high classes
+ *                  are green and low classes are red.
+ * @returns {string} Hexadecimal color.
  */
 export const getRiskColor = (label, options = {}) => {
   const { isProtection = false } = options;
   const l = String(label || "").toUpperCase();
 
-  // 0. Neutral / Zero weight/level is always neutral
+  // Neutral values
   if (
     l.includes("ZERO") ||
     l.includes("INFORMATIONAL") ||
@@ -21,7 +23,7 @@ export const getRiskColor = (label, options = {}) => {
     return "#9e9e9e"; // Grey
   }
 
-  // 1. Is it a WEIGHT? (Outer Circle in Pie Charts)
+  // Question weights
   if (l.includes("WEIGHT")) {
     if (isProtection) {
       if (l.includes("CRITICAL") || l.includes("SEVERE") || l.includes("10"))
@@ -44,7 +46,7 @@ export const getRiskColor = (label, options = {}) => {
     }
   }
 
-  // 2. Standard Risk metrics (Levels / Bands)
+  // Risk classes
   if (isProtection) {
     if (
       l.includes("MAX") ||

@@ -54,7 +54,6 @@ export default function EditDatasetForm({ isViewMode = false }) {
   const { t } = useTranslation();
   const token = user?.access_token;
 
-  // --- Form State ---
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [tables, setTables] = useState([]);
@@ -65,7 +64,6 @@ export default function EditDatasetForm({ isViewMode = false }) {
   const [submitError, setSubmitError] = useState("");
   const { markChanged, markSaved, hasUnsavedChanges } = useUnsavedChanges();
 
-  // --- Loading and Saving ---
   const { record, loadError, save, fieldSources, conflictDialog } =
     useVersionedRecord({
       recordId: datasetId,
@@ -89,7 +87,6 @@ export default function EditDatasetForm({ isViewMode = false }) {
     [record, tables]
   );
 
-  // --- Handlers ---
   const changeTables = useCallback(
     (getTables) => {
       markChanged();

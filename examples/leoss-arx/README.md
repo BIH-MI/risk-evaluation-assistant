@@ -221,6 +221,7 @@ Please note these limits:
 - The risks assume that each person has one record and that an attacker knows the age, sex and date of diagnosis of a person. Other attacks are not covered. A passed check does not prove that the data are anonymous.
 - Sensitive attributes are released unchanged. If all records of a class have the same value, this value is known for everyone in the class.
 - The dataset is partly artificial. The results do not apply to the original LEOSS Public Use File and do not describe the risk of real patients.
+- The settings of the researcher influence the results. For example, the generalization levels are based on the ages and dates that occur in the dataset. If they were based on all ages from 0 to 120 and all days of 2020 and 2021, ARX would select 10 years and quarters for the Open Data Release with the El Emam configuration. The other three releases would stay the same.
 - The example does not validate the questions, weights and limits of REA.
 
 ## Reproducibility

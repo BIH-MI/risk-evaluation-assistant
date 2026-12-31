@@ -362,7 +362,7 @@ The folder `analysis` contains the programs of the evaluation. The following cod
 - **No validation of REA.** The example shows that the requirements can be applied and verified. It does not show that the questions, weights, scores, boundaries, attack probabilities or limits are appropriate.
 - **Risk model.** The risks assume that each person has one record and that an attacker knows age, sex and date of diagnosis. Other background knowledge, the combination with other datasets and attacks on several releases are not covered. A successful verification does not prove anonymity.
 - **Sensitive attributes.** The requirements only limit the risk of re-identification. The sensitive attributes are released unchanged and are not protected against attribute disclosure.
-- **Settings.** The hierarchies, the suppression limit and the loss metric were chosen for this example. Other settings can lead to other releases. The information loss depends on the values that occur in the dataset and cannot be compared with other datasets.
+- **Settings.** The hierarchies, the suppression limit and the loss metric were chosen for this example. Other settings can lead to other releases. The hierarchies only contain the values that occur in the dataset. The information loss therefore depends on the dataset and cannot be compared with other datasets. Hierarchies with all possible ages and days can lead to other selected levels. The file `README.md` contains an example.
 - **Transfer by hand.** The programs check that the requirements follow the rules of REA. They cannot detect whether a value was copied from the wrong assessment.
 - **Statistical utility.** One simple regression cannot show that the releases are suitable for other analyses.
 

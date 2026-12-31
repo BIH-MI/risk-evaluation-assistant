@@ -333,6 +333,60 @@ select_with_complete_hierarchies <- function(records, attributes, runs, candidat
 
 # ---- Runs and privacy criteria -------------------------------------------------------------------
 
+# One row per run with the selected combination of levels and the number of feasible combinations. A
+# run without a solution has missing values.
+summarize_runs <- function(results) {
+  candidates <- results$candidates
+  selected <- candidates[candidates$selected == "yes", ]
+  selected <- selected[match(results$runs$run, selected$run), names(selected) != "run"]
+  runs <- cbind(results$runs, selected)
+  runs$feasible_combinations <- as.vector(tapply(candidates$feasible == "yes", candidates$run, sum)[runs$run])
+  rownames(runs) <- runs$run
+  runs
+}
+
+# Compares each primary run with a run that has the same requirement without one of its criteria. The
+# difference shows whether the criterion has an effect in this dataset. The column "redundant" tells
+# whether it can have an effect in any dataset.
+compare_criteria <- function(results) {
+  run_name <- function(metric, limit, class_size) {
+    runs <- results$runs
+    same_limit <- runs$risk_metric == metric & abs(runs$risk_limit - limit) < TOLERANCE
+    runs$run[same_limit & runs$required_min_class_size == class_size][1]
+  }
+  compare <- function(run, criterion, value, without, redundant) {
+    stopifnot("sensitivity.csv must contain each requirement without one of its criteria." = !is.na(without))
+    all <- results$candidates[results$candidates$run == run, ]
+    other <- results$candidates[results$candidates$run == without, ]
+    released <- function(rows) rows$release_checksum[rows$selected == "yes"]
+    comparison <- data.frame(
+      run, criterion, value, without, redundant,
+      changed_suppression = sum(all$required_suppressed_records != other$required_suppressed_records),
+      # The checksums also show releases with the same levels, but with another suppression.
+      changed_releases = sum(all$release_checksum != other$release_checksum),
+      feasible = sum(all$feasible == "yes"),
+      feasible_without = sum(other$feasible == "yes"),
+      same_selection = identical(released(all), released(other)))
+    stopifnot("A mathematically redundant criterion changes a release." =
+                !redundant || comparison$changed_releases == 0)
+    comparison
+  }
+  requirements <- results$requirements
+  do.call(rbind, lapply(seq_len(nrow(requirements)), function(i) {
+    run <- requirements$run[i]
+    limit <- requirements$risk_threshold[i]
+    k <- requirements$min_class_size[i]
+    if (requirements$risk_metric[i] == "MAXIMUM") {
+      # The limit for the maximum risk and the class size are the same criterion.
+      return(compare(run, "maximum_risk", limit, run_name("MAXIMUM", 1, 1), redundant = FALSE))
+    }
+    rbind(
+      # In classes of at least k records, the average risk can never be higher than 1 / k.
+      compare(run, "average_risk", limit, run_name("MAXIMUM", 1 / k, k), redundant = limit >= 1 / k - TOLERANCE),
+      compare(run, "class_size", k, run_name("AVERAGE", limit, 1), redundant = FALSE))
+  }))
+}
+
 # Several runs have the same requirement, and several evaluations lead to the same release. A
 # requirement is effectively the same as another one if both are met by the same releases in every
 # dataset. In classes of at least k records, a limit of 1 / k or more for the average risk has no effect.

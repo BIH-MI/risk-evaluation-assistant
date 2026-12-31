@@ -22,6 +22,7 @@ source("analysis/packages.R")
 source("analysis/functions.R")
 source("analysis/figures.R")
 source("analysis/tables.R")
+source("analysis/publication.R")
 
 start_step <- function(number, total, title) {
   cat(sprintf("\n[%d/%d] %s\n", number, total, title))
@@ -98,6 +99,7 @@ print_summary <- function(results, figures, tables) {
     "Evaluations:                 %s (%d runs with %d combinations of levels each)",
     "Privacy verification:        passed, the risks in R and Java are equal",
     "Figures and tables:          %d and %d",
+    "Publication candidates:      output/publication",
     "Report:                      output/report.html\n", sep = "\n"),
     sum(met), length(met), counts$sensitivity, counts$single_criterion,
     number(counts$evaluations), counts$total, counts$combinations, length(figures), length(tables)))
@@ -117,8 +119,16 @@ main <- function(input) {
   start_step(steps - 1, steps, "Creating the figures and tables")
   figures <- create_figures(results)
   tables <- create_tables(results)
-  save_figures(figures)
+  # An article can use these combinations instead of the separate figures and tables.
+  combined_figures <- list(figure_2_3_combined = combined_figure(results))
+  combined_tables <- list(table_3_4_combined = combined_table(results))
+  save_figures(c(figures, combined_figures))
   save_tables(tables)
+  save_word_tables(tables)
+  save_publication(
+    c(figures[!names(figures) %in% c("figure_2_risk", "figure_3_loss")], combined_figures), c(tables, combined_tables),
+    main_figures = c("figure_1_workflow", "figure_2_3_combined", "figure_5_tradeoff"),
+    main_tables = c("table_1_scenarios", "table_3_4_combined"))
   start_step(steps, steps, "Rendering the HTML report")
   create_report()
   print_summary(results, figures, tables)

@@ -1,189 +1,50 @@
 # REA Backend
 
-This directory contains the Spring Boot API for the Risk Evaluation Assistant.
+The backend is a Spring Boot application. It provides the REST API of REA, calculates the risk results and stores the data in PostgreSQL.
 
-The root `README.md` explains how to run the full Docker Compose stack. This file explains where to change important backend behavior.
+The [root README](../README.md) explains how to run the complete application with Docker.
 
-## Run Locally
+## Prerequisites
 
-From the repository root, use the full Docker stack for normal local development:
+- JDK 17 or later
+- PostgreSQL and Keycloak, which you can start with Docker
+
+You do not need to install Maven. The included wrapper `mvnw` (`mvnw.cmd` on Windows) downloads the required version.
+
+## Local Execution
+
+Start PostgreSQL and Keycloak from the root folder of the repository:
 
 ```bash
-docker-compose --env-file .env.local up -d --build
+docker compose --env-file .env.local up -d postgres keycloak
 ```
 
-To run only the backend from this directory, keep PostgreSQL and Keycloak available first, then run:
+Then start the backend from this folder:
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-The local Spring profile reads:
+The backend runs at `http://localhost:8080` and uses the Spring profile `local`. If the backend container is running, stop it first, because it uses the same port.
 
-- `backend/src/main/resources/application.properties`
-- `backend/src/main/resources/application-local.properties`
+**Warning:** The local profile deletes all data in the database `riskdb` whenever the backend starts or stops (`spring.jpa.hibernate.ddl-auto=create-drop`). The local Docker setup uses the same database.
 
-## Useful Commands
+## Compilation and Packaging
 
 ```bash
 ./mvnw compile
-./mvnw spring-boot:run
+./mvnw clean package
 ```
 
-`./mvnw compile` is the fastest validation command for backend compile errors.
+The second command creates the JAR file in the folder `target`.
 
-## Important Change Points
+## API Documentation
 
-### Environment and Runtime Configuration
+While the backend is running, the OpenAPI definition is available at `http://localhost:8080/v3/api-docs`.
 
-Default backend settings live in:
+## Configuration
 
-- `backend/src/main/resources/application.properties`
-
-Local Maven settings live in:
-
-- `backend/src/main/resources/application-local.properties`
-
-Docker runtime values come from the root environment files and are passed through `docker-compose.yml`:
-
-- `.env.local`
-- `.env.prod`
-- `docker-compose.yml`
-
-Common values to update are:
-
-- PostgreSQL URL, username, password, and database name
-- Keycloak issuer, JWK URL, realm, client ID, and client secret
-- setup flags such as `APP_SETUP_LOAD_SAMPLE_DATA`
-- schema behavior through `SPRING_JPA_HIBERNATE_DDL_AUTO`
-
-### Controllers, Services, DTOs, and Models
-
-The backend follows the usual controller/service/repository structure:
-
-- controllers: `backend/src/main/java/org/bihealth/mi/risk_assessment_api/controller/`
-- services: `backend/src/main/java/org/bihealth/mi/risk_assessment_api/service/`
-- request DTOs: `backend/src/main/java/org/bihealth/mi/risk_assessment_api/dto/request/`
-- response DTOs: `backend/src/main/java/org/bihealth/mi/risk_assessment_api/dto/response/`
-- JPA models: `backend/src/main/java/org/bihealth/mi/risk_assessment_api/model/`
-- repositories: `backend/src/main/java/org/bihealth/mi/risk_assessment_api/repository/`
-
-For a new API field, update the model if it is persisted, the request/response DTOs if it crosses the API boundary, the service logic, and the frontend API wrapper.
-
-### Authentication, Roles, and Access Checks
-
-Keycloak roles are mapped into Spring authorities by:
-
-- `backend/src/main/java/org/bihealth/mi/risk_assessment_api/security/JwtAuthenticationTokenConverter.java`
-
-Role helper checks live in:
-
-- `backend/src/main/java/org/bihealth/mi/risk_assessment_api/security/SecurityUtils.java`
-
-Records contain the names of their owners and shared users. A filter ensures that a name always stands for the same Keycloak account, also if the account is renamed or replaced by another one:
-
-- `backend/src/main/java/org/bihealth/mi/risk_assessment_api/security/UserAccountFilter.java`
-- `backend/src/main/java/org/bihealth/mi/risk_assessment_api/service/UserAccountService.java`
-
-REA currently uses:
-
-- `ROLE_ADMIN`
-- `ROLE_USER`
-
-If you add or rename roles, update the Keycloak realm files, backend checks, and frontend navigation/permission handling together.
-
-### Keycloak Realm Imports
-
-Keycloak realm imports live in the root project:
-
-- `keycloak/realm-config-local.json`
-- `keycloak/realm-config.json`
-
-The local realm contains demo users for local login. The production realm contains neither users nor secrets: Keycloak replaces `${REA_BACKEND_CLIENT_SECRET}` by the value of the environment file during the import. Never add real credentials to these files.
-
-The demo records belong to demo users with fixed IDs. If you change these IDs, update `DemoAccountSeeder` as well.
-
-The custom login theme is in:
-
-- `rea-theme/`
-
-It is mounted into Keycloak by the root `docker-compose.yml`.
-
-### Risk Configuration Loader
-
-Bundled risk framework definitions live in:
-
-- `backend/src/main/resources/data/el-emam-config.json`
-- `backend/src/main/resources/data/sphn-config.json`
-
-`ConfigLoader` imports each JSON file as a complete risk configuration object:
-
-- `backend/src/main/java/org/bihealth/mi/risk_assessment_api/config/ConfigLoader.java`
-
-Each configuration JSON includes categories, questions, options, risk bands, matrices, and re-identification thresholds. If you change this structure, update the model, DTOs, loader validation, frontend configuration screens, and sample data together.
-
-### Sample Data Loader
-
-Demo backend data is created by:
-
-- `backend/src/main/java/org/bihealth/mi/risk_assessment_api/config/DataLoader.java`
-
-It is controlled by:
-
-- `APP_SETUP_LOAD_SAMPLE_DATA`
-- `app.setup.load-sample-data`
-
-Use this loader only for local/demo data. It is switched off unless the environment file sets the variable to `true`.
-
-### Attribute Scale Values
-
-Backend validation limits for dataset attribute scores are defined in:
-
-- `backend/src/main/java/org/bihealth/mi/risk_assessment_api/utils/AttributeScale.java`
-
-If you change these values, keep the frontend scale configuration in sync:
-
-- `frontend/src/utils/AttributeScale.js`
-
-Also review bundled JSON data and any existing database records that may contain values outside the new range.
-
-### Dataset Data Types
-
-Persisted dataset column types are defined by:
-
-- `backend/src/main/java/org/bihealth/mi/risk_assessment_api/enums/DataType.java`
-
-Dataset attributes store the enum name in:
-
-- `backend/src/main/java/org/bihealth/mi/risk_assessment_api/model/dataset/DatasetTableAttribute.java`
-
-If you add or rename a type, keep the frontend type list and CSV detector in sync:
-
-- `frontend/src/utils/DataType.js`
-- `frontend/src/utils/detectMeasurement.js`
-
-### Risk Computation
-
-Risk computation logic lives in:
-
-- `backend/src/main/java/org/bihealth/mi/risk_assessment_api/utils/RiskComputationService.java`
-- `backend/src/main/java/org/bihealth/mi/risk_assessment_api/service/RiskService.java`
-
-When changing risk formulas, update the corresponding framework JSON, backend computation, report output, and any frontend text that explains the calculation.
-
-### OpenAPI and Swagger
-
-Swagger settings are in:
-
-- `backend/src/main/resources/application.properties`
-
-The UI uses the configured `/api/v3/api-docs` paths so it works behind Nginx.
-
-## Change Checklist
-
-Before finishing a backend change:
-
-1. Run `./mvnw compile`.
-2. Verify request and response DTOs match the frontend API wrappers.
-3. If a change affects startup data, try it with a fresh local database or confirm the loader is idempotent.
-4. If a change affects roles or auth, update the Keycloak realm and frontend permission behavior.
+- `src/main/resources/application.properties`: general settings
+- `src/main/resources/application-local.properties`: settings of the local profile
+- `src/main/resources/data/`: included risk configurations
+- `../docker-compose.yml` and the environment files in the root folder: settings for Docker

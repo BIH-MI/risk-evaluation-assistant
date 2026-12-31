@@ -1,6 +1,7 @@
 # Patient-level data and everything derived from them stay on the local computer.
 /data/*
 !/data/README.md
+!/data/*.sha256
 /output/
 *.csv
 !/configurations/*.csv
@@ -11,3 +12,9 @@
 # Downloaded library and compiled classes
 /lib/
 /build/
+
+# R packages and files of R sessions
+/analysis/renv/
+.Rhistory
+.RData
+.Rproj.user/

@@ -30,15 +30,20 @@ import java.util.TreeSet;
  */
 public class LeossAnonymization {
 
-    private static final Path REQUIREMENTS = Path.of("configurations", "requirements.csv");
-    private static final Path ATTRIBUTES = Path.of("configurations", "attributes.csv");
+    static final Path REQUIREMENTS = Path.of("configurations", "requirements.csv");
+    static final Path ATTRIBUTES = Path.of("configurations", "attributes.csv");
+    static final String DATA_SEPARATOR = ";";
+
     private static final Path OUTPUT = Path.of("output");
-    private static final Path SUMMARY = OUTPUT.resolve("summary.csv");
-    private static final String DATA_SEPARATOR = ";";
+    // Only the releases contain patient-level data. They have their own folder, so that they are
+    // not mixed with the aggregate results.
+    private static final Path RELEASES = OUTPUT.resolve("releases");
+    static final Path RESULTS = OUTPUT.resolve("results");
+    private static final Path SUMMARY = RESULTS.resolve("summary.csv");
 
     // These settings do not come from REA. They were chosen for this experiment.
-    private static final double SUPPRESSION_LIMIT = 0.1;
-    private static final double EQUAL_WEIGHTS = 0.5;
+    static final double SUPPRESSION_LIMIT = 0.1;
+    static final double EQUAL_WEIGHTS = 0.5;
 
     public static void main(String[] args) throws IOException {
         try {
@@ -60,7 +65,7 @@ public class LeossAnonymization {
         for (Requirement requirement : requirements) {
             results.add(release(requirement, data, attributes));
         }
-        writeSummary(results);
+        writeResults(results, SUMMARY);
 
         long passed = results.stream().filter(result -> result.get("verification").equals("passed")).count();
         System.out.printf("%n%d of %d releases meet their requirement. Summary: %s%n",
@@ -68,21 +73,29 @@ public class LeossAnonymization {
         return passed == results.size();
     }
 
-    /** Deletes the results of the last run, so that a failed run leaves no old results behind. */
+    /**
+     * Deletes the results of the last run, including the report, the figures and the tables that
+     * run_all.sh creates from them. A failed run therefore leaves no old results behind.
+     */
     private static void clearOutput(Path inputFile) throws IOException {
-        Files.createDirectories(OUTPUT);
+        Files.createDirectories(RELEASES);
+        Files.createDirectories(RESULTS);
         if (inputFile.toRealPath().startsWith(OUTPUT.toRealPath())) {
             throw new IllegalArgumentException("The input file must not be in the output folder.");
         }
-        try (DirectoryStream<Path> files = Files.newDirectoryStream(OUTPUT, "*.csv")) {
-            for (Path file : files) {
-                Files.delete(file);
+        for (Path folder : List.of(OUTPUT, RELEASES, RESULTS, OUTPUT.resolve("figures"), OUTPUT.resolve("tables"))) {
+            if (Files.isDirectory(folder)) {
+                try (DirectoryStream<Path> files = Files.newDirectoryStream(folder, "*.{csv,html,txt,pdf,svg,png,docx}")) {
+                    for (Path file : files) {
+                        Files.delete(file);
+                    }
+                }
             }
         }
     }
 
     /** Checks the input and leaves out the columns that must not be released. */
-    private static Table prepare(Table input, List<Attribute> attributes) {
+    static Table prepare(Table input, List<Attribute> attributes) {
         if (!input.header().equals(attributes.stream().map(Attribute::column).toList())) {
             throw new IllegalArgumentException("The columns of the input file differ from attributes.csv.");
         }
@@ -110,7 +123,7 @@ public class LeossAnonymization {
         }
 
         // The check reads the written file, so that it sees exactly what would be released.
-        Path file = OUTPUT.resolve(requirement.scenario() + "_" + requirement.configuration() + ".csv");
+        Path file = RELEASES.resolve(requirement.scenario() + "_" + requirement.configuration() + ".csv");
         withoutSuppressedRecords(data.header(), result.getOutput(false)).write(file, DATA_SEPARATOR);
         ReleaseCheck check = ReleaseCheck.of(Table.read(file, DATA_SEPARATOR), attributes, requirement);
         if (!check.passed()) {
@@ -133,7 +146,7 @@ public class LeossAnonymization {
         return summary;
     }
 
-    private static Data toArxData(Table data, List<Attribute> attributes) {
+    static Data toArxData(Table data, List<Attribute> attributes) {
         List<String[]> rows = new ArrayList<>(data.rows());
         rows.add(0, data.header().toArray(String[]::new));
         Data arxData = Data.create(rows);
@@ -159,7 +172,7 @@ public class LeossAnonymization {
                 .map(value -> Hierarchies.generalize(attribute.hierarchy(), value)).toList());
     }
 
-    private static ARXConfiguration configure(Requirement requirement) {
+    static ARXConfiguration configure(Requirement requirement) {
         ARXConfiguration configuration = ARXConfiguration.create();
 
         // From REA. For a public release, k-anonymity alone limits the maximum risk to 1 / k.
@@ -177,7 +190,7 @@ public class LeossAnonymization {
     }
 
     /** ARX only marks suppressed records and keeps their other values. They are left out here. */
-    private static Table withoutSuppressedRecords(List<String> header, DataHandle output) {
+    static Table withoutSuppressedRecords(List<String> header, DataHandle output) {
         List<String[]> rows = new ArrayList<>();
         for (int row = 0; row < output.getNumRows(); row++) {
             if (!output.isSuppressed(row)) {
@@ -235,10 +248,11 @@ public class LeossAnonymization {
                 summary.get("verification"));
     }
 
-    private static void writeSummary(List<Map<String, Object>> results) throws IOException {
+    /** Writes one line per result. All results have the same columns. */
+    static void writeResults(List<Map<String, Object>> results, Path file) throws IOException {
         List<String[]> rows = results.stream()
                 .map(result -> result.values().stream().map(String::valueOf).toArray(String[]::new)).toList();
-        new Table(List.copyOf(results.get(0).keySet()), rows).write(SUMMARY, ",");
+        new Table(List.copyOf(results.get(0).keySet()), rows).write(file, ",");
     }
 
     private static double secondsSince(long start) {

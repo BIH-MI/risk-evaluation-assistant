@@ -7,40 +7,35 @@ import lombok.NoArgsConstructor;
 import org.bihealth.mi.risk_assessment_api.model.assessment.activity.DataSharingActivityTableAssessmentAttribute;
 
 /**
- * Represents a single, activity-specific attribute assessment in an API response.
- * This shows the overridden risk scores for one column in a specific data share.
+ * Rating of one attribute that applies only to this activity.
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class DataSharingActivityTableAttributeAssessmentResponseDTO {
-    // Activity-specific attribute assessment ID.
     private Long id;
 
-    // Underlying DatasetTableAttribute ID.
+    // ID of the rated attribute (DatasetTableAttribute).
     private Long attributeId;
 
-    // DatasetTableAssessmentAttribute ID this activity override points to.
+    // ID of the attribute assessment in the dataset assessment. Requests send it as attributeId.
     private Long tableAssessmentAttributeId;
 
-    // Column name.
     private String name;
     private String dataType;
 
-    // Activity-specific S/R/A/D metric values.
     private Double sensitivity;
     private Double replicability;
     private Double availability;
     private Double distinguishability;
 
-    // Direct identifier flag exposed as isDirectIdentifier in JSON.
     private Boolean directIdentifier;
 
     // Excluded columns are neither scored nor classified.
     private Boolean excluded;
 
     /**
-     * Preserves the frontend-facing JSON property name {@code isDirectIdentifier}.
+     * The client uses the JSON name {@code isDirectIdentifier}.
      */
     @JsonProperty("isDirectIdentifier")
     public Boolean getDirectIdentifier() {
@@ -48,18 +43,13 @@ public class DataSharingActivityTableAttributeAssessmentResponseDTO {
     }
 
     /**
-     * Uses the JSON property name {@code isExcluded} that the frontend reads.
+     * The client uses the JSON name {@code isExcluded}.
      */
     @JsonProperty("isExcluded")
     public Boolean getExcluded() {
         return excluded;
     }
 
-    /**
-     * Constructor to map a DataSharingActivityTableAssessmentAttribute entity to this DTO.
-     *
-     * @param attr The entity to map from.
-     */
     public DataSharingActivityTableAttributeAssessmentResponseDTO(
             DataSharingActivityTableAssessmentAttribute attr
     ) {

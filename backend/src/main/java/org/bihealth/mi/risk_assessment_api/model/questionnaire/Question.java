@@ -18,11 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Questionnaire question owned by a risk configuration.
- *
- * <p>Questions are attached to risk categories. When an assessment is evaluated,
- * the selected option score is multiplied by {@code weight} and added to the
- * owning category's raw score.</p>
+ * One question of a configuration. The score of the selected option is multiplied by {@code weight}
+ * and added to the score of the category.
  */
 @Getter
 @Setter
@@ -34,13 +31,11 @@ public class Question {
     // loaded for many questions at once instead of with several queries per question.
     static final int BATCH_SIZE = 100;
 
-    // Database primary key for this question.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
     private Long id;
 
-    // Owning immutable framework version.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "configuration_version_id")
     @JsonBackReference
@@ -51,23 +46,22 @@ public class Question {
     @JsonIgnore
     private Configuration legacyConfiguration;
 
-    // Category that receives this question's weighted score.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = false)
     @JsonIgnore
     private RiskCategory category;
 
-    // Temporary JSON/input field used before ConfigLoader resolves categoryCode
-    // to the actual RiskCategory entity.
+    // Category code from the JSON file or the request. It is only used until the category itself is
+    // assigned.
     @Transient
     private String categoryCode;
 
-    // Default display text.
+    // Text that is shown if there is no translation.
     @Column(name = "text", length = 1024, nullable = false)
     @NotNull
     private String text;
 
-    // Optional translated display text keyed by language code.
+    // Translations by language code.
     @ElementCollection
     @BatchSize(size = BATCH_SIZE)
     @CollectionTable(name = "question_text_translations", joinColumns = @JoinColumn(name = "question_id"))
@@ -75,8 +69,7 @@ public class Question {
     @Column(name = "translated_text", length = 1024)
     private Map<String, String> textTranslations = new HashMap<>();
 
-    // Optional help text that explains how to judge the question, with translations
-    // keyed by language code.
+    // Optional help text on how to judge the question, with translations by language code.
     @Column(name = "explanation", length = 2048)
     private String explanation;
 
@@ -87,15 +80,14 @@ public class Question {
     @Column(name = "translated_text", length = 2048)
     private Map<String, String> explanationTranslations = new HashMap<>();
 
-    // Marks whether assessment forms should require an answer.
+    // An assessment can only be saved when all required questions are answered.
     @Column(name = "is_required", nullable = false)
     private boolean isRequired = true;
 
-    // Optional controlling option code for conditional display.
+    // Code of the option that the question depends on. Questions with such a code are optional.
     @Column(name = "depends_on_option_code")
     private String dependsOnOptionCode;
 
-    // Multiplier applied to the selected option score.
     @Column(name = "weight", nullable = false)
     private double weight;
 
@@ -104,7 +96,6 @@ public class Question {
     @Column(name = "display_order", nullable = false, columnDefinition = "integer default -1")
     private int displayOrder = -1;
 
-    // Selectable answer options owned by this question.
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = BATCH_SIZE)
     @JsonManagedReference
@@ -121,8 +112,7 @@ public class Question {
     }
 
     /**
-     * Returns the persisted category code when the category has been resolved,
-     * otherwise falls back to the transient code loaded from JSON/input.
+     * Returns the code of the category or, if none is assigned yet, the code from the input.
      */
     public String getCategoryCode() {
         if (this.category != null) {
@@ -138,6 +128,6 @@ public class Question {
 
     @JsonIgnore
     public void setConfiguration(Configuration configuration) {
-        // Compatibility no-op. Persisted ownership is version-based.
+        // Does nothing, because the content belongs to a configuration version.
     }
 }

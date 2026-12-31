@@ -8,8 +8,7 @@ import org.bihealth.mi.risk_assessment_api.model.assessment.dataset.DatasetTable
 import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTableAttribute;
 
 /**
- * Represents the assessed risk scores for a single attribute (column) in an API response.
- * This DTO shows the default risk profile for a column.
+ * Rating of one attribute in a dataset assessment.
  */
 @Data
 @NoArgsConstructor
@@ -20,27 +19,21 @@ public class DatasetTableAssessmentAttributeResponseDTO {
     private Long id;
     private Long attributeId;
 
-    // Column display name.
     private String name;
     private String dataType;
 
-    // Default direct identifier flag for this dataset assessment.
     private Boolean directIdentifier;
 
     // Excluded columns are neither scored nor classified.
     private Boolean excluded;
 
-    // Default S/R/A/D metric values for this attribute.
     private Double sensitivity;
     private Double replicability;
     private Double availability;
     private Double distinguishability;
 
     /**
-     * Constructor to map a column and its ratings to this DTO.
-     *
-     * @param column The column of the dataset.
-     * @param entity Its ratings; null if the column was added after the assessment.
+     * @param entity ratings of the column; null if the column was added after the assessment
      */
     public DatasetTableAssessmentAttributeResponseDTO(
             DatasetTableAttribute column,
@@ -64,7 +57,7 @@ public class DatasetTableAssessmentAttributeResponseDTO {
     }
 
     /**
-     * Preserves the frontend-facing JSON property name {@code isDirectIdentifier}.
+     * The client uses the JSON name {@code isDirectIdentifier}.
      */
     @JsonProperty("isDirectIdentifier")
     public Boolean getDirectIdentifier() {
@@ -72,7 +65,7 @@ public class DatasetTableAssessmentAttributeResponseDTO {
     }
 
     /**
-     * Uses the JSON property name {@code isExcluded} that the frontend reads.
+     * The client uses the JSON name {@code isExcluded}.
      */
     @JsonProperty("isExcluded")
     public Boolean getExcluded() {

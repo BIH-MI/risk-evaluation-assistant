@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Request row for one configurable attribute score option.
+ * One selectable score in a scoring system request.
  */
 @Data
 @NoArgsConstructor

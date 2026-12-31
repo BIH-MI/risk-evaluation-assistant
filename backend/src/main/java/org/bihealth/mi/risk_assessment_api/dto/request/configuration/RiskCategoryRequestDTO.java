@@ -7,32 +7,27 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 
 /**
- * Request DTO for one scoring category in a risk configuration.
- *
- * <p>Categories group questions, define whether answers increase or decrease
- * risk, and provide the bands used to classify the normalized score.</p>
+ * One category in a configuration request. It groups questions, defines whether a higher score
+ * increases or decreases the risk, and contains the bands for classifying the normalized score.
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class RiskCategoryRequestDTO {
 
-    // Existing category ID when updating; omitted when creating a new category.
+    // Not used; every save creates new categories.
     private Long id;
 
     // Stable category code used by questions, matrices, and computation logic.
     private String code;
 
-    // User-facing category name.
     private String name;
 
-    // Assessment phase where this category is answered and scored.
+    // DATASET_ASSESSMENT or RECIPIENT_ASSESSMENT.
     private String assessmentPhase;
 
-    // Whether higher raw scores increase or decrease the final category risk.
+    // INCREASES_RISK or DECREASES_RISK: the effect of a higher score.
     private String riskEffect;
 
-    // Bands belonging to this category; no categoryCode is needed because they
-    // are nested under their owning category.
     private List<RiskBandRequestDTO> riskBands;
 }

@@ -13,12 +13,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.web.bind.annotation.*;
 
 /**
- * REST controller for calculating dynamic risk via the Universal Framework Engine.
- *
- * <p>This controller does not own the calculation rules. It forwards a
- * lightweight request to {@link RiskService}, which loads the linked data
- * sharing activity, applies the selected configuration, and returns the report
- * DTO expected by the UI.</p>
+ * REST endpoints for calculating the result of an activity and for previewing a configuration.
  */
 @RestController
 @RequestMapping("/api/risk")
@@ -27,10 +22,6 @@ public class RiskController {
     private final RiskService riskService;
     private final RiskOutcomeService riskOutcomeService;
 
-    /**
-     * Creates the controller with the services that calculate activity results and
-     * preview configuration outcomes.
-     */
     @Autowired
     public RiskController(RiskService riskService, RiskOutcomeService riskOutcomeService) {
         this.riskService = riskService;
@@ -38,15 +29,10 @@ public class RiskController {
     }
 
     /**
-     * Calculates the total risk based on the user's questionnaire answers.
+     * Calculates the result of an activity without saving it.
      *
-     * This is a stateless operation that does not persist a report to the database.
-     * It requires read access to the activity. Answers are quoted only if the user can
-     * also view their assessment, and only administrators receive the scoring details.
-     *
-     * @param dto The request body containing the activity ID and optional thresholds.
-     * @param token The JWT token of the authenticated user.
-     * @return A ResponseEntity containing the calculated risk score and its detailed breakdown.
+     * <p>The user must be able to view the activity. Answers are only included if the user can also
+     * view their assessment, and only administrators receive the details of the scoring.</p>
      */
     @PostMapping("/calculate")
     public ResponseEntity<GenericRiskResponseDTO> calculateTotalRisk(
@@ -61,11 +47,10 @@ public class RiskController {
     }
 
     /**
-     * Previews all recommendations that a configuration draft can produce for
-     * non-public releases.
+     * Previews all recommendations that a configuration can produce for non-public releases.
      *
-     * <p>The request has the same shape as a configuration update, so the editor can
-     * preview unsaved changes. Nothing is persisted.</p>
+     * <p>The request has the format of a configuration update, so that unsaved changes can be
+     * previewed. Nothing is saved.</p>
      */
     @PostMapping("/outcomes")
     public ResponseEntity<RiskOutcomesResponseDTO> previewOutcomes(

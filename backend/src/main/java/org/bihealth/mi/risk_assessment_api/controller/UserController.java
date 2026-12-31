@@ -12,11 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * REST controller for fetching user information from the Keycloak identity provider.
- *
- * <p>The endpoints expose only the small user shape needed by sharing controls
- * in the UI. Authentication and user lookup remain delegated to Keycloak;
- * {@link UserAccountService} adds the names that REA uses for the accounts.</p>
+ * REST endpoints for finding the users with whom records can be shared.
  */
 @RestController
 @RequestMapping("/api/users")
@@ -24,18 +20,12 @@ public class UserController {
 
     private final UserAccountService userAccountService;
 
-    /**
-     * Creates the controller with the Keycloak-backed lookup service.
-     */
     public UserController(UserAccountService userAccountService) {
         this.userAccountService = userAccountService;
     }
 
     /**
-     * Retrieves a list of users from Keycloak, optionally filtered by a search string.
-     *
-     * @param search An optional string to filter users by username, first name, or last name.
-     * @return A ResponseEntity containing a list of users with a limited set of fields.
+     * Searches users by name or e-mail address.
      */
     @GetMapping
     public ResponseEntity<List<Map<String, Object>>> getUsers(
@@ -45,10 +35,7 @@ public class UserController {
     }
 
     /**
-     * Retrieves user details for a given list of usernames in a single batch request.
-     *
-     * @param usernames A list of usernames to fetch from Keycloak.
-     * @return A ResponseEntity containing a list of user details.
+     * Returns the accounts of the given user names.
      */
     @PostMapping(
             path = "/batch",
@@ -62,8 +49,8 @@ public class UserController {
     }
 
     /**
-     * Returns only fields the UI needs for display/search. The admin account is hidden
-     * because it is a setup/system identity, not a share target.
+     * Returns only the fields that the client needs. The account "admin" is left out, because
+     * records are not shared with it.
      */
     private List<Map<String, Object>> toResponse(Map<String, UserRepresentation> accountsByUsername) {
         List<Map<String, Object>> users = new ArrayList<>();

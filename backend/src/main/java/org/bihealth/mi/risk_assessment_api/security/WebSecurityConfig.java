@@ -23,8 +23,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 import java.util.Arrays;
 
 /**
- * The main web security configuration for the application.
- * Enables Spring Security and configures CORS, JWT handling, and endpoint authorization rules.
+ * Defines who can access the endpoints and how access tokens are checked.
  */
 @Configuration
 @EnableWebSecurity
@@ -41,8 +40,7 @@ public class WebSecurityConfig {
     }
     
     /**
-     * Provides the JwtDecoder bean, which is responsible for validating the signature of incoming JWTs
-     * against the JSON Web Key (JWK) set provided by the Keycloak issuer.
+     * Checks the signature of access tokens with the public keys of Keycloak.
      */
     @Bean
     public JwtDecoder jwtDecoder() {
@@ -50,9 +48,8 @@ public class WebSecurityConfig {
     }
 
     /**
-     * Defines the Cross-Origin Resource Sharing (CORS) policy for the application.
-     * This is crucial for allowing frontend applications from different origins (e.g., http://localhost:3000)
-     * to access the API.
+     * Allows requests from the development server of the frontend, which has another address than
+     * the backend.
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
@@ -68,7 +65,8 @@ public class WebSecurityConfig {
     }
 
     /**
-     * Configures the main security filter chain that protects all HTTP endpoints.
+     * Requires an access token for all endpoints. Only the API documentation is public, and other
+     * addresses are blocked.
      */
     @Bean
     public SecurityFilterChain securityFilterChain(

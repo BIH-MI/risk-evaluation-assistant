@@ -42,34 +42,23 @@ import static org.bihealth.mi.risk_assessment_api.utils.RiskModelRules.normalize
 import static org.bihealth.mi.risk_assessment_api.utils.RiskModelRules.sortedBands;
 
 /**
- * Application service for stateless risk calculation requests.
- *
- * <p>This service does not implement the scoring formula itself. It loads the
- * saved data-sharing activity, collects the dataset and recipient answers,
- * selects the relevant configurations, delegates calculation to
- * {@link RiskComputationService}, and maps the result to the API response DTO.</p>
+ * Provides the result of an activity. The calculation itself is part of
+ * {@link RiskComputationService}.
  */
 @Service
 @Transactional
 @RequiredArgsConstructor
 public class RiskService {
-    // Domain calculation engine containing the framework-independent risk logic.
     private final RiskComputationService riskComputationService;
 
-    // Loads activities that link dataset and recipient assessments.
     private final DataSharingActivityRepository activityRepository;
 
     // Holds results that an earlier version of REA recorded before a methodology update.
     private final ReportRepository reportRepository;
 
     /**
-     * Calculates risk for one DataSharingActivity without persisting a report.
-     *
-     * <p>The activity supplies two assessment halves: dataset answers for the
-     * data/impact side and recipient answers for the context/attack side. The
-     * computation engine returns both the final risk and the category breakdown
-     * used by the frontend explanation view. Only administrators receive the details of
-     * the scoring.</p>
+     * Calculates the result of an activity without saving it. Only administrators receive the
+     * details of the scoring.
      */
     public GenericRiskResponseDTO calculateRisk(RiskRequestDTO dto, String username, boolean isAdmin) {
         DataSharingActivity activity = activityRepository.findById(dto.getActivityId())
@@ -120,8 +109,7 @@ public class RiskService {
     }
 
     private void addActivityDetails(GenericRiskResponseDTO response, DataSharingActivity activity) {
-        // No Report entity is saved for this stateless calculation, so reportId
-        // remains null.
+        // The result is not saved as a report, so reportId remains null.
         response.setActivityId(activity.getId());
         response.setReleaseModel(activity.getReleaseModel());
         response.setReviewStatus(activity.getReviewStatus());
@@ -143,8 +131,7 @@ public class RiskService {
         response.setContextRisk(new GenericRiskResponseDTO.RiskMetric(result.getContextRisk(), null));
 
         if (result.getAppliedMatrixConditions() != null) {
-            // The matched matrix rule documents why the context risk/P_attack value
-            // was selected. Only administrators receive it.
+            // The matched rule explains the attack probability. Only administrators receive it.
             response.setAppliedMatrixRule(new GenericRiskResponseDTO.MatrixRule(
                     result.getAppliedMatrixConditions(),
                     result.getContextRisk()
@@ -225,8 +212,8 @@ public class RiskService {
             Double manualThreshold,
             ReleaseModel releaseModel
     ) {
-        // Combine answers from both assessment halves. The computation service
-        // groups them back into categories using each answer's question/category.
+        // The calculation assigns every answer to the category of its question. The answers of both
+        // assessments can therefore be passed on together.
         List<Answer> combinedAnswers = new ArrayList<>();
         if (datasetAssessment != null) {
             combinedAnswers.addAll(datasetAssessment.getAnswers());
@@ -235,9 +222,7 @@ public class RiskService {
             combinedAnswers.addAll(recipientAssessment.getAnswers());
         }
 
-        // The dataset and recipient assessments each carry their own
-        // configuration reference. For a valid activity these should normally be
-        // the same framework, but the engine receives both explicitly.
+        // Both assessments can use different versions of the configuration.
         return riskComputationService.calculateTotalRisk(
                 combinedAnswers,
                 datasetAssessment == null ? null : datasetAssessment.effectiveConfigurationVersion(),

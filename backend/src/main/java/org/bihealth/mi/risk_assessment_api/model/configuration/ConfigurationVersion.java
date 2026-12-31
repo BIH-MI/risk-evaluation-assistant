@@ -13,16 +13,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Content version of a risk-assessment configuration.
+ * The content of a configuration: categories, questions, matrix rules, thresholds, and the minimum
+ * equivalence class size.
  *
- * <p>The root {@link Configuration} carries identity, active and default status,
- * and the current-version pointer. This entity owns the versioned framework
- * content used by assessments: categories, bands, questions/options, matrix
- * rules, re-identification thresholds, and the minimum equivalence class size.</p>
- *
- * <p>A published version is immutable, because assessments refer to its questions and
- * options. Only a draft, which no assessment can use, is replaced when an
- * administrator saves it again.</p>
+ * <p>A published version is never changed, because assessments refer to its questions and options.
+ * Only a draft, which no assessment can use, is replaced when an administrator saves it again.</p>
  */
 @Getter
 @Setter

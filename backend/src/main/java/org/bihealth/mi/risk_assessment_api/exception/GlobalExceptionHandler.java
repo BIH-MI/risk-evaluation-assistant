@@ -24,9 +24,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * A centralized exception handler for the entire application.
- * This class uses @ControllerAdvice to intercept exceptions thrown from any controller
- * and formats them into a consistent, user-friendly HTTP response.
+ * Converts exceptions into HTTP responses with a message for the client.
  */
 @ControllerAdvice
 public class GlobalExceptionHandler {
@@ -34,8 +32,7 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
-     * Handles validation exceptions triggered by @Validated on request DTOs.
-     * Returns a 400 Bad Request with a map of field names to error messages.
+     * Handles invalid fields of a request. Returns 400 Bad Request with a message for each field.
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
@@ -97,17 +94,13 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Handles EntityNotFoundException, the standard JPA exception when a
-     * record is missing. Returns 404 Not Found.
+     * Handles records that do not exist. Returns 404 Not Found.
      */
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleEntityNotFound(EntityNotFoundException ex) {
         return errorResponse(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    /**
-     * Handles exceptions for when a requested entity is not found (Spring Data).
-     */
     @ExceptionHandler(ChangeSetPersister.NotFoundException.class)
     public ResponseEntity<Map<String, String>> handleNotFoundException(ChangeSetPersister.NotFoundException ex) {
         return errorResponse(HttpStatus.NOT_FOUND, ex.getMessage());

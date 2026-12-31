@@ -13,26 +13,21 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Request DTO for one selected questionnaire answer.
- *
- * <p>The DTO carries IDs only. The question is resolved from the configuration
- * version of the assessment, and the selected option is verified to belong to that
- * question.</p>
+ * One selected answer. It only contains IDs. The question is taken from the configuration version
+ * of the assessment, and the option must belong to that question.
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class AnswerRequestDTO {
-    // Question being answered.
     private Long questionId;
 
-    // Option selected for that question.
     private Long selectedOptionId;
 
     /**
-     * Check the submitted questionnaire, including tabs the user did not visit.
-     * A saved answer from an earlier edit must not fill a gap in the submission.
-     * An explicit zero-point option counts just like any other selection.
+     * Records all submitted answers and checks that no required answer is missing, including those
+     * of tabs the user did not open. A saved answer from an earlier edit must not fill a gap in the
+     * submission. An option with zero points is an answer like any other.
      */
     public static void applyAllTo(BaseAssessment assessment, String phase, List<AnswerRequestDTO> answers) {
         Set<Long> answeredQuestionIds = new HashSet<>();
@@ -53,8 +48,8 @@ public class AnswerRequestDTO {
     /**
      * Records this answer in an assessment.
      *
-     * <p>The option lookup is deliberately constrained to the resolved question
-     * so a client cannot pair a question with an option from another question.</p>
+     * <p>The option is only searched among the options of the question, so that a client cannot
+     * combine a question with the option of another one.</p>
      */
     private void applyTo(BaseAssessment assessment, String phase) {
         Question question = assessment.getConfigurationVersion().getQuestions().stream()

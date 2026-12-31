@@ -30,31 +30,26 @@ import static org.bihealth.mi.risk_assessment_api.utils.RiskModelRules.normalize
 import static org.bihealth.mi.risk_assessment_api.utils.RiskModelRules.sortedBands;
 
 /**
- * Core risk engine for the REA anonymization recommendation.
+ * Calculates the recommended anonymization threshold.
  *
- * <p>The engine deliberately separates the calculation into three concepts:</p>
+ * <p>The calculation has three steps:</p>
  *
- * <p>1. Dataset impact, represented by the IMPACT category. This decides T, the
- * acceptable re-identification threshold for the dataset.</p>
+ * <p>1. The IMPACT category of the dataset assessment decides T, the acceptable re-identification
+ * threshold for the dataset.</p>
  *
- * <p>2. Release context. For a non-public release, the LIKELIHOOD and CONTROLS
- * categories decide P_attack through the configured risk matrix. For public and
- * semi-public releases, P_attack is always 1.0 and recipient answers are
- * ignored.</p>
+ * <p>2. The release model and the recipient decide the attack probability P_attack. For a
+ * non-public release, it follows from the LIKELIHOOD and CONTROLS categories and the risk matrix.
+ * For public and semi-public releases, it is always 1.0 and the recipient answers are ignored.</p>
  *
- * <p>3. Final recommended anonymization threshold:
- * R_anonymization = min(1.0, T / P_attack).</p>
+ * <p>3. The recommended threshold is R_anonymization = min(1.0, T / P_attack).</p>
  *
- * <p>T, P_attack, and R_anonymization are fractions greater than 0 and at most 1.
- * P_attack is a questionnaire-based estimate of a deliberate insider attack. It
- * does not cover inadvertent recognition or data breaches. The result is an upper
- * limit for the risk that may remain in the anonymized data, not a measurement of
- * the actual risk.</p>
+ * <p>T, P_attack, and R_anonymization are fractions greater than 0 and at most 1. P_attack is a
+ * questionnaire-based estimate of a deliberate insider attack. It does not cover inadvertent
+ * recognition or data breaches. The result is an upper limit for the risk that may remain in the
+ * anonymized data, not a measurement of the actual risk.</p>
  *
- * <p>The formula is intentionally kept here. Variation in results must come from
- * correct question scoring, category banding, threshold mapping, and risk-matrix
- * configuration rather than hard-coded final values. Missing or invalid inputs
- * lead to an incomplete result and are never replaced by default numbers.</p>
+ * <p>All values come from the answers and the configuration. Missing or invalid inputs lead to an
+ * incomplete result and are never replaced by default numbers.</p>
  */
 @Service
 public class RiskComputationService {
@@ -70,25 +65,19 @@ public class RiskComputationService {
     private static final double HIGHEST_NORMALIZED_SCORE = 100.0;
 
     /**
-     * Calculates the recommended anonymization threshold for one data-sharing activity.
+     * Calculates the recommended anonymization threshold for one data sharing activity.
      *
-     * <p>The caller passes the combined dataset and recipient answers, plus the two
-     * configurations used to create those assessments. Dataset configuration is used
-     * to resolve the IMPACT threshold T. Recipient configuration is used to resolve
-     * the context-risk matrix value P_attack.</p>
-     *
-     * @param answers all answers from the dataset assessment and recipient assessment
-     * @param datasetConfigVersion configuration version that owns the dataset IMPACT thresholds;
-     *                             null if there is no dataset assessment
-     * @param recipientConfigVersion configuration version that owns the recipient risk matrix;
-     *                               null if there is no recipient assessment
-     * @param manualThreshold optional override for T; if null, T is derived from IMPACT
+     * @param answers all answers of the dataset assessment and the recipient assessment
+     * @param datasetConfigVersion configuration version with the thresholds T; null if there is no
+     *                             dataset assessment
+     * @param recipientConfigVersion configuration version with the risk matrix; null if there is no
+     *                               recipient assessment
+     * @param manualThreshold replaces the configured threshold T; null if there is none
      * @param releaseModel release model; null if it was never recorded
-     * @param attributeRatingsMissing true if columns of the dataset still have to be rated.
-     *                                The ratings do not influence the values, but without them
-     *                                the assessment is not complete.
-     * @return result object containing final threshold, context risk, bands, and diagnostics;
-     *         it lists the reasons instead of a final threshold if inputs are missing or invalid
+     * @param attributeRatingsMissing true if columns of the dataset still have to be rated. The
+     *                                ratings do not influence the values, but without them the
+     *                                assessment is not complete.
+     * @return the result, or the reasons why it is incomplete
      */
     public GenericCalculationResult calculateTotalRisk(
             List<Answer> answers,
@@ -98,7 +87,7 @@ public class RiskComputationService {
             ReleaseModel releaseModel,
             boolean attributeRatingsMissing
     ) {
-        // STEP 0: Classify every category that is relevant for the release model.
+        // Step 0: Classify all categories that count for the release model.
         Map<String, CategoryResult> categories = classifyCategories(selectUsedAnswers(answers, releaseModel));
         Set<IncompleteReason> incompleteReasons = new LinkedHashSet<>(findAssessmentProblems(
                 answers, categories, datasetConfigVersion, recipientConfigVersion, releaseModel));
@@ -107,11 +96,10 @@ public class RiskComputationService {
         }
 
         /*
-         * STEP 1: Resolve T, the acceptable re-identification threshold.
+         * Step 1: Find T, the acceptable re-identification threshold.
          *
-         * The IMPACT category is the only category allowed to choose T. For example,
-         * IMPACT=LOW may map to T=0.09, while IMPACT=HIGH may map to T=0.05.
-         * A manual threshold can override the configured lookup when explicitly passed.
+         * Only the IMPACT category decides T. For example, IMPACT=LOW may lead to T=0.09 and
+         * IMPACT=HIGH to T=0.05. A manual threshold replaces the configured one.
          */
         String impactBand = effectiveBandLabel(categories.get(IMPACT_CATEGORY));
         ParameterLookup configuredThreshold = lookUpThreshold(datasetConfigVersion, impactBand);
@@ -130,11 +118,10 @@ public class RiskComputationService {
         }
 
         /*
-         * STEP 2: Resolve P_attack, called contextRisk in the code.
+         * Step 2: Find P_attack, which is called contextRisk in the code.
          *
-         * The release model decides whether recipient safeguards may lower it. For
-         * non-public releases, the configured risk matrix maps category band
-         * combinations to an attack probability. For example:
+         * For non-public releases, the risk matrix assigns an attack probability to each
+         * combination of bands, for example:
          *   CONTROLS=HIGH + LIKELIHOOD=LOW  -> low P_attack
          *   CONTROLS=LOW  + LIKELIHOOD=HIGH -> high P_attack
          */
@@ -144,19 +131,16 @@ public class RiskComputationService {
         }
 
         /*
-         * STEP 3: Apply the R_anonymization formula:
+         * Step 3: Calculate R_anonymization = min(1.0, T / P_attack).
          *
-         * R_anonymization = min(1.0, T / P_attack)
-         *
-         * A smaller context risk means a more trusted/controlled recipient context
-         * and can permit a higher anonymization threshold. A larger context risk
-         * means stronger anonymization is recommended.
+         * A lower attack probability allows a higher threshold. A higher one requires stronger
+         * anonymization.
          */
         AnonymizationThreshold anonymizationThreshold = incompleteReasons.isEmpty()
                 ? calculateAnonymizationThreshold(threshold, attackProbability.getValue())
                 : null;
 
-        // Final qualitative classification maps directly to the strict Dataset Impact band
+        // The result is classified by the impact of the dataset.
         return new GenericCalculationResult(
                 anonymizationThreshold,
                 impactBand,
@@ -284,9 +268,8 @@ public class RiskComputationService {
     /**
      * Checks whether required questions of one assessment phase have no answer.
      *
-     * <p>Unanswered questions would silently drop out of the score and could hide a
-     * high-risk trigger. Conditional questions are skipped because they may
-     * legitimately stay unanswered.</p>
+     * <p>Without this check, unanswered questions would silently drop out of the score and could
+     * hide a high-risk trigger. Conditional questions may stay unanswered.</p>
      */
     private boolean hasUnansweredRequiredQuestions(ConfigurationVersion version, String phase, List<Answer> answers) {
         if (version == null || version.getQuestions() == null) {
@@ -397,11 +380,10 @@ public class RiskComputationService {
     }
 
     /**
-     * Calculates the denominator used for category normalization.
+     * Highest raw score that the answered questions allow.
      *
-     * <p>Each question can have a different weight and option scale. This method
-     * computes the maximum score the answered questions could have produced, so the
-     * category raw score can be converted into a comparable 0-100 percentage.</p>
+     * <p>Questions have different weights and options. The raw score is therefore divided by this
+     * value, which makes categories comparable on a scale from 0 to 100.</p>
      */
     private double calculateMaxPossibleScore(List<Answer> answers) {
         return answers.stream()
@@ -433,9 +415,8 @@ public class RiskComputationService {
     }
 
     /**
-     * Bands in the JSON configs are defined on a 0-100 scale. Since raw scores
-     * depend on the number of questions and their weights, raw scores must be
-     * normalized before matching a LOW/MEDIUM/HIGH/etc. band.
+     * Converts a raw score to the scale from 0 to 100 on which the bands are defined. The raw score
+     * itself depends on the number of questions and their weights.
      */
     private double normalizeScore(double rawScore, double maxPossibleScore) {
         return maxPossibleScore > 0.0
@@ -543,14 +524,12 @@ public class RiskComputationService {
     }
 
     /**
-     * Selects the category band to use when any selected option is marked as an
-     * instant high-risk trigger.
+     * Selects the band of a category in which an answer activated a high-risk trigger.
      *
-     * <p>For risk-increasing categories such as IMPACT and LIKELIHOOD, a trigger
-     * moves the category to the highest risk band. For risk-decreasing categories
-     * such as CONTROLS, a trigger means a critical safeguard failed, so protection
-     * drops to the weakest controls band. The configured risk effect decides, not
-     * the category code or band label.</p>
+     * <p>For risk-increasing categories such as IMPACT and LIKELIHOOD, this is the highest band.
+     * For protective categories such as CONTROLS, a trigger means that a critical safeguard failed,
+     * so it is the band of the weakest controls. The configured risk effect decides, not the
+     * category code or band label.</p>
      */
     private RiskBand selectHighRiskTriggerBand(RiskCategory category) {
         List<RiskBand> bands = sortedBands(category);
@@ -561,11 +540,10 @@ public class RiskComputationService {
     }
 
     /**
-     * Checks whether one configured risk-matrix row applies to the given band labels.
+     * Checks whether a rule of the risk matrix applies to the given bands.
      *
-     * <p>A matrix row applies only when every condition matches the band selected for
-     * that category. Codes and labels are normalized to avoid failures caused only by
-     * case or whitespace differences.</p>
+     * <p>Every condition of the rule must match the band of its category. Codes and labels are
+     * normalized, so that differences in case or surrounding spaces do not matter.</p>
      */
     private boolean matchesMatrix(RiskMatrix matrix, Map<String, String> bandLabels) {
         Map<String, String> conditions = normalizedConditions(matrix);
@@ -681,11 +659,7 @@ public class RiskComputationService {
     }
 
     /**
-     * Per-category diagnostic result.
-     *
-     * <p>This captures both the numeric category scores and the effective category
-     * band. Reports and UI views use it to explain why the matrix selected a given
-     * context risk or why the dataset mapped to a given threshold.</p>
+     * Scores and bands of one category. The report uses them to explain the result.
      */
     @Getter
     @AllArgsConstructor
@@ -707,7 +681,7 @@ public class RiskComputationService {
         // Band used in the calculation, i.e. after a trigger override; null if unknown.
         private final RiskBand effectiveBand;
 
-        // Option impact counts without triggering answers
+        // Numbers of answers by their impact label, without the triggering answers.
         private final int positiveCount;
         private final int neutralCount;
         private final int negativeCount;

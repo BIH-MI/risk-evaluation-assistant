@@ -45,22 +45,15 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Service for creating and managing DataSharingActivity aggregates.
- *
- * <p>An activity is the unit evaluated by the risk endpoint: it links a dataset
- * assessment to a recipient assessment (required for non-public releases only)
- * and may hold activity-specific overrides for table and attribute risk
- * metadata.</p>
+ * Manages data sharing activities and their reviews.
  */
 @Service
 @Transactional
 @RequiredArgsConstructor
 public class DataSharingActivityService {
 
-    // Root repository for activity records.
     private final DataSharingActivityRepository repository;
 
-    // Repositories used to resolve the IDs referenced by activity requests.
     private final DatasetAssessmentRepository datasetAssessmentRepo;
     private final RecipientRepository recipientRepo;
     private final RecipientAssessmentRepository recipientAssessmentRepo;
@@ -72,10 +65,8 @@ public class DataSharingActivityService {
     private final EntityManager entityManager;
 
     /**
-     * Returns activities visible to a user.
-     *
-     * <p>Admins receive all activities. Regular users receive the union of
-     * activities they created and activities explicitly shared with them.</p>
+     * Returns the activities that a user can view. Administrators see all activities, other users
+     * their own and those shared with them.
      */
     @Transactional(readOnly = true)
     public List<DataSharingActivityResponseDTO> findActivitiesByUsername(String username, boolean isAdmin) {
@@ -113,11 +104,10 @@ public class DataSharingActivityService {
     }
 
     /**
-     * Updates activity metadata, linked assessments, and nested override rows.
+     * Updates an activity with its linked assessments and its own ratings.
      *
-     * <p>A new review status is recorded as a decision about the updated activity.
-     * Otherwise, an accepted activity returns to review if inputs of its risk
-     * assessment change.</p>
+     * <p>A new review status is recorded as a decision about the updated activity. Otherwise, an
+     * accepted activity returns to review if inputs of its risk assessment change.</p>
      */
     public DataSharingActivityResponseDTO update(Long id, DataSharingActivityRequestDTO dto, String username, boolean isAdmin) {
         DataSharingActivity activity = findEditableActivity(id, dto.getVersion(), username, isAdmin);

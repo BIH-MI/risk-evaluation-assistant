@@ -13,11 +13,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * REST controller for administrator-managed attribute scoring systems.
+ * REST endpoints for attribute scoring systems.
  *
- * <p>Read operations are available to authenticated users, with inactive
- * systems hidden from non-admin users by the service. Mutating operations
- * delegate admin enforcement to the service layer.</p>
+ * <p>All users can read the active systems. The service only lets administrators read archived
+ * systems and change them.</p>
  */
 @RestController
 @RequestMapping("/api/attribute-scoring-systems")
@@ -34,7 +33,6 @@ public class AttributeScoringSystemController {
             @RequestParam(defaultValue = "false") boolean activeOnly,
             JwtAuthenticationToken token
     ) {
-        // Admins may request archived systems; regular users always receive active systems only.
         boolean isAdmin = SecurityUtils.isAdminRole(token);
         return ResponseEntity.ok(scoringSystemService.listSystems(activeOnly, isAdmin));
     }
@@ -76,7 +74,7 @@ public class AttributeScoringSystemController {
             @RequestBody(required = false) AttributeScoringSystemDuplicateRequestDTO dto,
             JwtAuthenticationToken token
     ) {
-        // The request body is optional; the service derives a unique copy name when no name is supplied.
+        // Without a name, the service creates one from the name of the original.
         String username = SecurityUtils.getUsername(token);
         boolean isAdmin = SecurityUtils.isAdminRole(token);
         String name = dto == null ? null : dto.getName();

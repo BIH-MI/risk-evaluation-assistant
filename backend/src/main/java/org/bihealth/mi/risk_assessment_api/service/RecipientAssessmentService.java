@@ -21,11 +21,7 @@ import java.util.Map;
 import static org.bihealth.mi.risk_assessment_api.utils.RiskModelRules.RECIPIENT_PHASE;
 
 /**
- * Service for recipient assessment workflows.
- *
- * <p>Recipient assessments capture the context-side questionnaire answers for a
- * recipient under a selected configuration. Those answers later classify
- * controls, likelihood, contractual risk, or equivalent framework categories.</p>
+ * Manages the assessments of recipients.
  */
 @Service
 @Transactional
@@ -36,14 +32,11 @@ public class RecipientAssessmentService {
     private final RecipientRepository recipientRepository;
     private final ConfigurationService configurationService;
 
-    // Activities that depend on an assessment.
     private final DependentActivityService dependentActivityService;
 
     /**
-     * Returns all recipient assessments visible to the user.
-     *
-     * <p>Admins see every assessment. Regular users see those of their own recipients
-     * and of recipients shared with them.</p>
+     * Returns the recipient assessments that a user can view. Administrators see all assessments,
+     * other users those of their own recipients and of recipients that are shared with them.
      */
     @Transactional(readOnly = true)
     public List<RecipientAssessmentResponseDTO> getAllAssessments(String username, boolean isAdmin) {
@@ -84,11 +77,11 @@ public class RecipientAssessmentService {
     }
 
     /**
-     * Updates recipient assessment metadata, configuration, and answers.
+     * Updates a recipient assessment.
      *
-     * <p>If the configuration changes, old answers are cleared because their
-     * question/option IDs belong to the previous framework. Accepted activities
-     * that use this assessment return to review if its answers change.</p>
+     * <p>If the configuration changes, the old answers are deleted, because they belong to the
+     * questions of the previous one. Accepted activities that use this assessment return to review
+     * if its answers change.</p>
      */
     public RecipientAssessmentResponseDTO updateAssessment(Long recipientId, Long assessmentId, RecipientAssessmentRequestDTO dto, String username, boolean isAdmin) {
         RecipientAssessment assessment = findAssessment(recipientId, assessmentId);

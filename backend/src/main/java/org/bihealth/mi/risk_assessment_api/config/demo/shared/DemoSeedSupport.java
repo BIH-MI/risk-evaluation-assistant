@@ -128,7 +128,7 @@ public class DemoSeedSupport {
         Optional<Dataset> named = datasets.stream()
                 .filter(dataset -> sameName(dataset.getName(), name)).findFirst();
         if (named.isPresent()) return named;
-        // Retain a renamed demo dataset when its seeded assessment still identifies it.
+        // A renamed demo dataset is still recognized by its assessment.
         return datasets.stream().filter(dataset -> dataset.getDatasetAssessments().stream()
                 .anyMatch(a -> "user".equals(a.getCreatorUsername()) && sameName(a.getName(), assessmentName)))
                 .findFirst();

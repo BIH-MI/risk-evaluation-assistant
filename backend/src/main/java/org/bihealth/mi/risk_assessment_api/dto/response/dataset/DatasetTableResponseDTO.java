@@ -20,22 +20,14 @@ import static java.util.stream.Collectors.toList;
 @NoArgsConstructor
 @AllArgsConstructor
 public class DatasetTableResponseDTO {
-    // DatasetTable ID and parent dataset ID.
     private Long id;
     private Long datasetId;
 
-    // Creator and display name of the table.
     private String creatorUsername;
     private String name;
 
-    // Column schema for this table.
     private List<DatasetTableAttributeResponseDTO> attributes;
 
-    /**
-     * Constructor to map a DatasetTable entity to this DTO.
-     *
-     * @param entity The DatasetTable entity from the database.
-     */
     public DatasetTableResponseDTO(DatasetTable entity) {
         this.id               = entity.getId();
         this.datasetId        = entity.getDataset().getId();

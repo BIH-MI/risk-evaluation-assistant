@@ -14,31 +14,22 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * Service for recipient profile management.
- *
- * <p>Recipients represent organizations or parties that may receive a dataset.
- * The service applies ownership/sharing access rules and maps recipient request
- * DTOs to the persisted recipient profile.</p>
+ * Manages recipients, i.e. the organizations or parties that receive data.
  */
 @Service
 @Transactional
 @RequiredArgsConstructor
 public class RecipientService {
 
-    // Root repository for recipient records.
     private final RecipientRepository recipientRepository;
 
-    // Links the names of shared users to their accounts.
     private final UserAccountService userAccountService;
 
-    // Activities that depend on a recipient.
     private final DependentActivityService dependentActivityService;
 
     /**
-     * Returns recipients visible to the authenticated user.
-     *
-     * <p>Admins see all recipients. Regular users see recipients they created or
-     * that were shared with them.</p>
+     * Returns the recipients that a user can view. Administrators see all recipients, other users
+     * their own and those shared with them.
      */
     @Transactional(readOnly = true)
     public List<RecipientResponseDTO> getAllRecipients(String username, boolean isAdmin) {
@@ -72,7 +63,7 @@ public class RecipientService {
     }
 
     /**
-     * Updates recipient metadata and sharing list after access checks.
+     * Updates a recipient and the users it is shared with.
      */
     public RecipientResponseDTO updateRecipient(Long id, RecipientRequestDTO dto, String username, boolean isAdmin) {
         Recipient recipient = findRecipient(id);
@@ -125,8 +116,7 @@ public class RecipientService {
     }
 
     private void applyRequest(Recipient recipient, RecipientRequestDTO dto) {
-        // The UI currently has one recipient name field. Keep the inherited name
-        // and organization field synchronized for compatibility with existing views.
+        // The form has only one field for the name, so the organization gets the same value.
         recipient.setName(dto.getName());
         recipient.setOrganization(dto.getName());
 

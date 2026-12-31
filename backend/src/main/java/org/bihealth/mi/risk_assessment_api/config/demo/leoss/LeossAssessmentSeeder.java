@@ -64,8 +64,7 @@ public class LeossAssessmentSeeder {
         da.setCreatorUsername("user");
         da = assessmentRepo.save(da);
 
-        // Dataset-assessment questions are the only questions that contribute
-        // to the dataset-side IMPACT calculation for this assessment.
+        // A dataset assessment only contains the questions about the dataset.
         List<Question> datasetQuestions = config.getQuestions().stream()
                 .filter(q -> q.getCategory() != null && "DATASET_ASSESSMENT".equals(q.getCategory().getAssessmentPhase()))
                 .sorted(Comparator.comparing(Question::getId, Comparator.nullsLast(Long::compareTo)))
@@ -104,8 +103,7 @@ public class LeossAssessmentSeeder {
         da.setCreatorUsername("user");
         da = assessmentRepo.save(da);
 
-        // Fetch all questions mapped to the DATASET_ASSESSMENT phase. In the
-        // SPHN configuration these are the IMPACT questions.
+        // In the SPHN configuration, these are the questions of the impact category.
         List<Question> datasetQuestions = config.getQuestions().stream()
                 .filter(q -> q.getCategory() != null && "DATASET_ASSESSMENT".equals(q.getCategory().getAssessmentPhase()))
                 .sorted(Comparator.comparing(Question::getId, Comparator.nullsLast(Long::compareTo)))
@@ -137,11 +135,9 @@ public class LeossAssessmentSeeder {
                 entry("[o-01]", "no other quasi")
         );
 
-        // Persist one answer per SPHN data-risk question.
         support.applyAnswers(da, datasetQuestions, answers);
 
-        // Attach the standard LEOSS table and attribute risk metrics so the UI
-        // can display the same attribute assessment details for both frameworks.
+        // Both assessments use the same attribute ratings.
         applyLeossAttributeAssessment(dataset, da);
 
         dataset.getDatasetAssessments().add(da);
@@ -166,10 +162,8 @@ public class LeossAssessmentSeeder {
         }
         da.getTableAssessments().add(dta);
 
-        // Format:
-        // {Sensitivity, Replicability, Availability, Distinguishability, isDirectIdentifier}
-        // Null metric values are used only for direct identifiers where the
-        // individual metric scores are not applicable.
+        // Sensitivity, replicability, availability, distinguishability, direct identifier. Direct
+        // identifiers have no scores.
         Map<String, Object[]> metrics = Map.ofEntries(
                 entry("insurance_number", new Object[]{null, null, null, null, true}),
                 entry("age_at_diagnosis", new Object[]{1, 3, 3, 2, false}),

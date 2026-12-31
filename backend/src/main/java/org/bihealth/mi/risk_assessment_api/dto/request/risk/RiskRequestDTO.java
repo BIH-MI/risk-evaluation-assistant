@@ -5,20 +5,15 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 /**
- * Represents the request payload for calculating a total exposure risk score.
- *
- * <p>The calculation is stateless: the activity ID identifies the saved dataset
- * and recipient assessments, and an optional manual threshold can override the
- * configured threshold for what-if analysis.</p>
+ * Request for calculating the result of a data sharing activity. The result is not saved.
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class RiskRequestDTO {
-    // DataSharingActivity whose linked assessments should be calculated.
     private Long activityId;
 
-    // Optional threshold override; null means use the manual threshold saved with
-    // the activity or, if there is none, the configuration threshold.
+    // Replaces the configured threshold in this calculation only. If it is null, the manual
+    // threshold saved with the activity applies or, if there is none, the configured one.
     private Double manualRiskThreshold;
 }

@@ -17,11 +17,11 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Orchestrates optional sample data after the framework and scoring-system seeders.
+ * Loads the optional example data after the configurations and the scoring system.
  *
- * <p>Every seeder reuses records that already exist, so the loader completes older
- * databases and can run on every startup. Examples that were deleted are created
- * again; app.setup.load-sample-data=false prevents this.</p>
+ * <p>Records that already exist are reused, so the loader completes older databases and can run on
+ * every startup. Examples that were deleted are created again; app.setup.load-sample-data=false
+ * prevents this.</p>
  */
 @Order(3)
 @Component

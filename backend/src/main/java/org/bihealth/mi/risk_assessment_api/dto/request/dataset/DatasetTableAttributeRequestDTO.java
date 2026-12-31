@@ -19,20 +19,19 @@ public class DatasetTableAttributeRequestDTO {
     // Existing attribute ID when updating; omitted for new columns.
     private Long id;
 
-    // Column name as displayed in the dataset schema.
     private String name;
 
     // Header in the imported file; null if the column was entered by hand. Ignored for
     // existing columns.
     private String originalColumnName;
 
-    // DataType enum name submitted as a string by the frontend.
+    // Name of a DataType value.
     private String dataType;
 
     // Statistical level of measurement; omitted if it is not known.
     private MeasurementScale measurementScale;
 
-    // Excluded columns remain in the schema but are ignored by relevant workflows.
+    // Excluded columns stay in the schema, but they are neither rated nor classified.
     private Boolean excluded;
 
     // Aggregate statistics calculated in the browser when the dataset is registered;
@@ -44,10 +43,7 @@ public class DatasetTableAttributeRequestDTO {
     private Long singletonNonMissingRecordCount;
 
     /**
-     * Converts this DTO into a new, non-persisted DatasetTableAttribute entity.
-     *
-     * @param table The parent DatasetTable entity this attribute belongs to.
-     * @return A new DatasetTableAttribute entity, ready to be saved.
+     * Creates an unsaved attribute of the given table.
      */
     public DatasetTableAttribute toEntity(DatasetTable table) {
         DatasetTableAttribute attr = new DatasetTableAttribute();

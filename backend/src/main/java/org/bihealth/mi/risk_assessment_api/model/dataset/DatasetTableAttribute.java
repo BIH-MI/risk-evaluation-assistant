@@ -9,29 +9,23 @@ import org.bihealth.mi.risk_assessment_api.enums.DataType;
 import org.bihealth.mi.risk_assessment_api.enums.MeasurementScale;
 
 /**
- * Represents a single attribute (column) within a DatasetTable.
- *
- * <p>Attributes describe the dataset schema. Attribute assessment entities hold
- * risk metadata such as sensitivity and direct-identifier status.</p>
+ * One attribute (column) of a dataset table. Its ratings are part of the assessments.
  */
 @Getter
 @Setter
 @Entity
 @Table(name = "dataset_table_attributes")
 public class DatasetTableAttribute {
-    // Database primary key for this column.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", updatable = false, nullable = false)
     private Long id;
 
-    // Parent table that owns this column.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "table_id", nullable = false)
     @JsonBackReference
     private DatasetTable table;
 
-    // Column name.
     @Column(name = "name", nullable = false)
     @NotNull
     private String name;
@@ -42,7 +36,6 @@ public class DatasetTableAttribute {
     @Column(name = "original_column_name", updatable = false, columnDefinition = "text")
     private String originalColumnName;
 
-    // Stored as an enum name so the schema remains explicit in the database.
     @Column(name = "data_type", nullable = false)
     @Enumerated(EnumType.STRING)
     private DataType dataType;
@@ -52,22 +45,21 @@ public class DatasetTableAttribute {
     @Enumerated(EnumType.STRING)
     private MeasurementScale measurementScale;
 
-    // Excluded columns remain visible in the schema but can be ignored by workflows.
+    // Excluded columns stay in the schema, but they are neither rated nor classified.
     @Column(name = "is_excluded", nullable = false)
     private boolean excluded = false;
 
-    // These fields contain descriptive statistics calculated locally in the browser
-    // during dataset definition; original values never reach the server. They provide
-    // quantitative evidence for later risk assessment but are not final qualitative
-    // classifications. Null means that the statistic was never recorded.
+    // Descriptive statistics that the browser calculates when a dataset is registered. The original
+    // values never reach the server. The statistics help with the rating of the attributes but do
+    // not replace it. Null means that the statistic was never recorded.
     @Column(name = "record_count")
     private Long recordCount;
 
     @Column(name = "missing_count")
     private Long missingCount;
 
-    // The next two counts ignore missing values. Profiling methods that treat
-    // "missing" as a value of its own lead to different numbers.
+    // The next two counts ignore missing values. Tools that treat "missing" as a value of its own
+    // lead to different numbers.
     @Column(name = "distinct_non_missing_value_count")
     private Long distinctNonMissingValueCount;
 
@@ -80,9 +72,6 @@ public class DatasetTableAttribute {
      */
     public DatasetTableAttribute() {}
 
-    /**
-     * Convenience constructor for building a column with its parent table.
-     */
     public DatasetTableAttribute(DatasetTable table, String name, DataType dataType) {
         this.table = table;
         this.name = name;

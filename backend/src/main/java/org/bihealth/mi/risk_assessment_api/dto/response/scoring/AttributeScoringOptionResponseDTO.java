@@ -6,7 +6,7 @@ import lombok.NoArgsConstructor;
 import org.bihealth.mi.risk_assessment_api.model.scoring.AttributeScoringOption;
 
 /**
- * Response row for one score option.
+ * One selectable score of a scoring system.
  */
 @Data
 @NoArgsConstructor

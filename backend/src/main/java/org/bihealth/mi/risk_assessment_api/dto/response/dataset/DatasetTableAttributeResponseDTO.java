@@ -8,24 +8,21 @@ import org.bihealth.mi.risk_assessment_api.model.dataset.DatasetTableAttribute;
 
 
 /**
- * Represents a single attribute (column) of a dataset table in an API response.
- * This DTO is used to describe the basic properties of a column.
+ * Response with one attribute (column) of a dataset table.
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class DatasetTableAttributeResponseDTO {
-    // DatasetTableAttribute ID.
     private Long id;
 
-    // Column name and data type.
     private String name;
     private String dataType;
 
     // Statistical level of measurement; null if it was never recorded.
     private MeasurementScale measurementScale;
 
-    // Whether this column is excluded from relevant processing.
+    // Excluded columns are neither rated nor classified.
     private boolean excluded;
 
     // Aggregate statistics; null for datasets that were never profiled. The
@@ -35,11 +32,6 @@ public class DatasetTableAttributeResponseDTO {
     private Long distinctNonMissingValueCount;
     private Long singletonNonMissingRecordCount;
 
-    /**
-     * Constructor to map a DatasetTableAttribute entity to this DTO.
-     *
-     * @param entity The entity to map from.
-     */
     public DatasetTableAttributeResponseDTO(DatasetTableAttribute entity) {
         mapSchema(entity);
         mapStatistics(entity);

@@ -5,39 +5,34 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Request DTO for one questionnaire question in a risk configuration.
- *
- * <p>The question belongs to a category through {@code categoryCode}; selected
- * answers later contribute {@code option score * question weight} to that
- * category's classification.</p>
+ * One question in a configuration request. The score of the selected option is multiplied by the
+ * question weight and added to the score of the category.
  */
 @Data
 public class QuestionRequestDTO {
-    // Existing question ID when updating; omitted when creating a new question.
+    // Not used; every save creates new questions.
     private Long id;
 
-    // Code of the RiskCategory that owns and scores this question.
+    // Code of the category that the question belongs to.
     private String categoryCode;
 
-    // Default question text shown when no translation is selected.
+    // Text that is shown if there is no translation.
     private String text;
 
-    // Optional localized question text keyed by language code.
+    // Translations by language code.
     private Map<String, String> textTranslations;
 
     // Help text shown to explain why the question matters.
     private String explanation;
     private Map<String, String> explanationTranslations;
 
-    // Required questions should be answered before an assessment is complete.
+    // An assessment can only be saved when all required questions are answered.
     private boolean isRequired = true;
 
-    // Optional option code that controls whether this question is shown.
+    // Code of the option that the question depends on. Questions with such a code are optional.
     private String dependsOnOptionCode;
 
-    // Multiplier applied to the selected option score.
     private double weight;
 
-    // Selectable answer options for this question.
     private List<QuestionOptionRequestDTO> options;
 }

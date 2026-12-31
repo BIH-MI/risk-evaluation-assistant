@@ -7,9 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Configuration class for setting up the Keycloak Admin Client.
- * This client is used by the application to interact with the Keycloak API,
- * for tasks like fetching user information.
+ * Creates the Keycloak client with which REA reads user accounts.
  */
 @Configuration
 public class KeycloakConfig {
@@ -29,18 +27,11 @@ public class KeycloakConfig {
     @Value("${keycloak.admin.password}")
     private String password;
 
-    /**
-     * Creates and configures the singleton Keycloak admin client bean.
-     * This bean can then be injected into services that need to communicate
-     * with Keycloak.
-     *
-     * @return A configured Keycloak client instance.
-     */
     @Bean
     public Keycloak keycloakAdminClient() {
         return KeycloakBuilder.builder()
                 .serverUrl(serverUrl)
-                .realm("master")            // authenticate against master for admin-cli
+                .realm("master")            // The account of the client belongs to the master realm.
                 .clientId(clientId)
                 .username(username)
                 .password(password)

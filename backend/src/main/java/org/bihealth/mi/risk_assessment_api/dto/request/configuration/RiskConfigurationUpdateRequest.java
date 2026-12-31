@@ -7,12 +7,8 @@ import org.bihealth.mi.risk_assessment_api.model.configuration.ConfigurationProv
 import java.util.List;
 
 /**
- * Request DTO for creating a risk configuration or replacing its editable parts.
- *
- * <p>This payload contains the full framework structure needed by the
- * configuration editor: metadata, categories, questions/options, matrix rules,
- * thresholds, the minimum equivalence class size, and the provenance of these
- * parameters. The service layer validates the relationships before saving.</p>
+ * Request for creating a configuration or saving its content. It always contains the complete
+ * content, because every save stores a new version.
  */
 @Data
 @NoArgsConstructor
@@ -23,25 +19,21 @@ public class RiskConfigurationUpdateRequest {
     // its version number.
     private Long versionId;
 
-    // User-facing framework name.
     private String name;
 
-    // Description/source notes shown to users selecting a framework.
     private String description;
 
-    // Default language used when translations are available.
+    // Language of the texts that are shown if there is no translation.
     private String defaultLanguage;
 
-    // Complete category set, including nested bands.
     private List<RiskCategoryRequestDTO> categories;
 
-    // Complete questionnaire set, including nested options.
     private List<QuestionRequestDTO> questions;
 
-    // Matrix rules that map category band combinations to context-risk values.
+    // Rules that assign an attack probability to each combination of recipient bands.
     private List<RiskMatrixRequestDTO> riskMatrix;
 
-    // Thresholds keyed by IMPACT classification.
+    // One threshold for each impact class.
     private List<ReidThresholdRequestDTO> thresholds;
 
     // Mandatory policy safeguard for non-public releases.

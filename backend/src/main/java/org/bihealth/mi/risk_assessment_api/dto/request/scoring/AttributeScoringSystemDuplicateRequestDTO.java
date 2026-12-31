@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Optional payload for duplicating a scoring system with a client-provided name.
+ * Optional name for the copy of a scoring system.
  */
 @Data
 @NoArgsConstructor

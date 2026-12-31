@@ -15,8 +15,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Represents a table-level assessment in an API response.
- * This shows the default risk scores for a single table.
+ * Attribute ratings of one table in a dataset assessment.
  */
 @Data
 @NoArgsConstructor
@@ -25,21 +24,15 @@ public class DatasetTableAssessmentResponseDTO {
     // Table assessment ID; null if the table was added after the assessment.
     private Long id;
 
-    // Underlying dataset table metadata.
     private String tableName;
     private Long tableId;
 
-    // Default attribute-level assessment values for this table.
     private List<DatasetTableAssessmentAttributeResponseDTO> attributes;
 
     /**
-     * Constructor to map a table and its assessment to this DTO.
+     * Lists all current columns, so that nobody overlooks a column without ratings.
      *
-     * <p>All current columns are listed, so that nobody overlooks a column without
-     * ratings.</p>
-     *
-     * @param table  The table of the dataset.
-     * @param entity Its assessment; null if the table was added after the assessment.
+     * @param entity assessment of the table; null if the table was added after the assessment
      */
     public DatasetTableAssessmentResponseDTO(DatasetTable table, DatasetTableAssessment entity) {
         Map<Long, DatasetTableAssessmentAttribute> ratings = entity == null

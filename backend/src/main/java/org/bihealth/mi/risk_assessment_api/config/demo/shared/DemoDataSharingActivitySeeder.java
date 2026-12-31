@@ -109,8 +109,8 @@ public class DemoDataSharingActivitySeeder {
             return;
         }
 
-        // Backfill only missing release models on exact demo matches. The release
-        // model of any other activity is known to its owner only.
+        // Only demo activities of earlier versions receive a missing release model. For any other
+        // activity, only its owner knows the right one.
         matches.stream()
                 .filter(existing -> existing.getReleaseModel() == null
                         && Objects.equals(existing.getName(), activity.getName())

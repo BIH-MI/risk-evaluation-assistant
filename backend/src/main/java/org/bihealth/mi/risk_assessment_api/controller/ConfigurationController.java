@@ -14,12 +14,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * REST controller for risk framework configurations.
+ * REST endpoints for risk configurations.
  *
- * <p>Configurations define the questionnaire, categories, risk bands, matrices,
- * and thresholds used by the calculation engine. All users can read published
- * configurations. The service only lets administrators read drafts and change or
- * publish configurations.</p>
+ * <p>All users can read published configurations. The service only lets administrators read drafts
+ * and change or publish configurations.</p>
  */
 @RestController
 @RequestMapping("/api/configurations")
@@ -27,17 +25,10 @@ public class ConfigurationController {
 
     private final ConfigurationService configService;
 
-    /**
-     * Creates the controller with the service that owns configuration lifecycle
-     * rules.
-     */
     public ConfigurationController(ConfigurationService configService) {
         this.configService = configService;
     }
 
-    /**
-     * Returns all configurations visible to the authenticated user.
-     */
     @GetMapping
     public ResponseEntity<List<ConfigurationResponseDTO>> getAllConfigurations(JwtAuthenticationToken token) {
         String username = SecurityUtils.getUsername(token);
@@ -46,10 +37,6 @@ public class ConfigurationController {
         return ResponseEntity.ok(configService.getAllConfigurations(username, isAdmin));
     }
 
-    /**
-     * Returns one configuration by ID, including its questionnaire and scoring
-     * structure.
-     */
     @GetMapping("/{id}")
     public ResponseEntity<ConfigurationResponseDTO> getConfiguration(@PathVariable Long id, JwtAuthenticationToken token) {
         String username = SecurityUtils.getUsername(token);
@@ -83,10 +70,8 @@ public class ConfigurationController {
     }
 
     /**
-     * Copies an existing configuration into a new draft.
-     *
-     * <p>Forking allows customizing a bundled framework without modifying the
-     * original version used by other assessments.</p>
+     * Copies an existing configuration into a new draft, e.g. to adapt a bundled configuration
+     * without changing the original.
      */
     @PostMapping("/{id}/fork")
     public ResponseEntity<ConfigurationResponseDTO> forkConfiguration(
@@ -104,8 +89,8 @@ public class ConfigurationController {
     /**
      * Saves the edited content as a draft. A published version stays in use.
      *
-     * <p>The service validates whether the caller has seen the latest version and
-     * whether the edited framework is consistent.</p>
+     * <p>The service checks whether the client has loaded the latest version and whether the
+     * content is valid.</p>
      */
     @PutMapping("/{id}/draft")
     public ResponseEntity<ConfigurationResponseDTO> saveDraft(
@@ -162,13 +147,8 @@ public class ConfigurationController {
         return ResponseEntity.noContent().build();
     }
 
-    // Controller-local exception handlers convert configuration validation and
-    // database uniqueness failures into conflict responses with a predictable
-    // JSON shape for the frontend.
-
     /**
-     * Reports invalid configuration operations, such as duplicate names or
-     * inconsistent framework structures.
+     * Reports invalid changes of a configuration, such as a name that already exists.
      */
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
     public ResponseEntity<Map<String, String>> handleBadRequestExceptions(RuntimeException ex) {
@@ -176,7 +156,7 @@ public class ConfigurationController {
     }
 
     /**
-     * Reports database uniqueness conflicts using a stable message.
+     * Reports conflicts that only the database can detect.
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> handleDataIntegrityViolationException(DataIntegrityViolationException ex) {

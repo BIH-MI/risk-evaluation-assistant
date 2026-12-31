@@ -12,11 +12,8 @@ import org.hibernate.type.SqlTypes;
 import java.util.Map;
 
 /**
- * Matrix row that maps category band classifications to a context-risk value.
- *
- * <p>For a calculation, the service compares the current category labels with
- * {@code conditions}. The matching row supplies {@code contextRisk}, which is
- * used as {@code P_attack} in the final anonymization formula.</p>
+ * One rule of the risk matrix. If the categories are in the bands of {@code conditions},
+ * {@code contextRisk} is used as the attack probability {@code P_attack}.
  */
 @Getter
 @Setter
@@ -25,12 +22,10 @@ import java.util.Map;
 @Table(name = "risk_matrix")
 public class RiskMatrix {
 
-    // Database primary key for this matrix row.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Owning immutable framework version.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "configuration_version_id")
     @JsonBackReference
@@ -41,13 +36,11 @@ public class RiskMatrix {
     @JsonIgnore
     private Configuration legacyConfiguration;
 
-    // Dynamic JSON map from category code to required band label, e.g.
-    // {"CONTROLS": "LOW", "LIKELIHOOD": "HIGH"}.
+    // Required band label for each category code, e.g. {"CONTROLS": "LOW", "LIKELIHOOD": "HIGH"}.
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "conditions", columnDefinition = "jsonb", nullable = false)
     private Map<String, String> conditions;
 
-    // Resulting context risk/P_attack when the conditions are met.
     @Column(name = "context_risk", nullable = false)
     private Double contextRisk;
 
@@ -58,6 +51,6 @@ public class RiskMatrix {
 
     @JsonIgnore
     public void setConfiguration(Configuration configuration) {
-        // Compatibility no-op. Persisted ownership is version-based.
+        // Does nothing, because the content belongs to a configuration version.
     }
 }

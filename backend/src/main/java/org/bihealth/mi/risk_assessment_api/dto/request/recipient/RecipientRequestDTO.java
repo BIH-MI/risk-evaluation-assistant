@@ -7,10 +7,8 @@ import lombok.AllArgsConstructor;
 import java.util.Set;
 
 /**
- * Represents the request payload for creating or updating a Recipient.
- *
- * <p>A recipient is the organization or party that will receive the dataset in
- * a data-sharing scenario.</p>
+ * Request for creating or updating a recipient, i.e. the organization or party that receives the
+ * data.
  */
 @Data
 @NoArgsConstructor
@@ -19,15 +17,12 @@ public class RecipientRequestDTO {
     // Version of the recipient that the client loaded; required for updates.
     private Long version;
 
-    // User-facing recipient name. It is also mirrored to organization on the entity.
+    // Also stored as the organization of the recipient.
     private String name;
 
-    // Optional description of the recipient or sharing context.
     private String description;
 
-    // Optional external organization URL.
     private String organizationLink;
 
-    // Additional users who can access this recipient.
     private Set<String> sharedUsernames;
 }

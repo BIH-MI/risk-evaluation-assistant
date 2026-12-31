@@ -20,14 +20,11 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 /**
- * Represents a data-sharing activity that ties together
- * dataset-level, table-level, and recipient-level assessments.
+ * A data sharing activity: a dataset assessment and, depending on the release model, the recipient
+ * and its assessment.
  *
- * <p>This is the main entity evaluated by the risk endpoint. It combines one
- * dataset assessment with one recipient assessment (required for non-public
- * releases only) and can hold optional activity-specific overrides for
- * table/attribute risk metadata. A public release can also name a recipient that
- * was not assessed.</p>
+ * <p>Non-public releases require a recipient assessment. A public release can also name a recipient
+ * that was not assessed. The activity can have its own ratings for single attributes.</p>
  */
 @Getter
 @Setter
@@ -50,14 +47,12 @@ public class DataSharingActivity extends EditableEntity implements Shareable {
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Set<String> sharedUsernames = new HashSet<>();
 
-    // Data-side assessment used for IMPACT/data-risk classification. This and the next two
-    // references have no database cascade. Otherwise, deleting an assessment or recipient
-    // could remove activities without the check in DependentActivityService.
+    // This and the next two references have no database cascade. Otherwise, deleting an assessment
+    // or recipient could remove activities without the check in DependentActivityService.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "dataset_assessment_id")
     private DatasetAssessment datasetAssessment;
 
-    // Recipient/context-side assessment used for controls and likelihood classification.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "recipient_assessment_id")
     private RecipientAssessment recipientAssessment;
@@ -84,7 +79,7 @@ public class DataSharingActivity extends EditableEntity implements Shareable {
     @Column(name = "manual_risk_threshold")
     private Double manualRiskThreshold;
 
-    // Optional activity-specific table/attribute overrides.
+    // Ratings that apply only to this activity and replace those of the dataset assessment.
     @OneToMany(
             mappedBy = "dataSharingActivity",
             cascade = CascadeType.ALL,

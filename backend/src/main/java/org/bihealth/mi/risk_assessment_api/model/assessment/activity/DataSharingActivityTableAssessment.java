@@ -13,37 +13,28 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Acts as a linking entity that represents a table assessment specifically
- * within the context of a DataSharingActivity. This allows for overriding
- * the default table assessment scores for a particular data share.
- *
- * <p>The linked {@link DatasetTableAssessment} contains the dataset assessment's
- * default table risk profile. Child attributes on this entity store the values
- * that are specific to one sharing activity.</p>
+ * Attribute ratings of one table that apply only to one activity. The linked
+ * {@link DatasetTableAssessment} contains the original ratings.
  */
 @Entity
 @Table(name = "data_sharing_activity_table_assessments")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor
 public class DataSharingActivityTableAssessment {
 
-    // Database primary key for this activity-specific table assessment.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", updatable = false, nullable = false)
     private Long id;
 
-    // Parent data-sharing activity.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "data_sharing_activity_id", nullable = false)
     @JsonBackReference
     private DataSharingActivity dataSharingActivity;
 
-    // Default dataset table assessment being overridden or reused.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "table_id", nullable = false)
     private DatasetTableAssessment table;
 
-    // Activity-specific per-column overrides.
     @OneToMany(
             mappedBy = "tableAssessment",
             cascade = CascadeType.ALL,

@@ -11,11 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Immutable scoring-system snapshot used by dataset assessments.
- *
- * <p>Every create or update operation creates a new version instead of
- * modifying existing option rows. This preserves the scoring scale that was
- * selected for already-created assessments.</p>
+ * The scores and thresholds of an attribute scoring system. Every change creates a new version
+ * instead of modifying an existing one, so that assessments keep the scale they were made with.
  */
 @Getter
 @Setter
@@ -45,17 +42,11 @@ public class AttributeScoringSystemVersion extends AuditableEntity {
     @Column(name = "default_sensitivity_threshold", nullable = false)
     private Double defaultSensitivityThreshold;
 
-    /**
-     * Allowed score values grouped by scoring dimension.
-     */
     @OneToMany(mappedBy = "version", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     @OrderBy("dimension ASC, displayOrder ASC, id ASC")
     private List<AttributeScoringOption> scoreOptions = new ArrayList<>();
 
-    /**
-     * Maintains both sides of the bidirectional relationship before persistence.
-     */
     public void addScoreOption(AttributeScoringOption option) {
         option.setVersion(this);
         scoreOptions.add(option);

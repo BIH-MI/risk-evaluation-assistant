@@ -6,32 +6,23 @@ import org.bihealth.mi.risk_assessment_api.model.questionnaire.Answer;
 import org.bihealth.mi.risk_assessment_api.model.questionnaire.Question;
 
 /**
- * Response DTO for one persisted questionnaire answer.
- *
- * <p>The response includes both IDs and display text so the frontend can render
- * saved assessments without performing additional question/option lookups.</p>
+ * One saved answer. It contains the texts as well as the IDs, so that the client does not have to
+ * look them up.
  */
 @Data
 @NoArgsConstructor
 public class AnswerResponseDTO {
-    // Persisted Answer ID.
     private Long id;
 
-    // Question metadata copied from the linked question.
     private Long questionId;
     private String questionText;
 
-    // Selected option metadata copied from the linked option.
     private Long selectedOptionId;
     private String selectedOptionText;
 
-    // Weight and option score used by the risk calculation breakdown.
     private Double weight;
     private Double score;
 
-    /**
-     * Maps a persisted Answer entity to a null-tolerant response shape.
-     */
     public AnswerResponseDTO(Answer entity) {
         if (entity != null) {
             this.id = entity.getId();

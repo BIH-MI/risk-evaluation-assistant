@@ -12,11 +12,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Mutable root record for an administrator-managed attribute scoring system.
- *
- * <p>Historical scoring content is stored in immutable child versions. This root
- * carries the current list/display metadata, active/archive state, and default
- * selection flag.</p>
+ * An attribute scoring system that administrators manage. Its scores and thresholds are stored in
+ * versions, which are never changed.
  */
 @Getter
 @Setter
@@ -42,25 +39,20 @@ public class AttributeScoringSystem extends AuditableEntity {
     private int currentVersion = 1;
 
     /**
-     * Complete version history for this scoring system. Versions are kept after
-     * edits because dataset assessments reference a specific historical version.
+     * All versions remain stored, because dataset assessments refer to them.
      */
     @OneToMany(mappedBy = "scoringSystem", cascade = CascadeType.ALL, orphanRemoval = false)
     @JsonManagedReference
     @OrderBy("versionNumber DESC")
     private List<AttributeScoringSystemVersion> versions = new ArrayList<>();
 
-    /**
-     * Returns the newest version loaded on this entity.
-     */
     public Optional<AttributeScoringSystemVersion> getCurrentVersionEntity() {
         return versions.stream()
                 .max(Comparator.comparing(AttributeScoringSystemVersion::getVersionNumber));
     }
 
     /**
-     * Adds a new immutable version and advances the root's current-version
-     * pointer when needed.
+     * Adds a version and makes it the current one if it is the newest.
      */
     public void addVersion(AttributeScoringSystemVersion version) {
         version.setScoringSystem(this);

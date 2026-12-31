@@ -17,11 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * REST controller for recipient resources and recipient-level assessments.
- *
- * <p>Recipients describe the party receiving data. Their assessments capture
- * contextual controls, contractual controls, and likelihood factors that later
- * contribute to the context-risk part of the REA calculation.</p>
+ * REST endpoints for recipients and their assessments.
  */
 @RestController
 @RequestMapping("/api/recipients")
@@ -30,17 +26,13 @@ public class RecipientController {
     private final RecipientService recipientService;
     private final RecipientAssessmentService recipientAssessmentService;
 
-    /**
-     * Creates the controller with separate services for recipient metadata and
-     * recipient assessment workflows.
-     */
     public RecipientController(RecipientService recipientService, RecipientAssessmentService recipientAssessmentService) {
         this.recipientService = recipientService;
         this.recipientAssessmentService = recipientAssessmentService;
     }
 
     /**
-     * Returns all recipients visible to the authenticated user.
+     * Returns the recipients that the user can view.
      */
     @GetMapping
     public ResponseEntity<List<RecipientResponseDTO>> getAllRecipients(JwtAuthenticationToken token) {
@@ -49,9 +41,6 @@ public class RecipientController {
         return ResponseEntity.ok(recipientService.getAllRecipients(username, isAdmin));
     }
 
-    /**
-     * Returns one recipient by ID after service-layer access checks.
-     */
     @GetMapping("/{id}")
     public ResponseEntity<RecipientResponseDTO> getRecipientById(@PathVariable Long id, JwtAuthenticationToken token) {
         String username = SecurityUtils.getUsername(token);
@@ -59,9 +48,6 @@ public class RecipientController {
         return ResponseEntity.ok(recipientService.getRecipientById(id, username, isAdmin));
     }
 
-    /**
-     * Creates a new recipient profile for the authenticated user.
-     */
     @PostMapping
     public ResponseEntity<RecipientResponseDTO> createRecipient(
             @Validated @RequestBody RecipientRequestDTO dto,
@@ -72,9 +58,6 @@ public class RecipientController {
         return new ResponseEntity<>(recipientService.createRecipient(dto, username, isAdmin), HttpStatus.CREATED);
     }
 
-    /**
-     * Updates recipient profile metadata for a recipient the user can edit.
-     */
     @PutMapping("/{id}")
     public ResponseEntity<RecipientResponseDTO> updateRecipient(
             @PathVariable Long id,
@@ -121,15 +104,10 @@ public class RecipientController {
         return ResponseEntity.noContent().build();
     }
 
-    // --- RECIPIENT ASSESSMENT ENDPOINTS ---
+    // Assessments of recipients
 
     /**
-     * Returns all recipient assessments visible to the authenticated user,
-     * regardless of parent recipient.
-     *
-     * <p>This route is declared before {@code /{recipientId}/assessments} so
-     * the literal {@code assessments} path segment is not treated as a recipient
-     * ID.</p>
+     * Returns the assessments of all recipients that the user can view.
      */
     @GetMapping("/assessments")
     public ResponseEntity<List<RecipientAssessmentResponseDTO>> getAllAssessments(JwtAuthenticationToken token) {
@@ -138,9 +116,6 @@ public class RecipientController {
         return ResponseEntity.ok(recipientAssessmentService.getAllAssessments(username, isAdmin));
     }
 
-    /**
-     * Returns all assessments attached to a specific recipient.
-     */
     @GetMapping("/{recipientId}/assessments")
     public ResponseEntity<List<RecipientAssessmentResponseDTO>> getAssessmentsByRecipientId(
             @PathVariable Long recipientId,
@@ -151,9 +126,6 @@ public class RecipientController {
         return ResponseEntity.ok(recipientAssessmentService.getAssessmentsByRecipientId(recipientId, username, isAdmin));
     }
 
-    /**
-     * Creates a framework-specific assessment for a recipient.
-     */
     @PostMapping("/{recipientId}/assessments")
     public ResponseEntity<RecipientAssessmentResponseDTO> createAssessment(
             @PathVariable Long recipientId,
@@ -165,9 +137,6 @@ public class RecipientController {
         return new ResponseEntity<>(recipientAssessmentService.createAssessment(recipientId, dto, username, isAdmin), HttpStatus.CREATED);
     }
 
-    /**
-     * Replaces the answers and metadata for an existing recipient assessment.
-     */
     @PutMapping("/{recipientId}/assessments/{assessmentId}")
     public ResponseEntity<RecipientAssessmentResponseDTO> updateAssessment(
             @PathVariable Long recipientId,

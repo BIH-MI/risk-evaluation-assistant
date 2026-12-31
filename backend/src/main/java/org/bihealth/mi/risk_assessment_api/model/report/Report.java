@@ -9,13 +9,11 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 /**
- * Persisted risk report for a data-sharing activity.
+ * Earlier result of a data sharing activity.
  *
- * <p>The risk endpoint returns stateless report DTOs. This entity contains the
- * result an activity had before an earlier version of REA updated its assessments
- * to a newer methodology. New records are no longer created, but the existing ones
- * are still shown. The fields capture the final formula inputs and selected
- * framework category classifications.</p>
+ * <p>An earlier version of REA updated existing assessments to a newer methodology and stored the
+ * previous results here. New records are no longer created, but the existing ones are still
+ * shown.</p>
  */
 @Getter
 @Setter
@@ -23,19 +21,18 @@ import org.hibernate.annotations.OnDeleteAction;
 @Table(name = "reports")
 public class Report extends AuditableEntity {
 
-    // Context risk, also interpreted as P_attack in the anonymization formula.
+    // Attack probability P_attack.
     @Column(name = "context_risk")
     private Double contextRisk;
 
-    // Re-identification threshold T selected from the dataset impact classification.
+    // Re-identification threshold T of the impact class.
     @Column(name = "risk_threshold")
     private Double riskThreshold;
 
-    // Final maximum data/anonymization risk target produced by the calculation.
+    // Calculated threshold R_anonymization for the anonymized data.
     @Column(name = "maximum_data_risk")
     private Double maximumDataRisk;
 
-    // Motives and capacity category score and classification.
     @Column(name = "motives_capacity_normalized_score")
     private Double motivesCapacityNormalizedScore;
 
@@ -43,29 +40,26 @@ public class Report extends AuditableEntity {
     private String motivesCapacityClassification;
 
 
-    // Mitigating controls category score and classification.
     @Column(name = "mitigating_controls_normalized_score")
     private Double mitigatingControlsNormalizedScore;
 
     @Column(name = "mitigating_controls_classification")
     private String mitigatingControlsClassification;
 
-    // Invasion of privacy / impact category score and classification.
     @Column(name = "invasion_privacy_normalized_score")
     private Double invasionPrivacyNormalizedScore;
 
     @Column(name = "invasion_privacy_classification")
     private String invasionPrivacyClassification;
 
-    // Assessments this result was calculated from. Plain IDs keep the trace even
-    // though the activity itself links the updated assessments.
+    // Assessments that this result was calculated from. They are stored as plain IDs, because the
+    // activity itself links the updated assessments.
     @Column(name = "dataset_assessment_id")
     private Long datasetAssessmentId;
 
     @Column(name = "recipient_assessment_id")
     private Long recipientAssessmentId;
 
-    // Activity this report evaluates. The activity links the dataset and recipient assessments.
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "data_sharing_activity_id", nullable = false)
     @OnDelete(action = OnDeleteAction.CASCADE)

@@ -22,12 +22,10 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Frontend-facing configuration snapshot.
+ * A configuration with the content of one {@link ConfigurationVersion}.
  *
- * <p>The shape intentionally mirrors the legacy Configuration JSON, while the
- * contents come from one {@link ConfigurationVersion}. Nested values
- * are copied into plain DTOs so assessment responses never serialize Hibernate
- * proxies from lazy entity relationships.</p>
+ * <p>Nested values are copied, because entities that Hibernate loads on demand cannot be converted
+ * to JSON.</p>
  *
  * <p>Categories, matrix rows, and thresholds are also part of accepted snapshots (see
  * ActivitySnapshotDTO). Their existing fields must therefore keep name and meaning.</p>

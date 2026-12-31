@@ -8,18 +8,16 @@ import org.bihealth.mi.risk_assessment_api.enums.IncompleteReason;
 import java.util.List;
 
 /**
- * Response DTO listing every recommendation a configuration can produce for
- * non-public releases.
+ * All recommendations that a configuration can produce for non-public releases.
  *
- * <p>Rows are the bands of the protective recipient category (mitigating
- * controls), columns are the bands of the risk-increasing recipient category
- * (motives and capacity). Their number follows the configuration.</p>
+ * <p>Rows are the bands of the protective recipient category (controls), columns are the bands of
+ * the risk-increasing one (likelihood). Their number follows the configuration.</p>
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class RiskOutcomesResponseDTO {
-    // Band labels in display order: strongest controls first, lowest motives first.
+    // Band labels in display order: strongest controls first, lowest likelihood first.
     private List<String> controlsBands;
     private List<String> likelihoodBands;
 

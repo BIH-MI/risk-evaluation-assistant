@@ -30,12 +30,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Lifecycle and validation logic for configurable attribute-level scoring
- * systems.
+ * Manages the attribute scoring systems.
  *
- * <p>Administrators edit scoring systems through this service. Each edit writes
- * a new immutable version, while dataset assessments keep references to the
- * version that was selected when they were created.</p>
+ * <p>Every change creates a new version. Dataset assessments keep the version that they were made
+ * with.</p>
  */
 @Service
 @Transactional
@@ -57,7 +55,7 @@ public class AttributeScoringSystemService {
 
     @Transactional(readOnly = true)
     public List<AttributeScoringSystemResponseDTO> listSystems(boolean activeOnly, boolean isAdmin) {
-        // Non-admin users can only discover active scoring systems.
+        // Users who are not administrators only see active scoring systems.
         List<AttributeScoringSystem> systems = activeOnly || !isAdmin
                 ? scoringSystemRepository.findByActiveTrue()
                 : scoringSystemRepository.findAllByOrderByLastModifiedDateDesc();
@@ -136,7 +134,7 @@ public class AttributeScoringSystemService {
         boolean nextActive = dto.getActive() == null ? system.isActive() : dto.getActive();
         boolean nextDefault = dto.getDefaultSystem() == null ? system.isDefaultSystem() : dto.getDefaultSystem();
 
-        // Archive and default are mutually exclusive states.
+        // An archived system cannot be the default.
         if (nextDefault && !nextActive) {
             throw new IllegalArgumentException("The default scoring system must be active.");
         }
@@ -170,10 +168,7 @@ public class AttributeScoringSystemService {
                 .orElseThrow(() -> new EntityNotFoundException("Attribute scoring system not found: " + id));
         AttributeScoringSystemVersion sourceVersion = getCurrentVersion(source);
 
-        /*
-         * Duplicate from the current version rather than from root metadata so
-         * the copied system preserves the exact scoring options and thresholds.
-         */
+        // The copy starts with the thresholds and score options of the current version.
         String duplicateName = uniqueDuplicateName(
                 requestedName == null || requestedName.trim().isEmpty()
                         ? source.getName() + " Copy"
@@ -215,7 +210,7 @@ public class AttributeScoringSystemService {
             throw new IllegalArgumentException("Archived scoring systems cannot be set as default.");
         }
 
-        // Keep the invariant that only one active scoring system is default.
+        // Only one system can be the default.
         clearOtherDefaults(system.getId());
         system.setDefaultSystem(true);
         AttributeScoringSystem saved = scoringSystemRepository.save(system);
@@ -232,7 +227,7 @@ public class AttributeScoringSystemService {
     public AttributeScoringSystemVersion getSelectedActiveVersion(Long scoringSystemId, Long versionId) {
         AttributeScoringSystem system;
         if (scoringSystemId == null) {
-            // Missing selection means "use the currently configured default".
+            // Without a selection, the default system is used.
             system = getDefaultActiveSystem();
         } else {
             system = scoringSystemRepository.findById(scoringSystemId)
@@ -276,7 +271,7 @@ public class AttributeScoringSystemService {
     }
 
     private AttributeScoringSystem getDefaultActiveSystem() {
-        // Fall back to the oldest active system so bootstrapping remains usable if no default flag is set.
+        // If no system is marked as default, the oldest active one is used.
         return scoringSystemRepository.findFirstByDefaultSystemTrueAndActiveTrueOrderByIdAsc()
                 .or(scoringSystemRepository::findFirstByActiveTrueOrderByIdAsc)
                 .orElseThrow(() -> new IllegalStateException("No active scoring system is configured."));
@@ -300,7 +295,7 @@ public class AttributeScoringSystemService {
         Map<AttributeScoringDimension, List<AttributeScoringOptionRequestDTO>> validatedOptions =
                 validateAndNormalizeOptions(dto.getScoreOptions());
 
-        // Versions snapshot display metadata, thresholds, and all score options together.
+        // A version also contains the name and description, so it stays complete if they change.
         AttributeScoringSystemVersion version = new AttributeScoringSystemVersion();
         version.setCreatorUsername(username);
         version.setName(requiredName(dto.getName()));
@@ -344,7 +339,7 @@ public class AttributeScoringSystemService {
         for (AttributeScoringDimension dimension : AttributeScoringDimension.values()) {
             List<AttributeScoringOptionRequestDTO> options = rawOptions.get(dimension.getApiKey());
             if (options == null) {
-                // Accept enum names for compatibility with callers that mirror server-side constants.
+                // Clients can also send the names of the enum constants.
                 options = rawOptions.get(dimension.name());
             }
             if (options == null || options.isEmpty()) {
@@ -400,7 +395,6 @@ public class AttributeScoringSystemService {
                     .thenComparing(AttributeScoringOptionRequestDTO::getLabel, String.CASE_INSENSITIVE_ORDER)
                     .thenComparing(AttributeScoringOptionRequestDTO::getValue));
 
-            // Store options in deterministic display order before creating entity rows.
             normalized.put(dimension, cleaned);
         }
 
@@ -428,10 +422,8 @@ public class AttributeScoringSystemService {
         double sensMin = min(options.get(AttributeScoringDimension.SENSITIVITY));
         double sensMax = max(options.get(AttributeScoringDimension.SENSITIVITY));
 
-        /*
-         * Identifiability is calculated from R/A/D, while sensitivity is a
-         * standalone threshold against the sensitivity dimension.
-         */
+        // The identifiability is the sum of replicability, availability, and distinguishability.
+        // The sensitivity threshold is compared with the sensitivity score alone.
         if (identifiabilityThreshold < identMin || identifiabilityThreshold > identMax) {
             throw new IllegalArgumentException("Default identifiability threshold must be between "
                     + identMin + " and " + identMax + ".");
@@ -502,7 +494,7 @@ public class AttributeScoringSystemService {
     }
 
     private void clearOtherDefaults(Long excludeId) {
-        // Database uniqueness is intentionally not used here because archived systems may keep history.
+        // The database does not check that there is only one default system.
         scoringSystemRepository.findAll().stream()
                 .filter(system -> excludeId == null || !Objects.equals(system.getId(), excludeId))
                 .filter(AttributeScoringSystem::isDefaultSystem)

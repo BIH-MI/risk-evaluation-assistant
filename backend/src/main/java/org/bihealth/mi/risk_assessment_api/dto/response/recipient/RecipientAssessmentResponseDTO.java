@@ -12,14 +12,10 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Represents a RecipientAssessment entity in a client-friendly format for API responses.
- *
- * <p>The DTO flattens recipient and configuration names next to the saved
- * answers so detail screens can render without extra lookups.</p>
+ * Response with a recipient assessment, its contact details, and its answers.
  */
 @Getter
 public class RecipientAssessmentResponseDTO extends EditableRecordResponseDTO {
-    // Parent recipient and configuration identity.
     private final Long recipientId;
     private final Long configurationId;
     private final String configurationName;
@@ -27,22 +23,14 @@ public class RecipientAssessmentResponseDTO extends EditableRecordResponseDTO {
     private final Integer configurationVersion;
     private final ConfigurationResponseDTO configuration;
 
-    // Recipient/assessment metadata shown in the UI.
     private final String organization;
     private final String contactName;
     private final String email;
     private final String telephone;
     private final String department;
 
-    // Saved recipient-side questionnaire answers.
     private final List<AnswerResponseDTO> answers;
 
-    /**
-     * Constructor to map a RecipientAssessment entity to this DTO.
-     *
-     * @param entity      The RecipientAssessment entity from the database.
-     * @param permissions What the current user may do with the assessment.
-     */
     public RecipientAssessmentResponseDTO(RecipientAssessment entity, Permissions permissions) {
         super(entity, permissions);
         this.recipientId = entity.getRecipient().getId();

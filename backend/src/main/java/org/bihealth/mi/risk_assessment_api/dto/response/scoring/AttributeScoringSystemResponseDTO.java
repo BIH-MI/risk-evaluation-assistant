@@ -16,8 +16,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Client-facing representation of a scoring system's current or selected
- * immutable version.
+ * Response with the current or a selected version of an attribute scoring system.
  */
 @Data
 @NoArgsConstructor

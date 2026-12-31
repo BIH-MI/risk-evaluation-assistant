@@ -16,12 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * REST controller for managing the central DataSharingActivity resource.
- *
- * A DataSharingActivity links a dataset assessment with a recipient assessment.
- * Only non-public releases need the recipient assessment, which must then use the
- * same risk configuration. The linked activity is the unit passed to the risk
- * calculation endpoint when the UI asks for an overall risk report.
+ * REST endpoints for data sharing activities and their reviews.
  */
 @RestController
 @RequestMapping("/api/data-sharing-activities")
@@ -29,22 +24,12 @@ public class DataSharingActivityController {
 
     private final DataSharingActivityService sharingService;
 
-    /**
-     * Creates the controller with the service that owns activity access checks
-     * and DTO mapping.
-     */
     public DataSharingActivityController(DataSharingActivityService sharingService) {
         this.sharingService = sharingService;
     }
 
     /**
-     * Retrieves all sharing activities visible to the authenticated user.
-     *
-     * <p>The service decides whether visibility comes from ownership, explicit
-     * sharing, or admin privileges.</p>
-     *
-     * @param token The JWT token of the authenticated user.
-     * @return A ResponseEntity containing a list of data sharing activities.
+     * Returns the activities that the user can view.
      */
     @GetMapping
     public ResponseEntity<List<DataSharingActivityResponseDTO>> getAllActivities(JwtAuthenticationToken token) {
@@ -55,13 +40,6 @@ public class DataSharingActivityController {
         return ResponseEntity.ok(dtos);
     }
 
-    /**
-     * Retrieves a single sharing activity by its ID.
-     *
-     * @param id    The ID of the activity to retrieve.
-     * @param token The JWT token of the authenticated user for authorization.
-     * @return A ResponseEntity containing the requested data sharing activity.
-     */
     @GetMapping("/{id}")
     public ResponseEntity<DataSharingActivityResponseDTO> getActivity(
             @PathVariable Long id,
@@ -75,14 +53,7 @@ public class DataSharingActivityController {
     }
 
     /**
-     * Creates a new data sharing activity.
-     *
-     * <p>The request references existing dataset and recipient assessments; the
-     * service validates that those assessments can be combined.</p>
-     *
-     * @param dto   The request body containing the details of the activity to create.
-     * @param token The JWT token of the authenticated user.
-     * @return A ResponseEntity containing the newly created activity with a 201 CREATED status.
+     * Creates an activity. The service checks whether the selected assessments can be combined.
      */
     @PostMapping
     public ResponseEntity<DataSharingActivityResponseDTO> createActivity(
@@ -97,16 +68,7 @@ public class DataSharingActivityController {
     }
 
     /**
-     * Updates an existing data sharing activity.
-     *
-     * <p>This can change the activity metadata and the linked assessment IDs,
-     * subject to the same service-layer access and compatibility checks as
-     * creation.</p>
-     *
-     * @param id    The ID of the activity to update.
-     * @param dto   The request body containing the updated details.
-     * @param token The JWT token of the authenticated user.
-     * @return A ResponseEntity containing the updated activity.
+     * Updates an activity and its linked assessments. The same checks apply as for a new activity.
      */
     @PutMapping("/{id}")
     public ResponseEntity<DataSharingActivityResponseDTO> updateActivity(
@@ -122,12 +84,7 @@ public class DataSharingActivityController {
     }
 
     /**
-     * Saves or removes the manual risk threshold used for the activity's risk report.
-     *
-     * @param id    The ID of the activity to update.
-     * @param dto   The request body with the threshold and the version of the activity.
-     * @param token The JWT token of the authenticated user.
-     * @return A ResponseEntity containing the updated activity.
+     * Saves or removes the manual risk threshold of an activity.
      */
     @PutMapping("/{id}/manual-threshold")
     public ResponseEntity<DataSharingActivityResponseDTO> updateManualThreshold(
@@ -144,12 +101,7 @@ public class DataSharingActivityController {
     }
 
     /**
-     * Records an administrative review decision for the activity.
-     *
-     * @param id    The ID of the activity to review.
-     * @param dto   The request body with the new status and optional details.
-     * @param token The JWT token of the authenticated user.
-     * @return A ResponseEntity containing the updated activity with its review history.
+     * Records an administrative review decision for an activity.
      */
     @PutMapping("/{id}/review")
     public ResponseEntity<DataSharingActivityResponseDTO> updateReview(
@@ -164,13 +116,11 @@ public class DataSharingActivityController {
     }
 
     /**
-     * Returns the state of the activity, its assessments, and its result that was
-     * accepted with a review decision.
+     * Returns the state of the activity, its assessments, and its result that was accepted with a
+     * review decision.
      *
-     * @param id      The ID of the activity.
-     * @param entryId The ID of the acceptance in the review history.
-     * @param token   The JWT token of the authenticated user.
-     * @return A ResponseEntity containing the state in the format of ActivitySnapshotDTO.
+     * @param entryId ID of the acceptance in the review history
+     * @return the state in the format of ActivitySnapshotDTO
      */
     @GetMapping("/{id}/review/{entryId}/accepted-state")
     public ResponseEntity<JsonNode> getAcceptedState(
@@ -185,13 +135,9 @@ public class DataSharingActivityController {
     }
 
     /**
-     * Deletes a data sharing activity with its review history. The linked
-     * assessments remain.
+     * Deletes an activity with its review history. The linked assessments remain.
      *
-     * @param id      The ID of the activity to delete.
-     * @param version The version of the activity that the client loaded.
-     * @param token   The JWT token of the authenticated user.
-     * @return A ResponseEntity with a 204 NO CONTENT status on successful deletion.
+     * @param version version of the activity that the client loaded
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteActivity(

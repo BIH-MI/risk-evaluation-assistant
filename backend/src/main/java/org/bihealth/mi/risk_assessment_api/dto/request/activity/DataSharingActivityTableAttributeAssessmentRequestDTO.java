@@ -6,31 +6,27 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Represents the specific risk scores for a single table attribute (column)
- * within the context of a data sharing activity.
+ * Rating of one attribute that applies only to this activity.
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class DataSharingActivityTableAttributeAssessmentRequestDTO {
-    // Existing activity-specific attribute assessment ID when updating.
+    // Not used; attributeId identifies the entry.
     private Long id;
 
-    // ID of the dataset attribute assessment being overridden.
+    // ID of the attribute assessment in the dataset assessment, not of the attribute itself.
     private Long attributeId;
 
-    // Activity-specific S/R/A/D metric values.
     private Double sensitivity;
     private Double replicability;
     private Double availability;
     private Double distinguishability;
 
-    // Whether this column should be treated as a direct identifier in this activity.
     private Boolean directIdentifier;
 
     /**
-     * Keeps the JSON property name aligned with frontend payloads that send
-     * {@code isDirectIdentifier}.
+     * The client uses the JSON name {@code isDirectIdentifier}.
      */
     @JsonProperty("isDirectIdentifier")
     public Boolean getDirectIdentifier() {

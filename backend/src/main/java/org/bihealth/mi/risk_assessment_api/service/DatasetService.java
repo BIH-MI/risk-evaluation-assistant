@@ -17,11 +17,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Service for dataset metadata and schema management.
- *
- * <p>Datasets are aggregate roots that own tables and attributes. This service
- * applies access rules, converts request DTOs into entity graphs, and keeps the
- * nested table/attribute collections synchronized during updates.</p>
+ * Manages datasets with their tables and attributes.
  */
 @Service
 @Transactional
@@ -32,20 +28,15 @@ public class DatasetService {
     private static final Pattern SURROUNDING_WHITESPACE =
             Pattern.compile("^[\\s\\p{Z}\\uFEFF]+|[\\s\\p{Z}\\uFEFF]+$");
 
-    // Root dataset repository.
     private final DatasetRepository datasetRepository;
 
-    // Links the names of shared users to their accounts.
     private final UserAccountService userAccountService;
 
-    // Activities that depend on the assessments of a dataset.
     private final DependentActivityService dependentActivityService;
 
     /**
-     * Returns datasets visible to the authenticated user.
-     *
-     * <p>Admins see all datasets. Regular users see datasets they created or
-     * datasets explicitly shared with them.</p>
+     * Returns the datasets that a user can view. Administrators see all datasets, other users their
+     * own and those shared with them.
      */
     @Transactional(readOnly = true)
     public List<DatasetResponseDTO> findDatasets(String username, boolean isAdmin) {
@@ -57,9 +48,6 @@ public class DatasetService {
                 .toList();
     }
 
-    /**
-     * Creates a new dataset aggregate from the request DTO.
-     */
     public DatasetResponseDTO addDataset(DatasetRequestDTO dto, String username, boolean isAdmin) {
         requireUniqueAttributeNames(tablesOf(dto));
 
@@ -69,11 +57,10 @@ public class DatasetService {
     }
 
     /**
-     * Updates dataset metadata and synchronizes nested tables/attributes.
+     * Updates a dataset.
      *
-     * <p>The incoming DTO is treated as the desired schema: missing existing
-     * tables/attributes are removed, matching IDs are updated, and new entries
-     * are appended.</p>
+     * <p>The request contains the complete schema: tables and attributes that are missing in it are
+     * removed, those with a known ID are updated, and new ones are added.</p>
      */
     public DatasetResponseDTO updateDataset(Long id, DatasetRequestDTO dto, String username, boolean isAdmin) {
         Dataset dataset = findDataset(id);

@@ -5,12 +5,10 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 /**
- * A final utility class for common, reusable security-related operations.
- * Prevents instantiation with a private constructor.
+ * Reads the user name and the roles of the current user.
  */
 public final class SecurityUtils {
 
-    // Private constructor to prevent instantiation
     private SecurityUtils() {
     }
 
@@ -26,7 +24,7 @@ public final class SecurityUtils {
         if (principal instanceof JwtAuthenticationToken) {
             return principal.getName();
         }
-        return null; // or throw an exception
+        return null;
     }
 
     private static boolean hasAuthority(Authentication principal, String authority) {

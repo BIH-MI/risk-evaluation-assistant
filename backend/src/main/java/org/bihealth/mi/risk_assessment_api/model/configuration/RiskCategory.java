@@ -10,11 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Scoring category within a risk configuration.
- *
- * <p>Questions contribute weighted option scores to their category. The
- * category's {@code riskEffect} determines whether higher raw scores mean more
- * or less risk before the normalized value is matched to a {@link RiskBand}.</p>
+ * One category of a configuration, e.g. impact, controls, or likelihood. The weighted scores of its
+ * questions are added up, normalized, and matched to a {@link RiskBand}.
  */
 @Getter
 @Setter
@@ -22,12 +19,10 @@ import java.util.List;
 @Table(name = "risk_categories")
 public class RiskCategory {
 
-    // Database primary key for this category.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Owning immutable framework version.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "configuration_version_id")
     @JsonBackReference
@@ -42,20 +37,18 @@ public class RiskCategory {
     @Column(nullable = false)
     private String code;
 
-    // User-facing category name.
     @Column(nullable = false)
     private String name;
 
-    // Defines whether the category is answered on the dataset or recipient side.
+    // DATASET_ASSESSMENT or RECIPIENT_ASSESSMENT.
     @Column(name = "assessment_phase", nullable = false)
     private String assessmentPhase;
 
-    // INCREASES_RISK means higher scores are worse; DECREASES_RISK means
-    // higher scores represent stronger controls and should lower risk.
+    // INCREASES_RISK means that higher scores are worse. DECREASES_RISK means that higher scores
+    // represent stronger controls and therefore a lower risk.
     @Column(name = "risk_effect", nullable = false)
     private String riskEffect;
 
-    // Bands used to classify this category after score normalization.
     @OneToMany(mappedBy = "category", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<RiskBand> riskBands = new ArrayList<>();
@@ -75,6 +68,6 @@ public class RiskCategory {
 
     @JsonIgnore
     public void setConfiguration(Configuration configuration) {
-        // Compatibility no-op. Persisted ownership is version-based.
+        // Does nothing, because the content belongs to a configuration version.
     }
 }

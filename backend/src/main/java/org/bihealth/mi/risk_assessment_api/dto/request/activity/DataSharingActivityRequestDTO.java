@@ -11,8 +11,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Represents the top-level request payload for creating or updating a DataSharingActivity.
- * It contains all the necessary information to link dataset and recipient assessments.
+ * Request for creating or updating a data sharing activity.
  */
 @Data
 @NoArgsConstructor
@@ -21,23 +20,19 @@ public class DataSharingActivityRequestDTO {
     // Version of the activity that the client loaded; required for updates.
     private Long version;
 
-    // User-facing name of the data sharing scenario.
     private String name;
 
-    // Optional description of the sharing purpose or context.
     private String description;
 
     @NotNull(message = "Release model is required.")
     private ReleaseModel releaseModel;
 
-    // Additional users who should be able to view this activity.
     private Set<String> sharedUsernames;
 
     // Selected dataset. The assessment has to belong to it.
     @NotNull(message = "Dataset is required.")
     private Long datasetId;
 
-    // Dataset assessment selected as the data-side input.
     @NotNull(message = "Dataset assessment is required.")
     private Long datasetAssessmentId;
 
@@ -48,7 +43,7 @@ public class DataSharingActivityRequestDTO {
     // releases can name a recipient without it.
     private Long recipientAssessmentId;
 
-    // Optional activity-specific table overrides.
+    // Ratings that apply only to this activity and replace those of the dataset assessment.
     private List<DataSharingActivityTableAssessmentRequestDTO> tableAssessments;
 
     // Review status after an update; null keeps the current one. New activities always

@@ -5,27 +5,23 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Request DTO for one categorical band within a risk category.
- *
- * <p>Bands translate a normalized category score into labels such as LOW,
- * MEDIUM, or HIGH. Matrix rules and thresholds refer to these labels.</p>
+ * One band of a category in a configuration request. A band assigns a label such as LOW, MEDIUM, or
+ * HIGH to a range of normalized scores. Matrix rules and thresholds refer to these labels.
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class RiskBandRequestDTO {
-    // Band label used in UI output, matrix conditions, and threshold matching.
     private String label;
 
-    // Human-readable explanation of the band.
     private String description;
 
-    // Lower bound of the normalized category score range.
+    // Range of the normalized score from 0 to 100. The maximum belongs to the next band; only the
+    // highest band includes it.
     private double rangeMinimum;
 
-    // Upper bound of the normalized category score range.
     private double rangeMaximum;
 
-    // UI color token or hex value associated with this band.
+    // Stored for completeness. The user interface uses its own colors.
     private String color;
 }

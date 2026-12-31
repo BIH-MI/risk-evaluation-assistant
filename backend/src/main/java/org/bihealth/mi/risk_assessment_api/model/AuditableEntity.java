@@ -10,36 +10,30 @@ import java.time.LocalDateTime;
 import java.time.temporal.Temporal;
 
 /**
- * An abstract base class for entities that require auditing information, such as
- * who created them and when. As a @MappedSuperclass, it is not an entity itself,
- * but its fields are persisted in the tables of its subclasses.
+ * Base class for records that store who created them and when.
  *
- * <p>Earlier versions only stored the clock time of the server, without its time zone.
- * Clients in another time zone therefore showed a wrong time. The exact instants were added
- * for this reason. Records that were saved before have no instants, and their times must not
- * be converted, because nobody knows for certain which time zone they belong to.</p>
+ * <p>Earlier versions only stored the clock time of the server, without its time zone. Clients in
+ * another time zone therefore showed a wrong time. Records of these versions have no instants, and
+ * their times must not be converted, because nobody knows for certain which time zone they belong
+ * to.</p>
  */
 @Getter
 @Setter
 @MappedSuperclass
 public abstract class AuditableEntity {
 
-    // Database primary key inherited by all auditable entities.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", updatable = false, nullable = false)
     private Long id;
 
-    // Username of the user or seed process that created the record.
     @Column(name = "creator_username", nullable = false)
     @NotNull
     private String creatorUsername;
 
-    // Common display name used by datasets, recipients, configurations, etc.
     @Column(name = "name")
     private String name;
 
-    // Optional common description field for UI detail screens.
     @Column(name = "description")
     private String description;
 
@@ -72,9 +66,6 @@ public abstract class AuditableEntity {
         return lastModifiedInstant == null ? lastModifiedDate : lastModifiedInstant;
     }
 
-    /**
-     * Initializes creation and modification timestamps before the first insert.
-     */
     @PrePersist
     protected void onCreate() {
         onUpdate();
@@ -82,9 +73,6 @@ public abstract class AuditableEntity {
         this.creationInstant = lastModifiedInstant;
     }
 
-    /**
-     * Refreshes the modification timestamp before updates.
-     */
     @PreUpdate
     protected void onUpdate() {
         this.lastModifiedDate = LocalDateTime.now();

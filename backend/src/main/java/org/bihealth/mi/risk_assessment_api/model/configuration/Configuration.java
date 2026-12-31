@@ -16,12 +16,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Root entity for one risk framework configuration.
- *
- * <p>A configuration owns the full scoring model used by assessments: risk
- * categories, bands, questionnaire questions/options, matrix rules, and
- * re-identification thresholds. Dataset and recipient assessments reference one
- * configuration so their answers can be interpreted consistently.</p>
+ * A risk configuration. Its content, i.e. categories, questions, matrix rules, and thresholds, is
+ * stored in {@link ConfigurationVersion}. Every assessment refers to one version.
  */
 @Getter
 @Setter
@@ -34,11 +30,10 @@ public class Configuration extends AuditableEntity {
     @Column(name = "is_active", nullable = false)
     private boolean isActive = false;
 
-    // Marks this framework as the default option in the UI.
     @Column(name = "is_default")
     private boolean isDefault = false;
 
-    // Fallback language code for translated question/option labels.
+    // Language of the texts that are shown if there is no translation.
     @Column(name = "default_language", length = 10, nullable = false)
     private String defaultLanguage = "en";
 
@@ -57,7 +52,6 @@ public class Configuration extends AuditableEntity {
     @Column(name = "username")
     private Set<String> sharedUsernames = new HashSet<>();
 
-    // Calculated dynamically by services; not stored in risk_configurations.
     @Transient
     private int assessmentCount = 0;
 
@@ -66,8 +60,7 @@ public class Configuration extends AuditableEntity {
     @OrderBy("versionNumber DESC")
     private List<ConfigurationVersion> versions = new ArrayList<>();
 
-    // Transient buffers for the JSON shape of the bundled seed files. Saved content
-    // lives in versions.
+    // Only used while the bundled JSON files are read. Saved content belongs to a version.
     @Transient
     @JsonIgnore
     private List<RiskCategory> riskCategories = new ArrayList<>();

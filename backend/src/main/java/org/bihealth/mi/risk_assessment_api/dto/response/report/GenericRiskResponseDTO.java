@@ -16,41 +16,37 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
- * Response DTO returned by the stateless risk calculation endpoint.
+ * Result of the risk calculation for one activity.
  *
- * <p>The object contains the final anonymization recommendation, the context
- * risk selected by matrix rules, the threshold used in the formula, and a
- * per-category breakdown for explanation in the UI. It describes requirements
- * for the anonymized data; the actual data risk is not calculated here.</p>
+ * <p>It contains the recommended requirements for the anonymized data and the values that they were
+ * calculated from. REA does not calculate the actual risk of the data.</p>
  *
- * <p>It is also part of accepted snapshots (see ActivitySnapshotDTO). Existing
- * fields must therefore keep their name and meaning.</p>
+ * <p>It is also part of accepted snapshots (see ActivitySnapshotDTO). Existing fields must
+ * therefore keep their name and meaning.</p>
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class GenericRiskResponseDTO {
 
-    // Activity that was evaluated.
     private Long activityId;
 
-    // Reserved for persisted reports; may be null for stateless calculations.
+    // Always null, because results are calculated on request and not saved as reports.
     private Long reportId;
 
     // Release model of the activity; null if it was never recorded.
     private ReleaseModel releaseModel;
 
-    // Administrative review state of the activity.
     private ReviewStatus reviewStatus;
 
     // Reasons why no recommendation could be calculated; empty for complete results.
     private List<IncompleteReason> incompleteReasons;
 
-    // Final R_anonymization result and its categorical label.
+    // Calculated threshold R_anonymization and its classification.
     private RiskMetric finalRisk;
 
-    // Context risk/P_attack: the insider attack probability from the framework
-    // matrix, or 1.0 for public and semi-public releases.
+    // Attack probability P_attack: the value of the risk matrix or, for public and semi-public
+    // releases, 1.0.
     private RiskMetric contextRisk;
 
     // Matrix rule that matched the category classifications.
@@ -73,7 +69,7 @@ public class GenericRiskResponseDTO {
     // True if the data-risk ceiling is 100% and therefore sets no limit.
     private boolean ceilingNonBinding;
 
-    // Requirements for downstream anonymization; null if the assessment is incomplete.
+    // Requirements for the anonymization; null if the assessment is incomplete.
     private Recommendation recommendation;
 
     // True when at least one category or answer activated a high-risk trigger.
@@ -122,21 +118,19 @@ public class GenericRiskResponseDTO {
     }
 
     /**
-     * Numeric/categorical pair used for final and context-risk values.
+     * A value and the label of its class.
      */
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
     public static class RiskMetric {
-        // Numeric score or percentage value.
         private Double numericValue;
 
-        // Risk band label associated with the numeric value.
         private String categoricalValue;
     }
 
     /**
-     * Per-category metric shown in risk-result breakdowns.
+     * Score and classification of one category.
      */
     @Data
     @NoArgsConstructor
@@ -171,7 +165,7 @@ public class GenericRiskResponseDTO {
         // Whether any selected answer in this category triggered high risk.
         private Boolean isHighRiskTriggered;
 
-        // Optional answer distribution counts used by explanatory UI widgets.
+        // Numbers of positive, neutral, negative, and high-risk answers for the charts.
         private Integer positiveCount;
         private Integer neutralCount;
         private Integer negativeCount;
@@ -255,7 +249,8 @@ public class GenericRiskResponseDTO {
     }
 
     /**
-     * Privacy requirements that downstream tools should apply and verify.
+     * Requirements that the anonymization has to meet. They must be verified on the anonymized
+     * data.
      */
     @Data
     @NoArgsConstructor
@@ -301,7 +296,7 @@ public class GenericRiskResponseDTO {
         // Category-code to band-label conditions that matched.
         private Map<String, String> conditions;
 
-        // Context-risk value emitted by the matrix row.
+        // Attack probability that the rule assigns.
         private Double contextRisk;
     }
 }

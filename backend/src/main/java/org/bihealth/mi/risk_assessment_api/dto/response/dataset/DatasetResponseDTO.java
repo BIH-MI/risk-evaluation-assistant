@@ -11,26 +11,16 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Represents a top-level Dataset in a client-friendly format for API responses.
- * This DTO includes the dataset's metadata, its tables, and a list of IDs for its assessments.
+ * Response with a dataset, its tables, and the IDs of its assessments.
  */
 @Getter
 public class DatasetResponseDTO extends EditableRecordResponseDTO {
-    // Users with explicit access to the dataset.
     private final Set<String> sharedUsernames;
 
-    // Assessment IDs are enough for list views to link to existing assessments.
     private final List<Long> assessmentIds;
 
-    // Full table schema returned with the dataset.
     private final List<DatasetTableResponseDTO> tables;
 
-    /**
-     * Constructor to map a Dataset entity to this DTO.
-     *
-     * @param entity      The Dataset entity from the database.
-     * @param permissions What the current user may do with the dataset.
-     */
     public DatasetResponseDTO(Dataset entity, Permissions permissions) {
         super(entity, permissions);
         this.sharedUsernames  = entity.getSharedUsernames();

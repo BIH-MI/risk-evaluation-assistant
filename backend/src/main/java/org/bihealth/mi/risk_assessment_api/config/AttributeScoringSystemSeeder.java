@@ -19,11 +19,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Seeds the legacy REA S/R/A/D scale as the default attribute scoring system.
+ * Creates the default attribute scoring system.
  *
- * <p>The seeder also backfills older dataset assessments that predate
- * configurable attribute scoring so they continue to resolve a concrete scoring
- * system and version.</p>
+ * <p>Dataset assessments from versions without configurable scoring systems have no reference to
+ * one. They were made with the scale of the default system and are linked to it.</p>
  */
 @Order(2)
 @Component
@@ -49,10 +48,8 @@ public class AttributeScoringSystemSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        /*
-         * Create the default scale only once. If it already exists, make sure at
-         * least one active system is marked as the default.
-         */
+        // The default system is only created once. If it already exists, there only has to be an
+        // active default.
         AttributeScoringSystem existingSeedSystem = scoringSystemRepository.findAll().stream()
                 .filter(system -> DEFAULT_SCORING_SYSTEM_NAME.equalsIgnoreCase(system.getName())
                         || LEGACY_DEFAULT_SCORING_SYSTEM_NAME.equalsIgnoreCase(system.getName()))
@@ -72,10 +69,6 @@ public class AttributeScoringSystemSeeder implements CommandLineRunner {
             }
         }
 
-        /*
-         * Attach legacy assessments to the default version so later scoring
-         * validation can rely on explicit assessment-level references.
-         */
         AttributeScoringSystemVersion defaultVersion = scoringSystemService.getDefaultActiveVersion();
         List<DatasetAssessment> legacyAssessments = datasetAssessmentRepository.findByAttributeScoringSystemIsNull();
         for (DatasetAssessment assessment : legacyAssessments) {
@@ -98,7 +91,7 @@ public class AttributeScoringSystemSeeder implements CommandLineRunner {
 
         Map<String, List<AttributeScoringOptionRequestDTO>> options = new LinkedHashMap<>();
         for (AttributeScoringDimension dimension : AttributeScoringDimension.values()) {
-            // The legacy REA system uses the same Low/Moderate/High scale for every dimension.
+            // All dimensions use the same scale.
             options.put(dimension.getApiKey(), List.of(
                     new AttributeScoringOptionRequestDTO(null, "Low", 1.0, null, 1),
                     new AttributeScoringOptionRequestDTO(null, "Moderate", 2.0, null, 2),

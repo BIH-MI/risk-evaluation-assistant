@@ -13,7 +13,6 @@ import org.bihealth.mi.risk_assessment_api.model.assessment.BaseAssessment;
  */
 public final class AccessPolicy {
 
-    // Private constructor to prevent instantiation
     private AccessPolicy() {
     }
 

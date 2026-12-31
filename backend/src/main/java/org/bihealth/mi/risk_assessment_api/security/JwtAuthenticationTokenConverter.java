@@ -18,9 +18,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * A custom Spring Security converter that processes an incoming JWT from Keycloak.
- * Its main purposes are to extract realm-level roles from the token and to set the
- * user's preferred username as the principal in the SecurityContext.
+ * Reads the user name and the realm roles from an access token of Keycloak.
  */
 @Component
 public class JwtAuthenticationTokenConverter implements Converter<Jwt, AbstractAuthenticationToken> {
@@ -32,12 +30,6 @@ public class JwtAuthenticationTokenConverter implements Converter<Jwt, AbstractA
     @Value("${jwt.auth.converter.principal-attribute}")
     private String principalAttribute;
 
-    /**
-     * Converts a raw JWT into a JwtAuthenticationToken, including custom authorities.
-     *
-     * @param jwt The raw JWT decoded by Spring Security.
-     * @return An AbstractAuthenticationToken containing the user's principal and authorities.
-     */
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
         Collection<GrantedAuthority> authorities =
@@ -48,10 +40,8 @@ public class JwtAuthenticationTokenConverter implements Converter<Jwt, AbstractA
     }
 
     /**
-     * A helper method to extract roles from the 'realm_access' claim within the JWT.
-     *
-     * @param jwt The raw JWT.
-     * @return A collection of GrantedAuthority objects representing the user's roles.
+     * Returns the roles in the claim "realm_access". They receive the prefix "ROLE_", which Spring
+     * Security expects.
      */
     private Collection<? extends GrantedAuthority> extractRealmRoles(Jwt jwt) {
         Map<String, Object> realmAccess = jwt.getClaim("realm_access");

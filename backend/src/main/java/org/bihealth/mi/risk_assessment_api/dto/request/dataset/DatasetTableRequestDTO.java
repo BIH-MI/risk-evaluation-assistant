@@ -18,18 +18,12 @@ public class DatasetTableRequestDTO {
     // Existing table ID when updating; omitted for new tables.
     private Long id;
 
-    // Table name shown in the dataset schema.
     private String name;
 
-    // Column definitions nested under this table.
     private List<DatasetTableAttributeRequestDTO> attributes;
 
     /**
-     * Converts this DTO into a new, non-persisted DatasetTable entity.
-     *
-     * @param parent          The parent Dataset entity that this table will belong to.
-     * @param creatorUsername The username of the user, to be set on the table entity.
-     * @return A new DatasetTable entity, including its nested attributes, ready to be saved.
+     * Creates an unsaved table with its attributes.
      */
     public DatasetTable toEntity(Dataset parent, String creatorUsername) {
         DatasetTable tbl = new DatasetTable();

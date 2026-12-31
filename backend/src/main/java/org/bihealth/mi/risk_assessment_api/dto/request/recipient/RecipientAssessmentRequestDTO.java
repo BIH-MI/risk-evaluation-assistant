@@ -8,11 +8,8 @@ import org.bihealth.mi.risk_assessment_api.dto.request.questionnaire.AnswerReque
 import java.util.List;
 
 /**
- * Represents the request payload for creating or updating a RecipientAssessment.
- *
- * <p>Recipient assessments answer the recipient-side questions of a selected
- * configuration. Those answers drive CONTROLS, LIKELIHOOD, or equivalent
- * context-risk categories depending on the framework.</p>
+ * Request for creating or updating a recipient assessment. It contains the contact details and the
+ * answers to the questionnaire.
  */
 @Data
 @NoArgsConstructor
@@ -21,26 +18,22 @@ public class RecipientAssessmentRequestDTO {
     // Version of the assessment that the client loaded; required for updates.
     private Long version;
 
-    // Parent recipient ID. The path variable is usually authoritative.
+    // Not used; the address of the request identifies the recipient.
     private Integer recipientId;
 
-    // Configuration whose recipient questions are being answered.
     private Long configurationId;
 
     // Configuration version the form was filled in with. A new assessment keeps it,
     // even if an administrator saved a newer one in the meantime.
     private Long configurationVersionId;
 
-    // User-facing assessment metadata.
     private String name;
     private String description;
 
-    // Contact details captured for the assessed recipient/context.
     private String contactName;
     private String email;
     private String telephone;
     private String department;
 
-    // Selected answers for the recipient-assessment questionnaire.
     private List<AnswerRequestDTO> answers;
 }

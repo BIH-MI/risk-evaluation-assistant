@@ -4,22 +4,17 @@ import lombok.Data;
 import java.util.Map;
 
 /**
- * Request DTO for one framework matrix rule.
- *
- * <p>A matrix rule says: when the listed categories classify into the listed
- * bands, use this {@code contextRisk} value as the attack probability input
- * for the final anonymization calculation.</p>
+ * One rule of the risk matrix in a configuration request. If the categories are in the listed
+ * bands, {@code contextRisk} is used as the attack probability.
  */
 @Data
 public class RiskMatrixRequestDTO {
-    // Existing matrix row ID when updating; omitted when creating a new row.
+    // Not used; every save creates new rules.
     private Long id;
 
-    // Dynamic category-to-band conditions, e.g. {"CONTROLS": "LOW",
-    // "LIKELIHOOD": "HIGH"}. Category codes and band labels must match the
-    // configuration exactly after normalization.
+    // Required band for each category code, e.g. {"CONTROLS": "LOW", "LIKELIHOOD": "HIGH"}. Upper
+    // and lower case and surrounding spaces do not matter.
     private Map<String, String> conditions;
 
-    // Matrix output used as P_attack/context risk by the computation service.
     private Double contextRisk;
 }

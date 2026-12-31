@@ -13,12 +13,7 @@ import org.hibernate.annotations.OnDeleteAction;
 import java.util.*;
 
 /**
- * Represents a collection of data tables, forming a complete dataset.
- * This is a top-level entity that extends EditableEntity to track
- * creation metadata and versions.
- *
- * <p>A dataset is the data-side aggregate root. It owns its table schema and
- * can have multiple framework-specific dataset assessments.</p>
+ * A dataset with its tables. Several assessments can refer to it.
  */
 @Getter
 @Setter
@@ -34,13 +29,11 @@ public class Dataset extends EditableEntity implements Shareable {
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Set<String> sharedUsernames = new HashSet<>();
 
-    // Physical/logical tables that make up this dataset.
     @OneToMany(mappedBy = "dataset", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     @OnDelete(action = OnDeleteAction.CASCADE)
     private List<DatasetTable> tables = new ArrayList<>();
 
-    // Assessments of this dataset under one or more risk configurations.
     @OneToMany(mappedBy = "dataset", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     @OnDelete(action = OnDeleteAction.CASCADE)

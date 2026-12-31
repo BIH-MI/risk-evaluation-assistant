@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Request payload for creating or editing an attribute scoring system.
+ * Request for creating or updating an attribute scoring system.
  */
 @Data
 @NoArgsConstructor

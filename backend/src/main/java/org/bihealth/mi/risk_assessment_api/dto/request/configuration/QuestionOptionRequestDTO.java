@@ -5,29 +5,26 @@ import lombok.Data;
 import java.util.Map;
 
 /**
- * Request DTO for one selectable answer option inside a configuration question.
- *
- * <p>Options carry the score used by the risk computation service when a user
- * selects the answer in a dataset or recipient assessment.</p>
+ * One answer option of a question in a configuration request.
  */
 @Data
 public class QuestionOptionRequestDTO {
-    // Stable option code used by conditional questions and configuration editing.
+    // Not used; options are not stored with a code.
     private String code;
 
-    // Default display text shown when no translation is selected.
+    // Text that is shown if there is no translation.
     private String text;
 
-    // Optional localized labels keyed by language code, e.g. "en" or "de".
+    // Translations by language code, e.g. "en" or "de".
     private Map<String, String> textTranslations;
 
-    // Raw option score before question/category normalization.
+    // Score before the question weight and the normalization are applied.
     @JsonAlias("score")
     private double riskLevel;
 
-    // True when selecting this option should flag the category as high risk.
+    // True if selecting this option assigns the worst class to the category.
     private boolean isHighRiskTrigger;
 
-    // Optional impact label carried by framework-specific options.
+    // POSITIVE, NEUTRAL, or NEGATIVE. Only used to count the answers for the report.
     private String impact;
 }

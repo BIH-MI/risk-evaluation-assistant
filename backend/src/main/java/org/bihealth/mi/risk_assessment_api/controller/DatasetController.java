@@ -32,20 +32,13 @@ public class DatasetController {
     private final DatasetService datasetService;
     private final DatasetAssessmentService datasetAssessmentService;
 
-    /**
-     * Creates the controller with separate services for dataset metadata and
-     * dataset assessment workflows.
-     */
     public DatasetController(DatasetService datasetService, DatasetAssessmentService datasetAssessmentService) {
         this.datasetService = datasetService;
         this.datasetAssessmentService = datasetAssessmentService;
     }
 
     /**
-     * Returns all datasets visible to the current user.
-     *
-     * <p>Admins can see all datasets; regular users are limited by ownership or
-     * sharing rules enforced in {@link DatasetService}.</p>
+     * Returns the datasets that the user can view.
      */
     @GetMapping
     public ResponseEntity<List<DatasetResponseDTO>> getAllDatasets(JwtAuthenticationToken token) {
@@ -54,9 +47,6 @@ public class DatasetController {
         return ResponseEntity.ok(datasetService.findDatasets(username, isAdmin));
     }
 
-    /**
-     * Creates a new dataset owned by the authenticated user.
-     */
     @PostMapping
     public ResponseEntity<DatasetResponseDTO> addDataset(
             @Validated @RequestBody DatasetRequestDTO dto,
@@ -68,8 +58,7 @@ public class DatasetController {
     }
 
     /**
-     * Updates dataset metadata and table definitions for a dataset the user can
-     * edit.
+     * Updates a dataset with its tables and attributes.
      */
     @PutMapping("/{id}")
     public ResponseEntity<DatasetResponseDTO> updateDataset(
@@ -116,13 +105,10 @@ public class DatasetController {
         return ResponseEntity.noContent().build();
     }
 
-    // ------------------------------------------------------------------------
-    // Dataset-level assessments
-    // ------------------------------------------------------------------------
+    // Assessments of datasets
 
     /**
-     * Returns all dataset assessments visible to the authenticated user,
-     * regardless of parent dataset.
+     * Returns the assessments of all datasets that the user can view.
      */
     @GetMapping("/assessments")
     public ResponseEntity<List<DatasetAssessmentResponseDTO>> getAllDatasetAssessments(
@@ -136,9 +122,6 @@ public class DatasetController {
         return ResponseEntity.ok(dtos);
     }
 
-    /**
-     * Returns the assessments attached to a specific dataset.
-     */
     @GetMapping("/{datasetId}/assessments")
     public ResponseEntity<List<DatasetAssessmentResponseDTO>> getAssessmentsForDataset(
             @PathVariable Long datasetId,
@@ -152,9 +135,6 @@ public class DatasetController {
         return ResponseEntity.ok(dtos);
     }
 
-    /**
-     * Creates a framework-specific assessment for the selected dataset.
-     */
     @PostMapping("/{datasetId}/assessments")
     public ResponseEntity<DatasetAssessmentResponseDTO> addDatasetAssessment(
             @PathVariable Long datasetId,
@@ -169,9 +149,6 @@ public class DatasetController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
-    /**
-     * Replaces the answers and metadata for an existing dataset assessment.
-     */
     @PutMapping("/{datasetId}/assessments/{assessmentId}")
     public ResponseEntity<DatasetAssessmentResponseDTO> updateDatasetAssessment(
             @PathVariable Long datasetId,

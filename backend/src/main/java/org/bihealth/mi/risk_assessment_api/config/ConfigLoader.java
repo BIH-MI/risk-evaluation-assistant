@@ -37,14 +37,11 @@ import java.util.stream.Collectors;
 import static org.bihealth.mi.risk_assessment_api.utils.RiskModelRules.normalizeKey;
 
 /**
- * Loads the bundled risk framework definitions before any sample data is created.
+ * Loads the bundled risk configurations. It runs before the example data is created.
  *
- * <p>The JSON files in {@code src/main/resources/data} describe complete
- * {@link Configuration}: risk categories, risk bands,
- * questionnaire questions/options, matrices, and re-identification thresholds.
- * This loader turns those JSON documents into persistent JPA entities and
- * verifies that all cross-references used later by the computation service are
- * valid.</p>
+ * <p>Each JSON file in {@code src/main/resources/data} describes a complete {@link Configuration}.
+ * The loader connects its entities and checks all references between them, so that a mistake in a
+ * file is found at startup and not during a calculation.</p>
  */
 @Component
 @Order(1)
@@ -61,7 +58,6 @@ public class ConfigLoader implements CommandLineRunner {
     private final ConfigurationService configurationService;
     private final ObjectMapper objectMapper;
 
-    // Matches every bundled framework JSON file on the application classpath.
     private static final String CONFIG_DIR_PATTERN = "classpath*:data/*.json";
 
     // El Emam risk model and description that were bundled before the IPC 2025
@@ -108,8 +104,8 @@ public class ConfigLoader implements CommandLineRunner {
             """.lines().toList();
 
     /**
-     * Uses a private ObjectMapper copy so lenient seed-file parsing is limited
-     * to this loader and does not weaken JSON handling in the rest of the app.
+     * The files are read with a separate copy of the ObjectMapper. Its less strict settings must
+     * not apply to the rest of REA.
      */
     public ConfigLoader(
             RiskConfigurationRepository configRepo,
@@ -141,8 +137,6 @@ public class ConfigLoader implements CommandLineRunner {
     public void run(String... args) throws Exception {
         System.out.println("Starting Universal Framework Config Loader...");
 
-        // Discover all bundled framework files. ConfigLoader is @Order(1), so
-        // these configurations exist before DataLoader creates demo assessments.
         ResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
         Resource[] resources = resolver.getResources(CONFIG_DIR_PATTERN);
 
@@ -151,15 +145,14 @@ public class ConfigLoader implements CommandLineRunner {
             return;
         }
 
-        // Keep startup deterministic across operating systems and classpath
-        // implementations; resource discovery order is otherwise unspecified.
+        // The files are found in no particular order. They are sorted, so that every start does the
+        // same.
         Arrays.sort(resources, Comparator.comparing(Resource::getFilename, Comparator.nullsLast(String::compareTo)));
 
-        // The seed loader is idempotent by configuration name. Existing records
-        // are left untouched so local edits made through the application are not
-        // overwritten on each restart. The only exceptions are the one-time update
-        // of a superseded bundled risk model, missing question positions, and missing
-        // provenance. Corrections and the revised SPHN policy are only offered as a draft.
+        // A configuration that already exists is not overwritten, because administrators may have
+        // changed it. The only exceptions are the one-time update of a superseded risk model,
+        // missing question positions, and missing provenance. Corrections and the revised SPHN
+        // policy are only offered as a draft.
         List<Configuration> existingConfigs = configRepo.findAll();
         backfillLegacyVersions(existingConfigs);
         backfillAssessmentConfigurationVersions();
@@ -278,18 +271,13 @@ public class ConfigLoader implements CommandLineRunner {
     private void loadConfig(Resource resource, Set<String> existingConfigNames) {
         try (InputStream is = resource.getInputStream()) {
 
-            // Deserialize the JSON into the domain model. Jackson creates the
-            // object graph, but it does not know about every JPA back-reference
-            // that must be set before saving.
             Configuration config = objectMapper.readValue(is, Configuration.class);
 
-            // Seed configurations must satisfy audit constraints and should be
-            // immediately selectable by users.
             config.setCreatorUsername("admin");
             config.setActive(true);
 
-            // Validate references before the aggregate is written. A malformed
-            // framework would otherwise fail much later during risk computation.
+            // This check comes first. Otherwise, a mistake in the file would only be noticed during
+            // a risk calculation.
             linkAndValidateConfig(config, resource.getFilename());
             restoreQuestionOrder(config);
 
@@ -312,8 +300,8 @@ public class ConfigLoader implements CommandLineRunner {
         } catch (Exception e) {
             System.err.println("   ❌ Failed to load file '" + resource.getFilename() + "': " + e.getMessage());
             e.printStackTrace();
-            // Startup should fail loudly if a bundled framework cannot be loaded:
-            // continuing would produce incomplete or misleading risk results.
+            // REA must not start with a missing configuration, because its results would be
+            // incomplete.
             throw new IllegalStateException("Failed to load bundled configuration '" + resource.getFilename() + "'.", e);
         }
     }
@@ -372,7 +360,8 @@ public class ConfigLoader implements CommandLineRunner {
         List<String> bundledRiskModel = RiskModelRules.signature(
                 bundled.getRiskCategories(), bundled.getRiskMatrices(), bundled.getReidThresholds());
 
-        // This one-time update predates correction drafts and belongs only to El Emam.
+        // This one-time update only applies to El Emam. It publishes the new version directly,
+        // because databases with the old risk model are older than the drafts.
         if ("El Emam Risk Exposure Model".equals(bundled.getName())
                 && usesSupersededRiskModel(existing, current, bundledRiskModel)) {
             replaceRiskModel(existing, current, bundled);
@@ -384,13 +373,12 @@ public class ConfigLoader implements CommandLineRunner {
     }
 
     /**
-     * Adds one draft with all changes that REA proposes for a bundled configuration:
-     * corrections of superseded content and the revised SPHN policy. An administrator decides
-     * whether to publish it. Until then, the published version and all assessments stay as
-     * they are.
+     * Adds one draft with all changes that REA proposes for a bundled configuration: corrections of
+     * superseded content and the revised SPHN policy. An administrator decides whether to publish
+     * it. Until then, the published version and all assessments stay as they are.
      *
-     * <p>An administrator's draft takes precedence. Check for remaining corrections
-     * after it has been published, without modifying it on startup.</p>
+     * <p>An existing draft of an administrator is never changed. Remaining corrections are offered
+     * after it has been published.</p>
      */
     private void offerDraft(Configuration existing, Configuration bundled, List<String> bundledRiskModel) {
         boolean hasDraft = existing.getVersions().stream().anyMatch(ConfigurationVersion::isDraft);
@@ -440,18 +428,16 @@ public class ConfigLoader implements CommandLineRunner {
     }
 
     /**
-     * Rebuilds the bidirectional entity links that are implicit in the JSON file
-     * and validates category references used by questions, matrices, and
-     * thresholds.
+     * Sets the references between the entities, which the JSON file does not contain in both
+     * directions. It also checks the category codes of the questions, matrix rules, and thresholds.
      */
     private void linkAndValidateConfig(Configuration config, String filename) {
         if (config.getRiskCategories() == null || config.getRiskCategories().isEmpty()) {
             throw new IllegalStateException("Configuration '" + config.getName() + "' in " + filename + " has no risk categories.");
         }
 
-        // Build a normalized category lookup because JSON references sometimes
-        // differ only by case or surrounding whitespace. The normalized key is
-        // used only for matching; persisted codes remain exactly as configured.
+        // Codes in the file may differ in case or surrounding spaces. The normalized code is only
+        // used for the comparison; the original one is stored.
         Map<String, RiskCategory> categoryMap = config.getRiskCategories().stream()
                 .peek(cat -> {
                     cat.setConfiguration(config);
@@ -472,8 +458,6 @@ public class ConfigLoader implements CommandLineRunner {
 
         if (config.getQuestions() != null) {
             for (Question q : config.getQuestions()) {
-                // Questions store categoryCode in JSON for readability. At load
-                // time that code is resolved to the actual RiskCategory entity.
                 q.setConfiguration(config);
 
                 RiskCategory mappedCategory = categoryMap.get(normalizeKey(q.getCategoryCode()));
@@ -485,9 +469,6 @@ public class ConfigLoader implements CommandLineRunner {
 
                 if (q.getOptions() != null) {
                     for (QuestionOption opt : q.getOptions()) {
-                        // Required for JPA cascade persistence and for later
-                        // answer creation that expects each option to know its
-                        // owning question.
                         opt.setQuestion(q);
                     }
                 }
@@ -499,12 +480,8 @@ public class ConfigLoader implements CommandLineRunner {
     }
 
     /**
-     * Ensures each configured matrix condition points to an existing category
-     * and to a valid band label within that category.
-     *
-     * <p>The computation service uses these matrices to convert normalized
-     * CONTROLS/LIKELIHOOD/IMPACT classifications into the final context-risk
-     * value, so misspelled labels must be rejected at startup.</p>
+     * Checks that every matrix condition refers to an existing category and to one of its bands. A
+     * misspelled label would never match during a calculation.
      */
     private void validateMatrices(Configuration config, Map<String, RiskCategory> categoryMap, String filename) {
         if (config.getRiskMatrices() == null) {
@@ -535,13 +512,8 @@ public class ConfigLoader implements CommandLineRunner {
     }
 
     /**
-     * Ensures every re-identification threshold can be selected by the dataset
-     * IMPACT classification.
-     *
-     * <p>During risk calculation, the dataset answers determine an IMPACT band;
-     * the matching threshold supplies {@code T} in {@code R = min(1, T / P_attack)}.
-     * If a threshold label does not match an IMPACT band, the calculation cannot
-     * select the intended threshold.</p>
+     * Checks that every threshold refers to a band of the impact category. Otherwise, the
+     * calculation could not find T for {@code R = min(1, T / P_attack)}.
      */
     private void validateThresholds(Configuration config, Map<String, RiskCategory> categoryMap, String filename) {
         if (config.getReidThresholds() == null) {

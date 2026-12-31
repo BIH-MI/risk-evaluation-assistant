@@ -182,7 +182,7 @@ public class DemoRecipientSeeder {
         return recipients.stream()
                 .filter(recipient -> sameName(recipient.getName(), name) || sameName(recipient.getName(), oldName))
                 .findFirst()
-                // Retain a renamed demo recipient when its seeded assessment still identifies it.
+                // A renamed demo recipient is still recognized by its assessment.
                 .or(() -> recipients.stream()
                         .filter(recipient -> hasElEmamAssessment(recipient, name) || hasElEmamAssessment(recipient, oldName))
                         .findFirst())

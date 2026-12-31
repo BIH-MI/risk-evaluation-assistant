@@ -48,16 +48,15 @@ import java.util.stream.Collectors;
 import static org.bihealth.mi.risk_assessment_api.utils.RiskModelRules.normalizeKey;
 
 /**
- * Service that owns the lifecycle of risk framework configurations.
+ * Manages risk configurations with their versions and drafts.
  *
- * <p>The root configuration is mutable metadata. The actual framework content
- * is stored in {@link ConfigurationVersion} rows. Published versions are immutable,
- * so later edits do not change questions, options, matrices, bands, or thresholds
- * used by saved assessments.</p>
+ * <p>The content of a configuration is stored in {@link ConfigurationVersion}. Published versions
+ * are never changed, so later edits do not affect the questions, options, bands, matrix rules, and
+ * thresholds of saved assessments.</p>
  *
- * <p>Changes are prepared in a draft next to the published version. Only administrators
- * see it. It affects neither assessments nor their reviews until it is published and
- * thereby becomes the current version.</p>
+ * <p>Changes are prepared in a draft next to the published version. Only administrators see it. It
+ * affects neither assessments nor their reviews until it is published and thereby becomes the
+ * current version.</p>
  */
 @Service
 @Transactional

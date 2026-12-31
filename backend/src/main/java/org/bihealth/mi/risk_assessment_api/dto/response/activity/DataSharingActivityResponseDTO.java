@@ -14,16 +14,13 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Represents a DataSharingActivity in a client-friendly format for API responses.
- * This DTO flattens some of the nested entity structure to provide key information
- * from linked assessments directly.
+ * Response with a data sharing activity and the names of the records it uses.
  */
 @Getter
 public class DataSharingActivityResponseDTO extends EditableRecordResponseDTO {
     private final ReleaseModel releaseModel;
     private final Set<String> sharedUsernames;
 
-    // Flattened dataset-assessment references for list/detail views.
     private Long datasetId;
     private Long datasetAssessmentId;
     private Long datasetAssessmentVersion;
@@ -33,8 +30,7 @@ public class DataSharingActivityResponseDTO extends EditableRecordResponseDTO {
     private Long recipientId;
     private String recipientName;
 
-    // Flattened recipient-assessment references for list/detail views. They are
-    // null for releases without a recipient assessment.
+    // Null for releases without a recipient assessment.
     private Long recipientAssessmentId;
     private Long recipientAssessmentVersion;
     private String recipientAssessmentName;
@@ -52,13 +48,9 @@ public class DataSharingActivityResponseDTO extends EditableRecordResponseDTO {
     // Saved replacement for the configured risk threshold; null means none.
     private final Double manualRiskThreshold;
 
-    // Optional activity-specific overrides of dataset table/attribute scores.
+    // Ratings that apply only to this activity and replace those of the dataset assessment.
     private final List<DataSharingActivityTableAssessmentResponseDTO> tableAssessments;
 
-    /**
-     * Maps an activity entity and its linked assessments into a frontend-friendly
-     * response without exposing the full nested JPA graph.
-     */
     public DataSharingActivityResponseDTO(
             DataSharingActivity act,
             Permissions permissions,

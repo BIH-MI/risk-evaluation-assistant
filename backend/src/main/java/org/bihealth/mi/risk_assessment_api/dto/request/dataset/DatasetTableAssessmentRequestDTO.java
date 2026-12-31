@@ -7,18 +7,17 @@ import lombok.AllArgsConstructor;
 import java.util.List;
 
 /**
- * Represents the assessment of a single table within a larger dataset assessment request.
+ * Attribute ratings of one table in a dataset assessment request.
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class DatasetTableAssessmentRequestDTO {
-    // Existing table assessment ID when updating.
+    // Not used; tableId identifies the entry.
     private Long id;
 
-    // DatasetTable ID being assessed.
+    // ID of the rated table (DatasetTable).
     private Long tableId;
 
-    // Attribute-level assessments nested under this table assessment.
     private List<DatasetTableAssessmentAttributeRequestDTO> attributes;
 }

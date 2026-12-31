@@ -10,31 +10,23 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 /**
- * Represents the assessed risk scores for a single attribute (column) within a DatasetTableAssessment.
- * This stores the "default" risk profile for a column.
- *
- * <p>The four metric fields use the common S/R/A/D scale: sensitivity,
- * replicability, availability, and distinguishability. Direct identifiers are
- * handled separately because they do not need all metric values.</p>
+ * Rating of one attribute in a dataset assessment. Activities can replace it with their own rating.
  */
 @Getter
 @Setter
 @Entity
 @Table(name = "dataset_table_assessment_attributes")
 public class DatasetTableAssessmentAttribute implements AttributeRating {
-    // Database primary key for this attribute assessment.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", updatable = false, nullable = false)
     private Long id;
 
-    // Parent table assessment.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "assessment_id", nullable = false)
     @JsonBackReference
     private DatasetTableAssessment assessment;
 
-    // Dataset column being assessed.
      @ManyToOne(fetch = FetchType.LAZY)
      @JoinColumn(name = "dataset_table_attribute_id", nullable = false)
      @JsonBackReference
@@ -44,7 +36,7 @@ public class DatasetTableAssessmentAttribute implements AttributeRating {
     @Column(name = "is_direct_identifier", nullable = false)
     private boolean isDirectIdentifier;
 
-    // Metric values are nullable for direct identifiers where S/R/A/D scoring is not applicable.
+    // The ratings are null for direct identifiers and excluded columns, which are not rated.
     @Column(name = "sensitivity", nullable = true)
     private Double sensitivity;
 

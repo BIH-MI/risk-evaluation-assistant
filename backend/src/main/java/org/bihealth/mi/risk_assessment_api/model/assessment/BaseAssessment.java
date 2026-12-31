@@ -21,12 +21,8 @@ import java.util.Map;
 
 
 /**
- * An abstract base entity for all types of assessments (e.g., for Datasets or Recipients).
- *
- * <p>Every assessment is interpreted through exactly one configuration and owns
- * a set of questionnaire answers. Joined inheritance keeps common assessment
- * data in the base table while dataset/recipient-specific fields live in their
- * own tables.</p>
+ * Common fields of dataset and recipient assessments: the configuration and the answers to its
+ * questions.
  */
 @Getter
 @Setter
@@ -34,12 +30,12 @@ import java.util.Map;
 @Inheritance(strategy = InheritanceType.JOINED)
 public abstract class BaseAssessment extends EditableEntity {
 
-    // Framework configuration used to interpret this assessment's answers.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "configuration_id", nullable = false)
     private Configuration configuration;
 
-    // Immutable configuration version used to interpret this assessment.
+    // The version stays the same when the configuration is changed. It is null for assessments from
+    // before versions were recorded.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "configuration_version_id")
     private ConfigurationVersion configurationVersion;
@@ -49,7 +45,6 @@ public abstract class BaseAssessment extends EditableEntity {
     @Column(name = "original_assessment_id")
     private Long originalAssessmentId;
 
-    // Selected answers for the configuration questions relevant to this assessment.
     @OneToMany(mappedBy = "assessment", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     @OnDelete(action = OnDeleteAction.CASCADE)

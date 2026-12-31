@@ -14,12 +14,7 @@ import org.hibernate.annotations.OnDeleteAction;
 import java.util.*;
 
 /**
- * Represents a data recipient, typically an organization or research group.
- * Extends EditableEntity to track creation metadata and versions.
- *
- * <p>A recipient is the context-side aggregate root. It can have multiple
- * framework-specific recipient assessments that describe legal, contractual,
- * organizational, or attack-likelihood factors.</p>
+ * An organization or group that receives data. Several assessments can refer to it.
  */
 @Getter
 @Setter
@@ -37,16 +32,13 @@ public class Recipient extends EditableEntity implements Shareable {
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Set<String> sharedUsernames = new HashSet<>();
 
-    // Organization or group that will receive the data.
     @Column(name = "organization", nullable = false)
     @NotNull
     private String organization;
 
-    // Optional URL for the recipient organization.
     @Column(name = "organization_link", length = 255)
     private String organizationLink;
 
-    // Assessments of this recipient under one or more risk configurations.
     @OneToMany(mappedBy = "recipient", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     @OnDelete(action = OnDeleteAction.CASCADE)

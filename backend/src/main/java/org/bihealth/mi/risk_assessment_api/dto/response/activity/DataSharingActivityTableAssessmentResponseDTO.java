@@ -10,30 +10,21 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Represents an activity-specific table assessment in an API response.
- * This shows the risk score overrides for a single table within a sharing activity.
+ * Attribute ratings of one table that apply only to this activity.
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class DataSharingActivityTableAssessmentResponseDTO {
-    // Activity-specific table assessment ID.
     private Long id;
 
-    // DatasetTableAssessment ID this override is based on.
+    // ID of the table assessment in the dataset assessment, not of the table itself.
     private Long tableId;
 
-    // Display name of the underlying dataset table.
     private String tableName;
 
-    // Activity-specific attribute overrides for this table.
     private List<DataSharingActivityTableAttributeAssessmentResponseDTO> attributes;
 
-    /**
-     * Constructor to map a DataSharingActivityTableAssessment entity to this DTO.
-     *
-     * @param ta The entity to map from.
-     */
     public DataSharingActivityTableAssessmentResponseDTO(
             DataSharingActivityTableAssessment ta
     ) {

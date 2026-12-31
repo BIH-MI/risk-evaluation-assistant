@@ -34,11 +34,7 @@ import java.util.stream.Collectors;
 import static org.bihealth.mi.risk_assessment_api.utils.RiskModelRules.DATASET_PHASE;
 
 /**
- * Service for dataset-level assessment workflows.
- *
- * <p>Dataset assessments combine framework questionnaire answers with
- * table/attribute metadata. These records provide the data-side inputs for the
- * risk calculation, i.e. the IMPACT category.</p>
+ * Manages the assessments of datasets.
  */
 @Service
 @Transactional
@@ -50,7 +46,6 @@ public class DatasetAssessmentService {
     private final ConfigurationService configurationService;
     private final AttributeScoringSystemService attributeScoringSystemService;
 
-    // Activities that depend on an assessment.
     private final DependentActivityService dependentActivityService;
 
     /**

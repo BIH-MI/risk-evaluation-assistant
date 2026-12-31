@@ -14,18 +14,19 @@ show_help() {
   cat << 'END'
 Usage: ./run_all.sh [input file]
 
-Runs the complete analysis and creates output/report.html.
+Runs the complete analysis and creates output/report.html. Existing results in output are deleted.
 
   input file   Path to LEOSS_dataset_v3.csv. The default is data/LEOSS_dataset_v3.csv.
   --help       Shows this text.
 
 Other commands:
 
-  ./run.sh [input file]             Creates only the four anonymized releases.
-  Rscript analysis/run_analysis.R   Creates the figures, the tables and the report again from
-                                    existing results. This command does not need the dataset.
+  ./run.sh [input file]
+               Creates only the four anonymized datasets.
+  Rscript --vanilla analysis/run_analysis.R
+               Creates the figures, tables and report again from existing results, without the dataset.
 
-README.md describes the required software and the results.
+README.md describes the required software and the generated files.
 END
 }
 

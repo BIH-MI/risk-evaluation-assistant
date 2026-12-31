@@ -64,7 +64,7 @@
 			<scope>provided</scope>
 		</dependency>
 
-		<!-- ModelMapper (optional) -->
+		<!-- ModelMapper -->
 		<dependency>
 			<groupId>org.modelmapper</groupId>
 			<artifactId>modelmapper</artifactId>
@@ -98,7 +98,7 @@
 
 	<build>
 		<plugins>
-			<!-- Enable MapStruct annotation processing -->
+			<!-- Annotation processors of MapStruct and Lombok -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>

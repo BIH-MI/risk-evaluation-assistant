@@ -15,21 +15,21 @@
     </#if>
 </head>
 <body>
-    <#-- MAIN LAYOUT -->
+    <#-- Layout of all pages -->
     <div class="rea-layout">
         <div class="rea-card">
             <#-- Logo centred on the card's top edge. Same artwork as the React app's logo
                  (frontend/src/assets/images/favicon.png), scaled down to 320 px -->
             <img class="rea-logo" src="${url.resourcesPath}/img/logo.png" alt="Risk Evaluation Assistant" width="160" height="160">
 
-            <#-- Keycloak System Alerts (Errors, Success) -->
+            <#-- Messages of Keycloak, such as errors -->
             <#if displayMessage && message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
                 <div class="rea-alert rea-alert-${message.type}">
                     ${kcSanitize(message.summary)?no_esc}
                 </div>
             </#if>
 
-            <#-- Inject Login, Register, or Reset content here -->
+            <#-- Content of the individual page -->
             <#nested "form">
         </div>
     </div>

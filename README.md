@@ -90,6 +90,10 @@ A production installation requires an appropriate security configuration. Before
 
 Back up the PostgreSQL data and the Keycloak accounts before you update an existing installation or replace its containers.
 
+## Example
+
+A standalone example demonstrates how to apply REA's anonymization requirements with the ARX Java API. It uses a dataset derived from the LEOSS Public Use File. See the [LEOSS anonymization example](./examples/leoss-arx/).
+
 ## Developer Documentation
 
 - [Frontend](./frontend/README.md)

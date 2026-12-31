@@ -1,0 +1,124 @@
+# Verifies the releases of ARX and creates the figures, the tables and the report.
+#
+#   Rscript analysis/run_analysis.R
+#     Creates the figures, the tables and the report from the existing results. This form does not
+#     need the dataset. It stops if the results do not belong to the current files.
+#
+#   Rscript analysis/run_analysis.R <input file>
+#     Calculates the results first. run_all.sh uses this form after the two Java programs.
+#
+# Start both forms in the folder examples/leoss-arx.
+
+if (!file.exists("analysis/run_analysis.R")) {
+  stop("Start this script in the folder examples/leoss-arx.", call. = FALSE)
+}
+# The sorting order and the special characters must not depend on the language settings of a computer.
+invisible(Sys.setlocale("LC_COLLATE", "C"))
+for (locale in c("C.UTF-8", "en_US.UTF-8")) {
+  if (!l10n_info()[["UTF-8"]]) suppressWarnings(Sys.setlocale("LC_CTYPE", locale))
+}
+
+source("analysis/packages.R")
+source("analysis/functions.R")
+source("analysis/figures.R")
+source("analysis/tables.R")
+
+start_step <- function(number, total, title) {
+  cat(sprintf("\n[%d/%d] %s\n", number, total, title))
+}
+
+# Calculates all results from the records and writes the aggregate values to output/results.
+calculate_results <- function(input) {
+  input_checksum <- sha256(input)
+  if (input_checksum != expected_input()) {
+    stop("The input file is not the dataset version of this analysis. See data/README.md.")
+  }
+  records <- read_records(input)
+  attributes <- read_attributes()
+  requirements <- read_requirements()
+  summary <- read_result("summary")
+
+  # run_all.sh has completed the first four of the eight steps.
+  start_step(5, 8, "Verifying the privacy risks in R")
+  releases <- lapply(seq_len(nrow(requirements)), function(i) {
+    verify_release(requirements[i, ], records, attributes, summary)
+  })
+  verification <- do.call(rbind, lapply(releases, `[[`, "result"))
+  candidates <- read_result("candidates")
+  verify_candidates(records, attributes, read_result("runs"), candidates, read_result("settings")$suppression_limit)
+  verify_selection(candidates)
+  original_sizes <- class_sizes(class_keys(records, quasi_identifiers(attributes)$column))
+  write_result(verification, "verification")
+  write_result(summarize_classes(original_sizes), "original")
+  write_result(rbind(class_size_distribution("original", original_sizes),
+                     do.call(rbind, lapply(releases, `[[`, "distribution"))), "class_sizes")
+  write_result(summarize_experiments(requirements, summary, verification), "experiments")
+  cat(nrow(requirements), "releases and", number(nrow(candidates)), "evaluations confirmed without ARX\n")
+  differences <- compare_with_reference(summary)
+  cat(if (length(differences) == 0) "The primary results are equal to the reference results.\n" else
+    paste0("Note: The primary results differ from results/summary.csv in: ", paste(differences, collapse = ", "), "\n"))
+
+  start_step(6, 8, "Estimating the statistical utility")
+  regressions <- lapply(releases, function(release) {
+    rbind(fit_regression(release$result$dataset, "original", records[release$retained, ]),
+          fit_regression(release$result$dataset, "released", release$release))
+  })
+  regression <- rbind(fit_regression("original", "original", records), do.call(rbind, regressions))
+  write_result(regression, "regression")
+  cat(nrow(regression) / 2, "logistic regressions estimated\n")
+
+  write_result(describe_environment(input_checksum, differences), "environment")
+  write_result(checksums(input_checksum), "checksums")
+}
+
+# The report is created from a temporary copy, so that no intermediate files remain in this folder.
+create_report <- function() {
+  folder <- tempfile("report")
+  dir.create(folder)
+  file.copy(c("analysis/report.Rmd", "analysis/references.bib"), folder)
+  rmarkdown::render(file.path(folder, "report.Rmd"), output_dir = normalizePath("output"), knit_root_dir = getwd(),
+                    envir = new.env(), quiet = TRUE)
+  write_session_info("output/sessionInfo.txt")
+}
+
+print_summary <- function(results, figures, tables) {
+  met <- results$verification$risk_limit_met & results$verification$class_size_met
+  cat(sprintf(paste(
+    "",
+    "Primary experiments:         %d of %d meet their requirement",
+    "Evaluated transformations:   %s (%d requirements, %d combinations of levels each)",
+    "Sensitivity configurations:  %d",
+    "Figures and tables:          %d and %d",
+    "Privacy verification:        passed, the risks in R and Java are equal",
+    "Report:                      output/report.html\n", sep = "\n"),
+    sum(met), length(met),
+    number(nrow(results$candidates)), nrow(results$runs), results$settings$combinations_of_levels,
+    sum(results$runs$analysis != "primary"),
+    length(figures), length(tables)))
+}
+
+main <- function(input) {
+  if (length(input) == 1) {
+    calculate_results(input)
+    steps <- 8
+  } else {
+    steps <- 3
+    start_step(1, steps, "Checking the existing results")
+    check_existing_results()
+    cat("The results belong to the current dataset version, configurations and programs.\n")
+  }
+  results <- read_all_results()
+  start_step(steps - 1, steps, "Creating the figures and tables")
+  figures <- create_figures(results)
+  tables <- create_tables(results)
+  save_figures(figures)
+  save_tables(tables)
+  start_step(steps, steps, "Rendering the HTML report")
+  create_report()
+  print_summary(results, figures, tables)
+}
+
+tryCatch(main(commandArgs(trailingOnly = TRUE)), error = function(e) {
+  message("Error: ", conditionMessage(e))
+  quit(status = 1)
+})

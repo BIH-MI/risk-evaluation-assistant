@@ -1,0 +1,369 @@
+---
+title: "Risk-based anonymization with REA and ARX"
+subtitle: "Evaluation with a modified version of the LEOSS Public Use File"
+date: "`r format(Sys.Date())`"
+bibliography: references.bib
+link-citations: true
+params:
+  figures: output/figures
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 1
+    number_sections: true
+    code_folding: hide
+    mathjax: null
+    pandoc_args: ["--mathml"]
+---
+
+```{css, echo = FALSE}
+h1 { font-size: 26px; margin-top: 40px; }
+h1.title { font-size: 34px; margin-top: 20px; }
+math { font-family: "STIX Two Math", "Cambria Math", math; font-size: 110%; }
+.result { margin: 28px 0; }
+.result .scroll { overflow-x: auto; }
+.result table { font-size: 13px; }
+.result caption, p.caption { color: #191919; font-size: 14px; text-align: left; }
+.result .note { color: #666666; font-size: 13px; }
+```
+
+```{r setup, include = FALSE}
+# run_analysis.R creates this report. It has already loaded the packages of the lock file.
+source("analysis/functions.R")
+source("analysis/figures.R")
+source("analysis/tables.R")
+
+knitr::opts_chunk$set(echo = FALSE)
+
+# No value in the text is written by hand. All values come from the result files.
+results <- read_all_results()
+figures <- create_figures(results)
+tables <- create_tables(results)
+settings <- results$settings
+original <- results$original
+
+experiments <- label_runs(results)
+rownames(experiments) <- experiments$run
+trusted <- experiments["trusted_institute_el_emam", ]
+trusted_sphn <- experiments["trusted_institute_sphn", ]
+open_el_emam <- experiments["open_data_release_el_emam", ]
+open_sphn <- experiments["open_data_release_sphn", ]
+
+# Every run with its selected combination of levels.
+runs <- merge(results$runs, results$candidates[results$candidates$selected == "yes", ])
+runs$feasible_combinations <- as.vector(tapply(results$candidates$feasible == "yes", results$candidates$run, sum)[runs$run])
+runs$levels <- describe_transformation(runs)
+rownames(runs) <- runs$run
+runs_of <- function(analysis) {
+  rows <- runs[runs$analysis == analysis, ]
+  rows[order(-rows$risk_limit, rows$required_min_class_size), ]
+}
+maximum_runs <- runs_of("maximum_risk")
+average_runs <- runs_of("average_risk")
+class_runs <- runs_of("class_size")
+same_as_trusted <- average_runs$levels == runs[trusted$run, "levels"] &
+  average_runs$required_suppressed_records == trusted$suppressed_records
+
+# Without a limit for the average risk, the class size of the trusted institute is the only criterion.
+class_size_only <- maximum_runs[maximum_runs$required_min_class_size == trusted$min_class_size, ]
+class_size_candidates <- results$candidates[results$candidates$run == class_size_only$run & results$candidates$feasible == "yes", ]
+criteria <- compare_criteria(results)
+changes <- coefficient_changes(results$regression)
+largest_change <- changes[which.max(abs(changes$relative_change)), ]
+odds_ratios <- function(run, term) {
+  rows <- results$regression[results$regression$term == term, ]
+  c(original = rows$odds_ratio[rows$dataset == "original"],
+    released = rows$odds_ratio[rows$dataset == run & rows$values == "released"])
+}
+
+loss <- function(value) sprintf("%.3f", value)
+range_text <- function(values, format) paste(unique(format(range(values))), collapse = " to ")
+```
+
+```{r findings, include = FALSE}
+# The text explains the findings below. If a change of the requirements or of the settings leads to
+# other findings, the report stops here and does not show a wrong explanation.
+class_runs_of <- function(limit) class_runs[abs(class_runs$risk_limit - limit) < TOLERANCE, ]
+compared <- c("information_loss", "required_suppressed_records", "feasible_combinations", "levels")
+stopifnot(
+  "All releases meet their requirement." = all(experiments$risk_limit_met & experiments$class_size_met),
+  "The releases for the trusted institute are identical." = length(unique(results$verification$content_checksum[1:2])) == 1,
+  "The smallest class of the open data releases has the required size." =
+    all(experiments$achieved_min_class_size == experiments$min_class_size),
+  "The criteria have the described effects." =
+    identical(criteria$redundant, c(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE)) &&
+    identical(criteria$same_selection, c(TRUE, FALSE, TRUE, FALSE, FALSE, FALSE)),
+  "The two limits lead to different releases without a class size." = criteria$transformation_without[2] != criteria$transformation_without[4],
+  "Every requirement has a solution." = nrow(runs) == nrow(results$runs),
+  "A stricter limit for the maximum risk never leads to a lower loss." = !is.unsorted(maximum_runs$information_loss),
+  "The class sizes lead to the same results under both limits for the average risk." =
+    isTRUE(all.equal(class_runs_of(trusted$risk_threshold)[compared], class_runs_of(trusted_sphn$risk_threshold)[compared],
+                     check.attributes = FALSE)),
+  "The selected release changes only for the strictest limits." = identical(rle(same_as_trusted)$values, c(TRUE, FALSE)),
+  "No association changes its direction." = all(changes$same_direction),
+  "Suppression changes the coefficient of sex more than generalization." =
+    all(abs(changes$suppression) > abs(changes$generalization) | changes$term == "age"),
+  "A quadratic effect of age improves the regression." = results$regression$p_quadratic_age[1] < 0.001)
+```
+
+```{r output-functions, include = FALSE}
+# Raw HTML prevents Pandoc from reading characters such as * in a table as Markdown.
+show_table <- function(number) {
+  table <- tables[[number]]
+  caption <- sprintf("<strong>Table %d.</strong> %s.", number, htmltools::htmlEscape(table$title))
+  html <- knitr::kable(table$data, format = "html", table.attr = 'class="table table-condensed"')
+  html <- sub("<thead>", paste0("<caption>", caption, "</caption><thead>"), html, fixed = TRUE)
+  knitr::raw_html(sprintf('<div class="result" id="table-%d"><div class="scroll">%s</div><p class="note">%s</p></div>',
+                          number, html, htmltools::htmlEscape(table$note)))
+}
+
+show_figure <- function(number) {
+  figure <- figures[[number]]
+  image <- knitr::image_uri(file.path(params$figures, paste0(names(figures)[number], ".png")))
+  caption <- htmltools::htmlEscape(figure$caption, attribute = TRUE)
+  # The figure uses the full width of the page, but at most 125 pixels per printed inch.
+  knitr::raw_html(sprintf(paste0('<div class="result" id="figure-%d">',
+                                 '<img src="%s" alt="%s" style="width: 100%%; max-width: %dpx">',
+                                 '<p class="caption"><strong>Figure %d.</strong> %s</p></div>'),
+                          number, image, caption, round(125 * figure$width), number, caption))
+}
+```
+
+# Purpose and scope
+
+The Risk Evaluation Assistant (REA) supports decisions about the release of health data [@rea]. It assesses the attributes of a dataset and the context of a release and derives requirements for the anonymization. REA does not anonymize data. This report evaluates one example in which the requirements of REA are applied with an external tool, the ARX Data Anonymization Tool [@prasser2020]. It answers five questions:
+
+1. Do the released data meet the requirements of REA?
+2. How do two release scenarios and two risk configurations change the released data?
+3. Which privacy criteria determine the result?
+4. How much does the result depend on the requirements?
+5. How much does the anonymization change a simple statistical analysis?
+
+[Figure 1](#figure-1) shows the workflow. There is no technical interface between REA and ARX, and the requirements were copied by hand. ARX is only the means to apply them. This report does not compare anonymization tools. One example cannot validate the questions, weights, scores and limits of REA.
+
+```{r}
+show_figure(1)
+```
+
+# Dataset and preprocessing
+
+Three kinds of datasets have to be distinguished:
+
+- **Original LEOSS Public Use File.** It contains anonymized data of the Lean European Open Survey on SARS-CoV-2-Infected Patients [@jakob2021; @leoss_puf; @jakob2020]. This analysis does not use the file.
+- **Modified dataset.** The input of this analysis is a modified version of the LEOSS Public Use File with `r number(original$records)` records and `r nrow(results$attributes)` attributes. Its insurance numbers and exact dates of diagnosis are artificial. It is not the official Public Use File.
+- **Releases.** These are the four anonymized versions of the modified dataset, one for each requirement.
+
+Each record of the modified dataset represents one person. [Table 2](#table-2) shows how the attributes were classified in REA and how they were treated. The insurance number is a direct identifier and was removed before the anonymization. Age, sex and date of diagnosis are quasi-identifiers. All other attributes are released unchanged.
+
+All programs read the values as text. Values such as `n/a` and `unknown/missing` in the clinical attributes are treated as normal categories. No record was excluded and no value was imputed. The quasi-identifiers and the outcome of the regression have no missing values.
+
+```{r}
+show_table(2)
+```
+
+# REA assessment requirements
+
+**Scenarios.** Both scenarios belong to the example data of REA. In the scenario Trusted Institute, only an assessed academic institute with strong safeguards receives the data. In the scenario Open Data Release, everyone can access the data.
+
+**Configurations.** Each scenario was assessed with two risk configurations of REA. The El Emam Risk Exposure Model contains questions adapted from El Emam [-@elemam2008framework]. It uses the attack probabilities and risk limits of the guidelines from the Information and Privacy Commissioner of Ontario [-@ipc2025]. Its weights, scores and boundaries are choices of REA. The SPHN Risk Assessment Framework contains the questions and weights of the template from the Swiss Personalized Health Network [-@sphn2025]. Its boundaries, attack probabilities and risk limits are choices of REA. The class size of `r trusted$min_class_size` for non-public releases is a choice of REA in both configurations. The results are therefore not official results of these frameworks.
+
+**Requirements.** REA divides the accepted overall risk by the probability of an attack:
+
+$$\text{risk limit} = \min\left(1, \frac{\text{accepted overall risk}}{\text{probability of an attack}}\right)$$
+
+Within a configuration, both scenarios have the same accepted overall risk. It is `r percent(trusted$overall_risk)` in the El Emam configuration and `r percent(trusted_sphn$overall_risk)` in the SPHN configuration. The requirements of the scenarios still differ for two reasons ([Table 1](#table-1)):
+
+- For the trusted institute, the assessment leads to an attack probability of `r percent(trusted$attack_probability)` (El Emam) or `r percent(trusted_sphn$attack_probability)` (SPHN). For public data, REA assumes that an attack takes place. The same accepted risk then leads to a much lower limit.
+- For a non-public release, REA limits the average risk of all records. For a public release, it limits the maximum risk, so that the limit holds for every single record.
+
+For a public release, the limit determines the class size. It is the smallest whole number *k* with 1/*k* ≤ limit, which is `r open_el_emam$min_class_size` for `r percent(open_el_emam$risk_threshold)` and `r open_sphn$min_class_size` for `r percent(open_sphn$risk_threshold)`. For a non-public release, the class size of `r trusted$min_class_size` is a separate setting that does not follow from the limit.
+
+```{r}
+show_table(1)
+```
+
+# Mapping to ARX criteria
+
+Records with the same values of all quasi-identifiers form an equivalence class. The risk model assumes that each person has one record, that an attacker knows the quasi-identifiers of a person, and that this person is in the released data [@elemam2008]. Each record of a class with $n_i$ records then has the risk $1/n_i$. For $J$ classes with $N$ records in total, this leads to two measures:
+
+$$R_{\text{maximum}} = \frac{1}{\min_i \, n_i} \qquad\qquad R_{\text{average}} = \frac{1}{N} \sum_{i=1}^{J} n_i \cdot \frac{1}{n_i} = \frac{J}{N}$$
+
+The maximum risk is the risk of the records in the smallest class. The average risk is the share of all records that an attacker is expected to assign correctly [@dankar2010]. A low average risk can hide single records with a high risk. The maximum risk shows them, but not how many records are affected. If every class has at least $k$ records, the two measures are related as follows:
+
+$$R_{\text{average}} \le R_{\text{maximum}} \le \frac{1}{k}$$
+
+The requirements of REA were translated into two criteria of ARX [@prasser2016]:
+
+| Requirement of REA | Criterion in ARX | Used for |
+| :--- | :--- | :--- |
+| Class size of at least *k* | *k*-anonymity [@sweeney2002] | Trusted Institute |
+| Average risk of at most *t* | Limit for the average re-identification risk. ARX calls the combination with *k*-anonymity strict-average risk [@arxcriteria]. | Trusted Institute |
+| Maximum risk of at most *t* | *k*-anonymity with the smallest *k* for which 1/*k* ≤ *t* | Open Data Release |
+
+# Anonymization settings
+
+REA states what a release has to achieve, but not how. The following settings were chosen for this example and are the same in all runs:
+
+- **Generalization.** All values of an attribute are generalized to the same level. The levels in [Table 4](#table-4) lead to `r settings$combinations_of_levels` combinations.
+- **Suppression.** ARX may suppress up to `r percent(settings$suppression_limit)` of the records. Suppressed records are not part of a release.
+- **Information loss.** The loss of a value is the share of the other values of the attribute that belong to the same group [@iyengar2002]. It is 0 for an exact value and 1 for a removed or suppressed value. From the mean loss $L_a$ of each of the three quasi-identifiers, the information loss is calculated as $\left(\prod_a (1 + L_a)\right)^{1/3} - 1$.
+- **Search.** ARX uses its optimal search algorithm [@kohlmayer2012; @kohlmayer2015]. It selects the combination of levels that meets the requirement with the lowest information loss.
+
+ARX minimizes an internal score. Its documentation advises against using such scores to describe the quality of data, because they can deviate from the values of the model [@arxconfiguration]. For this reason, R calculated the information loss of all `r number(sum(results$candidates$feasible == "yes"))` feasible results from the definition above. The scores of ARX are equal to these values.
+
+# Primary results
+
+All four releases meet their requirement ([Table 3](#table-3)). They retain `r range_text(experiments$retained_records / original$records, result_percent)` of the records. `r if (is.na(results$environment$reference_differences) || results$environment$reference_differences == "") "The results are equal to the reference results in the repository." else paste0("The results differ from the reference results in the repository in: ", results$environment$reference_differences, ".")`
+
+```{r}
+show_table(3)
+```
+
+**Achieved risk.** The releases for the Trusted Institute have an average risk of `r result_percent(trusted$average_risk)`. This is far below the limits of `r percent(trusted$risk_threshold)` and `r percent(trusted_sphn$risk_threshold)` ([Figure 2](#figure-2)), because the class size and not the limit determines the result ([Section 10](#privacy-criterion-analysis)). The attributes have to be generalized until almost all rare combinations are part of a class with at least `r trusted$min_class_size` records. Most other classes are then much larger. Their mean size is `r sprintf("%.2f", trusted$average_class_size)`, and the average risk is the reciprocal of this value.
+
+The maximum risk of the open data releases is `r result_percent(open_el_emam$maximum_risk)` and `r result_percent(open_sphn$maximum_risk)`, close to the limits of `r percent(open_el_emam$risk_threshold)` and `r percent(open_sphn$risk_threshold)`. It depends only on the smallest class, which has exactly the required size in both releases. The remaining differences exist because the class size is a whole number.
+
+```{r}
+show_figure(2)
+```
+
+**Cost of the anonymization.** The requirements for public data increase the information loss from `r loss(trusted$information_loss)` to `r loss(open_el_emam$information_loss)` and `r loss(open_sphn$information_loss)` and the number of suppressed records from `r trusted$suppressed_records` to `r open_el_emam$suppressed_records` and `r open_sphn$suppressed_records` ([Figure 3](#figure-3)).
+
+```{r}
+show_figure(3)
+```
+
+**Transformations.** Both releases for the Trusted Institute contain the age in `r describe_level(trusted$age_level)` and the `r tolower(describe_level(trusted$diagnosis_date_level))` of the diagnosis ([Figure 4](#figure-4)). They contain the same records, regardless of the order. The two open data releases reach their requirement in different ways. The release for a class size of `r open_el_emam$min_class_size` contains the age in `r describe_level(open_el_emam$age_level)` and the `r tolower(describe_level(open_el_emam$diagnosis_date_level))` of the diagnosis. The release for a class size of `r open_sphn$min_class_size` contains the age in `r describe_level(open_sphn$age_level)`, but only the `r tolower(describe_level(open_sphn$diagnosis_date_level))`. A stricter requirement therefore does not make every attribute coarser. Sex is released unchanged in all four releases.
+
+```{r}
+show_figure(4)
+```
+
+# Independent privacy verification
+
+R read the released files and calculated all class sizes and risks from the records, without using values from ARX ([Table 5](#table-5)). It confirmed the following points for each release:
+
+- The release contains all expected attributes and no direct identifier.
+- The generalized original records and the released records are the same, except for complete classes that were suppressed. No record was added, changed or lost, and no suppressed record is included.
+- The retained and the suppressed records add up to the original `r number(original$records)` records.
+- The unrounded risk is not above the limit, and no class is smaller than required.
+- The number of records, the class sizes and the risks are equal to those of the Java program.
+
+In the modified dataset, `r result_percent(original$unique_records / original$records)` of the records have a unique combination of age, sex and date of diagnosis. The releases contain no unique records. [Figure 7](#figure-7) shows how the anonymization moves the records into larger classes.
+
+```{r}
+show_table(5)
+show_figure(7)
+```
+
+These results show that the releases meet the requirements under the assumptions of the risk model. They do not show that the releases are protected against every attack. For example, an attacker could know other attributes than the three quasi-identifiers. If all records of a class have the same clinical value, this value is revealed without any re-identification.
+
+# Privacy–utility trade-off
+
+The search of ARX skips combinations of levels that cannot be the best one. In the four primary runs, it checked `r range_text(results$runs$combinations_checked_by_search[results$runs$analysis == "primary"], identity)` of the `r settings$combinations_of_levels` combinations. For this analysis, ARX therefore also evaluated every combination separately ([Figure 5](#figure-5)). `r trusted_feasible <- runs[trusted$run, "feasible_combinations"]; trusted_feasible` combinations are feasible for the Trusted Institute, and `r runs[open_el_emam$run, "feasible_combinations"]` and `r runs[open_sphn$run, "feasible_combinations"]` for the open data releases. The other combinations require the suppression of more than `r percent(settings$suppression_limit)` of the records or remove all quasi-identifiers. They have no release, and no risk or loss is reported for them.
+
+```{r}
+show_figure(5)
+```
+
+In each of the `r nrow(results$runs)` runs of this analysis, ARX selected the feasible combination with the lowest information loss, and no second combination had the same loss. This statement is limited to the `r settings$combinations_of_levels` combinations, the loss metric and the suppression limit of this example. Other hierarchies or methods could lead to better releases.
+
+The selected combination is not the one with the lowest risk. Other combinations on the Pareto frontier have a lower risk and a higher loss. The requirement of REA states which risk is acceptable. Among the acceptable releases, the settings of this example prefer the most detailed one.
+
+# Generalization and suppression
+
+Generalization and suppression reduce the utility of the data in different ways. Generalization makes the values of all records less precise. Suppression removes a small number of records completely. The suppressed records are not a random sample, because they have rare combinations of age, sex and date of diagnosis. The retained records can therefore differ systematically from the original dataset.
+
+ARX weighs both effects in the information loss. This leads to the different solutions in [Table 4](#table-4). With the age in `r describe_level(maximum_runs["maximum_risk_7", "age_level"])` and the `r maximum_runs["maximum_risk_7", "diagnosis_date_level"]` of the diagnosis, a class size of `r maximum_runs["maximum_risk_7", "required_min_class_size"]` requires the suppression of `r maximum_runs["maximum_risk_7", "required_suppressed_records"]` records ([Table 7](#table-7)). For a class size of `r open_el_emam$min_class_size`, `r describe_level(open_el_emam$age_level)` with only `r open_el_emam$suppressed_records` suppressed records lead to a lower loss.
+
+```{r}
+show_table(4)
+```
+
+# Privacy criterion analysis
+
+The requirement for the Trusted Institute consists of two criteria, a limit for the average risk and a class size. [Table 6](#table-6) shows what happens without one of them. Three cases have to be distinguished:
+
+- A criterion is **redundant** if it cannot have an effect in any dataset, because another criterion already ensures it.
+- A criterion is **not binding** if it could have an effect, but does not change the result for this dataset.
+- A criterion is **binding** if the possible or the selected transformations change without it.
+
+```{r}
+show_table(6)
+```
+
+**Limit of `r percent(trusted$risk_threshold)`.** In classes of at least `r trusted$min_class_size` records, the average risk cannot be higher than 1/`r trusted$min_class_size` or `r result_percent(1 / trusted$min_class_size)`. The limit of `r percent(trusted$risk_threshold)` is therefore redundant in every dataset.
+
+**Limit of `r percent(trusted_sphn$risk_threshold)`.** This limit is below `r result_percent(1 / trusted$min_class_size)`. It could have an effect in a dataset in which most classes have only `r trusted$min_class_size` records. In this dataset, it is not binding. Among all feasible releases with a class size of `r trusted$min_class_size`, the highest average risk is `r result_percent(max(class_size_candidates$average_risk))`. The limit only increases the necessary suppression for `r criteria$other_suppression[3]` combinations, which are not feasible in either case.
+
+**Class size.** The class size of `r trusted$min_class_size` is binding. With only a limit for the average risk, ARX would select more detailed releases that contain unique records with a risk of 100%. The average risk can be low although single records are not protected. For the open data releases, the class sizes of `r open_el_emam$min_class_size` and `r open_sphn$min_class_size` are the only criterion and are binding.
+
+**Identical releases.** Both configurations lead to the same release for the Trusted Institute, because they share the only binding criterion. This is a result for one dataset and one set of generalization levels. It does not show that the configurations are equivalent. They differ in their questions, attack probabilities and limits. Without the class size, their limits would lead to different releases.
+
+# Sensitivity analysis
+
+The sensitivity analysis repeats the experiment with `r sum(results$runs$analysis != "primary")` other requirements. The dataset, the hierarchies and all other settings stay the same ([Figure 6](#figure-6), [Table 7](#table-7)).
+
+```{r}
+show_figure(6)
+```
+
+**Maximum risk.** Limits from `r percent(max(maximum_runs$risk_limit))` to `r percent(min(maximum_runs$risk_limit))` require class sizes from `r min(maximum_runs$required_min_class_size)` to `r max(maximum_runs$required_min_class_size)`. The number of feasible combinations falls from `r max(maximum_runs$feasible_combinations)` to `r min(maximum_runs$feasible_combinations)`, and the information loss rises from `r loss(min(maximum_runs$information_loss))` to `r loss(max(maximum_runs$information_loss))`. The results change in steps for three reasons. First, the class size is a whole number, so that a range of limits leads to the same class size. Second, there are only a few generalization levels. Third, complete classes are suppressed. For this reason, a stricter limit can even lead to less suppression. `r drop <- which.min(diff(maximum_runs$required_suppressed_records)); sprintf("Between the limits of %s and %s, the number of suppressed records falls from %s to %s, because ARX changes from %s to %s.", percent(maximum_runs$risk_limit[drop]), percent(maximum_runs$risk_limit[drop + 1]), number(maximum_runs$required_suppressed_records[drop]), number(maximum_runs$required_suppressed_records[drop + 1]), describe_level(maximum_runs$age_level[drop]), describe_level(maximum_runs$age_level[drop + 1]))`
+
+**Average risk.** With a class size of `r trusted$min_class_size`, all limits from `r percent(max(average_runs$risk_limit))` to `r percent(min(average_runs$risk_limit[same_as_trusted]))` lead to the same release. Two values describe where the limit begins to matter in this example:
+
+- Below `r result_percent(max(class_size_candidates$average_risk))`, the limit changes at least one of the feasible releases. The number of feasible combinations is first reduced at the tested limit of `r percent(max(average_runs$risk_limit[average_runs$feasible_combinations < trusted_feasible]))`.
+- Below `r result_percent(trusted$average_risk)`, the selected release no longer meets the limit. At the tested limit of `r percent(max(average_runs$risk_limit[!same_as_trusted]))`, ARX selects `r describe_level(average_runs$age_level[!same_as_trusted][1])` instead of `r describe_level(trusted$age_level)`.
+
+**Class size.** Class sizes from `r min(class_runs$required_min_class_size)` to `r max(class_runs$required_min_class_size)` lead to the same results under both limits for the average risk, `r percent(trusted$risk_threshold)` and `r percent(trusted_sphn$risk_threshold)`.
+
+This analysis shows how the results for one dataset depend on the requirements. It does not show which limits are appropriate, and it does not validate the limits of REA.
+
+```{r}
+show_table(7)
+```
+
+# Statistical utility demonstration
+
+Earlier studies have examined the effect of anonymization on statistical results in detail [@koll2022; @pilgram2024]. This section only demonstrates the effect for one simple model. It is not a clinical analysis, and its estimates must not be interpreted as medical findings.
+
+**Model.** A logistic regression estimates how age and sex are associated with a documented critical phase. The outcome is `yes` in the attribute `Critical.phase`, which applies to `r number(results$regression$events[1])` of `r number(original$records)` records (`r result_percent(results$regression$events[1] / original$records)`). The model contains age in units of 10 years and sex with the reference category female. All regressions converged, and no combination of age and sex determined the outcome.
+
+**Age groups.** A recipient of a release only knows the age group. The regressions with released data therefore use the midpoint of each group, such as 47 for the group 45-49. All groups have two closed ends, so that no assumption about open groups was necessary. The midpoint is an approximation, which becomes less precise for wide groups.
+
+**Comparison.** The change of each coefficient is divided into two parts. Suppression is the difference between all original records and the retained records with their original values. Generalization is the difference between the original and the released values of the same retained records.
+
+```{r}
+show_figure(8)
+show_table(8)
+```
+
+The direction of both associations is the same in all releases. The largest relative change occurs for `r c(age = "age", sex = "sex")[largest_change$term]` in the release `r experiments[largest_change$dataset, "label"]`. The odds ratio changes from `r loss(odds_ratios(largest_change$dataset, largest_change$term)[["original"]])` to `r loss(odds_ratios(largest_change$dataset, largest_change$term)[["released"]])`, which is a change of the coefficient by `r sprintf("%+.1f%%", 100 * largest_change$relative_change)`. It results mainly from `r if (abs(largest_change$generalization) > abs(largest_change$suppression)) "the generalization" else "the suppression"`. Sex is released unchanged. Its coefficient changes by at most `r sprintf("%.1f%%", 100 * max(abs(changes$relative_change[changes$term == "sex"])))`, mainly because of the suppressed records.
+
+These numbers describe the changes, but they do not test them. The datasets contain the same persons and are not independent. Overlapping confidence intervals alone would not show that the utility is preserved. The model also assumes that the logarithm of the odds changes linearly with age. This is a simplification, because a quadratic term would improve the model (likelihood-ratio test, *p* < 0.001). Other models and research questions can be affected more strongly.
+
+# Computational environment
+
+[Table 9](#table-9) describes the environment of the calculation. The file `output/sessionInfo.txt` lists all R packages. The file `output/results/checksums.csv` contains the checksums of the input, the configurations, the programs, the releases and the results. The command `./run_all.sh` repeats the complete analysis with the same dataset version.
+
+```{r}
+show_table(9)
+```
+
+The folder `analysis` contains the programs of the evaluation. The following code only reads their results and prepares the values for the text of this report.
+
+```{r, ref.label = c("setup", "findings", "output-functions"), eval = FALSE, echo = TRUE}
+```
+
+# Limitations
+
+- **One dataset.** The input is a modified and partly artificial version of the LEOSS Public Use File. The results do not apply to the original file and do not describe the risk of real patients. They are not clinical or epidemiological findings.
+- **No validation of REA.** The example shows that the requirements can be applied and verified. It does not show that the questions, weights, scores, boundaries, attack probabilities or limits are appropriate.
+- **Risk model.** The risks assume that each person has one record and that an attacker knows age, sex and date of diagnosis. Other background knowledge, the combination with other datasets and attacks on several releases are not covered. A successful verification does not prove anonymity.
+- **Sensitive attributes.** The requirements only limit the risk of re-identification. The sensitive attributes are released unchanged and are not protected against attribute disclosure.
+- **Settings.** The hierarchies, the suppression limit and the loss metric were chosen for this example. Other settings can lead to other releases. The information loss depends on the values that occur in the dataset and cannot be compared with other datasets.
+- **Transfer by hand.** The programs check that the requirements follow the rules of REA. They cannot detect whether a value was copied from the wrong assessment.
+- **Statistical utility.** One simple regression cannot show that the releases are suitable for other analyses.
+
+# References

@@ -120,6 +120,24 @@ The example shows whether requirements of REA can be applied and verified. It do
 show_figure(1)
 ```
 
+# Implementation and analysis workflow
+
+Java programs with the library ARX create the releases, and R programs evaluate them. The analysis runs without REA. The table shows its stages in the order of their execution:
+
+| Stage | Source files | Method |
+| :------ | :-------- | :---------------- |
+| Preparation | [`run_all.sh`](../run_all.sh), [`common.sh`](../common.sh), [`packages.R`](../analysis/packages.R), [`renv.lock`](../analysis/renv.lock) | `run_all.sh` starts all programs. Before the analysis, it checks the version of the dataset, prepares fixed versions of ARX and the R packages and compiles the Java programs. |
+| Requirements | [`attributes.csv`](../configurations/attributes.csv), [`assessments.csv`](../configurations/assessments.csv), [`requirements.csv`](../configurations/requirements.csv), [`Requirement.java`](../src/main/java/Requirement.java) | The attributes and the scenarios were assessed in REA. The results were transferred to the configuration files by hand. Java and R check the requirements with the rules of REA. |
+| Anonymization | [`LeossAnonymization.java`](../src/main/java/LeossAnonymization.java), [`Hierarchies.java`](../src/main/java/Hierarchies.java), [`ReleaseCheck.java`](../src/main/java/ReleaseCheck.java) | For each of the `r nrow(experiments)` primary runs, ARX searches for the combination of generalization levels with the lowest information loss. The risks of each release are then calculated without ARX. |
+| Evaluation of alternatives | [`sensitivity.csv`](../configurations/sensitivity.csv), [`SupplementaryAnalysis.java`](../src/main/java/SupplementaryAnalysis.java) | In `r counts$total` runs with the primary and additional requirements, ARX searches in the same way and also evaluates each of the `r counts$combinations` combinations of levels separately. |
+| Independent verification | [`run_analysis.R`](../analysis/run_analysis.R), [`functions.R`](../analysis/functions.R) | R generalizes the original records again and calculates the classes, risks, suppression and information loss. It compares the results with those of Java and ARX and stops if they do not agree. |
+| Statistical utility | [`functions.R`](../analysis/functions.R) | Logistic regressions with the original and the released values show the effects of suppression and generalization. |
+| Figures, tables and interpretations | [`figures.R`](../analysis/figures.R), [`tables.R`](../analysis/tables.R), [`findings.R`](../analysis/findings.R) | These programs only use the aggregate results. The interpretations are sentences that depend on the results. |
+| Publication materials | [`publication.R`](../analysis/publication.R) | `run_analysis.R` uses this program to export selected figures, editable tables and captions. They are separate files and not part of this report. |
+| Report | [`report.Rmd`](../analysis/report.Rmd), [`references.bib`](../analysis/references.bib) | `run_analysis.R` renders this report. The report reads the aggregate results, creates its tables from them and embeds the figure images that were exported before. |
+
+The Java programs read the attribute definitions with [`Attribute.java`](../src/main/java/Attribute.java) and the data files with [`Table.java`](../src/main/java/Table.java). The script [`run.sh`](../run.sh) only creates the releases, without the evaluation. The links work as long as the report is in the folder `output` of the example.
+
 # Dataset
 
 Three kinds of data have to be distinguished:
@@ -212,7 +230,7 @@ REA states what a release has to achieve, but not how. The following settings we
 
 $$\text{information loss} = \left(\prod_{a=1}^{3} (1 + L_a)\right)^{1/3} - 1$$
 
-It ranges from 0 (no loss) to 1 (complete loss), and lower values are better. Generalization and suppression have the same weight. The values depend on the hierarchies and can only be compared between releases of the same dataset. The information loss is a general measure. It is not the percentage of scientific utility that is lost, and it does not show whether a release is suitable for a specific analysis ([Section 12](#statistical-utility)).
+It ranges from 0 (no loss) to 1 (complete loss), and lower values are better. Generalization and suppression have the same weight. The values depend on the hierarchies and can only be compared between releases of the same dataset. The information loss is a general measure. It is not the percentage of scientific utility that is lost, and it does not show whether a release is suitable for a specific analysis ([Section 13](#statistical-utility)).
 
 The documentation of ARX advises against reporting its internal scores, because they can deviate from the values of the model [@arxconfiguration]. R therefore calculated the information loss of all feasible results from the definition above. The largest difference from ARX is `r largest_difference("information_loss")`, because ARX rounds the loss of each attribute down to ten decimals.
 
@@ -226,7 +244,7 @@ All releases of the `r nrow(experiments)` primary runs meet their requirement ([
 show_table(3)
 ```
 
-**Achieved risk.** [Figure 2](#figure-2) compares the risks with their limits. The average risk of the releases for the Trusted Institute is `r range_text(c(trusted$average_risk, trusted_sphn$average_risk), result_percent)`, with limits of `r percent(trusted$risk_threshold)` and `r percent(trusted_sphn$risk_threshold)`. It is the reciprocal of the mean class size, which is `r range_text(c(trusted$average_class_size, trusted_sphn$average_class_size), function(size) sprintf("%.2f", size))` records. [Section 10](#privacy-criteria) examines which criterion determines this result.
+**Achieved risk.** [Figure 2](#figure-2) compares the risks with their limits. The average risk of the releases for the Trusted Institute is `r range_text(c(trusted$average_risk, trusted_sphn$average_risk), result_percent)`, with limits of `r percent(trusted$risk_threshold)` and `r percent(trusted_sphn$risk_threshold)`. It is the reciprocal of the mean class size, which is `r range_text(c(trusted$average_class_size, trusted_sphn$average_class_size), function(size) sprintf("%.2f", size))` records. [Section 11](#privacy-criteria) examines which criterion determines this result.
 
 The maximum risk of the open data releases is `r result_percent(open_el_emam$maximum_risk)` and `r result_percent(open_sphn$maximum_risk)`, with limits of `r percent(open_el_emam$risk_threshold)` and `r percent(open_sphn$risk_threshold)`. It only depends on the smallest class. `r describe_smallest_classes(rbind(open_el_emam, open_sphn))`
 
@@ -303,7 +321,7 @@ The requirement for the Trusted Institute consists of two criteria, a limit for 
 show_table(6)
 ```
 
-**Limits for the average risk.** With a class size of `r trusted$min_class_size`, the average risk is at most `r percent(1 / trusted$min_class_size)` ([Section 4](#mapping-to-arx)). `r describe_average_limit(criteria[paste(trusted$run, "average_risk"), ], "El Emam")` `r describe_average_limit(criteria[paste(trusted_sphn$run, "average_risk"), ], "SPHN")`
+**Limits for the average risk.** With a class size of `r trusted$min_class_size`, the average risk is at most `r percent(1 / trusted$min_class_size)` ([Section 5](#mapping-to-arx)). `r describe_average_limit(criteria[paste(trusted$run, "average_risk"), ], "El Emam")` `r describe_average_limit(criteria[paste(trusted_sphn$run, "average_risk"), ], "SPHN")`
 
 **Class size.** `r describe_class_sizes(results, criteria[paste(trusted_runs, "class_size"), ])` For the open data releases, the class size is the only criterion.
 
